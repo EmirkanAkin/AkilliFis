@@ -24,7 +24,8 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.emirkanakin.AkilliFis",
       "blockedPermissions": [
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
     "web": {
@@ -54,7 +55,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Galerindeki fiş fotoğrafını seçmek için kullanılır.",
-          "cameraPermission": false,
+          "cameraPermission": "Fişlerini okutmak için kamera kullanılır.",
           "microphonePermission": false
         }
       ],
