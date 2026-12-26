@@ -2,7 +2,7 @@
   "expo": {
     "name": "AkilliFis",
     "slug": "AkilliFis",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "akillifis",
@@ -59,7 +59,13 @@
           "microphonePermission": false
         }
       ],
-      "expo-quick-actions"
+      "expo-quick-actions",
+      [
+        "react-native-document-scanner-plugin",
+        {
+          "cameraPermission": "Fişlerini okutmak için kamera kullanılır."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
@@ -70,6 +76,12 @@
       "eas": {
         "projectId": "6080756d-8474-490b-9306-f3834119dc0b"
       }
+    },
+    "runtimeVersion": "1",
+    "updates": {
+      "url": "https://u.expo.dev/6080756d-8474-490b-9306-f3834119dc0b",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
     }
   }
 }

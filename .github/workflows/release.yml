@@ -15,4 +15,5 @@ jobs:
       - run: |
           curl -fsSL --retry 3 -o AkilliFis.apk "$(jq -r .apk release.json)"
           sha256sum AkilliFis.apk > SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" --title "AkıllıFiş ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md AkilliFis.apk SHA256SUMS.txt
+          cp release.json apk.json # telefondaki uygulama yeni APK gerekip gerekmediğine buradan bakar
+          gh release create "$GITHUB_REF_NAME" --title "AkıllıFiş ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md AkilliFis.apk apk.json SHA256SUMS.txt

@@ -28,6 +28,8 @@ Android için [AkilliFis.apk](https://github.com/EmirkanAkin/AkilliFis/releases/
 indir ve aç. Telefon "bilinmeyen kaynak" izni ister. Dosyayı
 [SHA256SUMS.txt](https://github.com/EmirkanAkin/AkilliFis/releases/latest/download/SHA256SUMS.txt) ile doğrulayabilirsin.
 
+Sonraki yenilikler uygulamanın içinden gelir: "Güncelleme hazır" çıkınca **Güncelle** demen yeter, APK indirmezsin.
+
 > **1.x kullananlar:** Eski sürüm yeni sunucu kurallarıyla tam çalışmaz. Yeni APK'yı eskisini silmeden üzerine kur;
 > kayıtların yerinde kalır.
 
@@ -72,8 +74,18 @@ EXPO_PUBLIC_EMULATOR=127.0.0.1 EXPO_PUBLIC_FIREBASE_API_KEY=demo EXPO_PUBLIC_FIR
 | Komut | İşi |
 | --- | --- |
 | `npm run lint` | Tip denetimi ve ESLint |
-| `npm test` | Hesap ve sunucu testleri |
+| `npm test` | Hesap ve sunucu testleri, güncelleme denetimi |
 | `npm run test:kurallar` | Firestore kuralları, emülatörde |
+
+<details>
+<summary>Yeni sürüm yayınlama</summary>
+
+- **Ekran ya da davranış değiştiyse:** commit et, `npm run guncelle -- "Ne değişti"` çalıştır. Telefonlar uygulama içinden alır.
+- **Telefona kurulan bir parça değiştiyse** (`npm test` bunu söyler): `app.json` içindeki `runtimeVersion` değerini bir artır,
+  `node scripts/apk-imza.mjs --yaz` ve `eas build -p android --profile preview` çalıştır, APK adresini ve aynı `runtime`
+  değerini `release.json` dosyasına yaz, `v2.2.0` gibi bir etiket gönder.
+
+</details>
 
 Kendi sunucunu kurmak için `sunucu` klasörünü Vercel'e kök dizin olarak ekle, `GEMINI_API_KEY` ve `FIREBASE_PROJECT_ID`
 değişkenlerini gir, adresini uygulamada `EXPO_PUBLIC_API_URL` yap. Anahtarı asla `EXPO_PUBLIC_` ile başlatma; o

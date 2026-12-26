@@ -6,6 +6,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 
+import { Guncelleme } from "../components/Guncelleme";
 import { dinle } from "../lib/oturum";
 import { useStore } from "../store/useStore";
 
@@ -59,6 +60,7 @@ export default function RootLayout() {
         <Stack.Screen name="butcemodal" options={SEFFAF} />
         <Stack.Screen name="isimmodal" options={SEFFAF} />
       </Stack>
+      <Guncelleme />
       <StatusBar style="light" />
     </ThemeProvider>
   );

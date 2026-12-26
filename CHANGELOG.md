@@ -1,3 +1,10 @@
+## 2.1.0
+
+- Uygulama artık kendini günceller. Yenilik arka planda iner, "Güncelle" deyince uygulama yeniden açılır; APK indirmek gerekmez.
+- Telefonla ilgili bir parça değişirse uygulama bunu söyler ve indirme bağlantısını açar.
+
+> Bu sürümü son kez elle kur: eskisini silmeden üzerine. Kayıtların yerinde kalır.
+
 ## 2.0.0
 
 **Güvenlik**
