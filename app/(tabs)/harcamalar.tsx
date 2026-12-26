@@ -1,524 +1,125 @@
-import { Ionicons } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
-import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import React, { useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  ScrollView,
-  SectionList,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { useCallback, useMemo, useState } from "react";
+import { Pressable, ScrollView, SectionList, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { BosDurum, Dugme, IkonDugme, Tutar, Yazi, Yukleniyor, titret } from "../../components/arayuz";
 import { BaglantiNotu } from "../../components/BaglantiNotu";
 import { FisSilModal } from "../../components/FisSilModal";
+import { Ikon } from "../../components/Ikon";
+import { FisSatiri } from "../../components/Satirlar";
 import { kategoriAdi } from "../../lib/kategoriler";
-import { magazaHarfi, magazaRengi } from "../../lib/magaza";
-import { paraOku, paraYaz } from "../../lib/para";
-import { ayBasligi, gunAyYil } from "../../lib/tarih";
+import { paraOku } from "../../lib/para";
+import { ayBasligi } from "../../lib/tarih";
+import { KENAR, MENU_YERI, RENK, YAZI } from "../../lib/tema";
 import { useStore, type Fis } from "../../store/useStore";
 
+const TUMU = "Tümü";
 const kucult = (m: string) => m.toLocaleLowerCase("tr-TR");
 
-export default function HarcamalarScreen() {
+export default function Harcamalar() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const { top, bottom } = useSafeAreaInsets();
   const tumFisler = useStore((d) => d.tumFisler);
   const isFislerLoaded = useStore((d) => d.isFislerLoaded);
-
-  const [secilenFiltre, setSecilenFiltre] = useState("Tümü");
-  const [aramaMetni, setAramaMetni] = useState("");
+  const [secilen, setSecilen] = useState(TUMU);
+  const [arama, setArama] = useState("");
   const [silinecekFisId, setSilinecekFisId] = useState<string | null>(null);
 
-  const kategoriSayilari = useMemo(() => {
-    const sayilar: Record<string, number> = {};
-    for (const f of tumFisler) sayilar[kategoriAdi(f.kategori)] = (sayilar[kategoriAdi(f.kategori)] ?? 0) + 1;
-    return sayilar;
+  const kategoriler = useMemo(() => {
+    const adet = new Map<string, number>();
+    for (const f of tumFisler) adet.set(kategoriAdi(f.kategori), (adet.get(kategoriAdi(f.kategori)) ?? 0) + 1);
+    return [...adet].sort((a, b) => b[1] - a[1]).map(([ad]) => ad);
   }, [tumFisler]);
-  const filtreListesi = ["Tümü", ...Object.keys(kategoriSayilari).sort((a, b) => a.localeCompare(b, "tr"))];
   // Seçili kategorinin son fişi silinirse "Tümü"ne döner.
-  const aktifFiltre = kategoriSayilari[secilenFiltre] ? secilenFiltre : "Tümü";
+  const filtre = kategoriler.includes(secilen) ? secilen : TUMU;
 
-  const sectionData = useMemo(() => {
-    const aranan = kucult(aramaMetni.trim());
-    const aylar = new Map<string, { title: string; toplam: number; data: Fis[] }>();
+  const aylar = useMemo(() => {
+    const aranan = kucult(arama.trim());
+    const harita = new Map<string, { ay: string; toplam: number; data: Fis[] }>();
     for (const f of tumFisler) {
       const kategori = kategoriAdi(f.kategori);
-      if (aktifFiltre !== "Tümü" && kategori !== aktifFiltre) continue;
+      if (filtre !== TUMU && kategori !== filtre) continue;
       if (aranan && !kucult(`${f.magaza_adi} ${kategori}`).includes(aranan)) continue;
-      const title = ayBasligi(f.tarih);
-      const ay = aylar.get(title) ?? { title, toplam: 0, data: [] };
-      ay.data.push(f);
-      ay.toplam += paraOku(f.toplam_tutar) ?? 0;
-      aylar.set(title, ay);
+      const ay = ayBasligi(f.tarih);
+      const grup = harita.get(ay) ?? { ay, toplam: 0, data: [] };
+      grup.data.push(f);
+      grup.toplam += paraOku(f.toplam_tutar) ?? 0;
+      harita.set(ay, grup);
     }
-    return [...aylar.values()];
-  }, [tumFisler, aktifFiltre, aramaMetni]);
+    return [...harita.values()];
+  }, [tumFisler, filtre, arama]);
+  const fisAc = useCallback((id: string) => router.push({ pathname: "/urundetay", params: { id } }), [router]);
 
-  if (!isFislerLoaded && tumFisler.length === 0) {
-    return (
-      <View
-        style={[
-          styles.anaEkranBos,
-          { justifyContent: "center", alignItems: "center" },
-        ]}
-      >
-        <ActivityIndicator size="large" color="#1DB954" />
-      </View>
-    );
-  }
-
-  if (tumFisler.length === 0) {
-    return (
-      <View style={[styles.anaEkranBos, { paddingTop: insets.top + 20 }]}>
-        <View style={styles.baslikAlaniBos}>
-          <Text style={styles.ustBaslikBos}>KAYITLAR</Text>
-          <Text style={styles.anaBaslikBos}>Tüm Harcamalar</Text>
-        </View>
-        <View style={styles.ortaIcerikKapsayiciBos}>
-          <View style={styles.devIkonDisHalkaBos}>
-            <View style={styles.devIkonOrtaHalkaBos}>
-              <View style={styles.devIkonIcDaireBos}>
-                <Ionicons name="wallet-outline" size={32} color="#1DB954" />
-              </View>
-            </View>
-          </View>
-          <View style={styles.metinKapsayiciBos}>
-            <Text style={styles.baslikMetniBos}>Henüz hiç fiş taranmamış</Text>
-            <Text style={styles.aciklamaMetniBos}>
-              Harcamalarını takip etmek için ilk fişini tara veya manuel ekle.
-            </Text>
-          </View>
-          <View style={styles.butonlarKapsayiciBos}>
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() => router.push("/kamera")}
-            >
-              <LinearGradient
-                colors={["#1DB954", "#15A043"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.anaButonBos}
-              >
-                <Ionicons name="scan-outline" size={20} color="white" />
-                <Text style={styles.anaButonMetniBos}>Fiş Tara</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </View>
-    );
-  }
-
-  const renderItem = ({ item }: { item: Fis }) => {
-    const markaRengi = magazaRengi(item.magaza_adi);
-
-    return (
-      <TouchableOpacity
-        style={styles.harcamaOgesi}
-        activeOpacity={0.7}
-        onPress={() =>
-          router.push({
-            pathname: "/urundetay",
-            params: { id: item.id },
-          })
-        }
-        onLongPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-          setSilinecekFisId(item.id);
-        }}
-      >
-        <View style={[styles.ikonZemini, { backgroundColor: markaRengi }]}>
-          <Text style={styles.ikonHarf}>
-            {magazaHarfi(item.magaza_adi)}
-          </Text>
-        </View>
-        <View style={styles.harcamaBilgi}>
-          <Text style={styles.harcamaAd} numberOfLines={1}>
-            {item.magaza_adi}
-          </Text>
-          <View style={styles.kategoriVeTarihKutusu}>
-            <View style={styles.kategoriKutucuk}>
-              <Text style={styles.kategoriKutucukMetin}>
-                {kategoriAdi(item.kategori)}
-              </Text>
-            </View>
-            <Text style={styles.harcamaTarihMetni}>{gunAyYil(item.tarih)}</Text>
-          </View>
-        </View>
-        <View style={styles.fiyatVeOkKapsayici}>
-          <Text style={styles.harcamaTutar}>
-            -
-            {paraYaz(item.toplam_tutar)} TL
-          </Text>
-          <Ionicons
-            name="chevron-forward"
-            size={14}
-            color="rgba(255,255,255,0.20)"
-          />
-        </View>
-      </TouchableOpacity>
-    );
-  };
-
-  const renderSectionHeader = ({ section: { title, toplam } }: any) => (
-    <View style={styles.tarihSatiri}>
-      <View style={styles.tarihSolGrup}>
-        <View style={styles.tarihCizgisi} />
-        <Text style={styles.tarihBaslik}>{title}</Text>
-      </View>
-      <View style={styles.tarihSagGrup}>
-        <Ionicons
-          name="trending-down-outline"
-          size={12}
-          color="rgba(255, 107, 107, 0.6)"
-        />
-        <Text style={styles.tarihToplamTutar}>
-          {paraYaz(toplam)} TL
-        </Text>
-      </View>
-    </View>
-  );
-
+  if (!isFislerLoaded && tumFisler.length === 0) return <Yukleniyor />;
+  const bos = tumFisler.length === 0;
   return (
-    <View style={{ flex: 1 }}>
-      <View style={[styles.anaEkran, { paddingTop: insets.top + 20 }]}>
-        {/* ÜST BİLGİLER */}
-        <View style={{ paddingHorizontal: 20, marginBottom: 15 }}>
-          <Text style={styles.ustBaslikBos}>KAYITLAR</Text>
-          <View style={styles.headerKutusu}>
-            <Text style={styles.sayfaBaslik}>Tüm Harcamalar</Text>
+    <View style={[s.ekran, { paddingTop: top + 18 }]}>
+      <View style={s.ust}>
+        <Yazi boy={26} kalin="baslik" accessibilityRole="header">Harcamalar</Yazi>
+        {!bos && (
+          <View style={s.arama}>
+            <Ikon ad="ara" renk={RENK.soluk} />
+            <TextInput accessibilityLabel="Mağaza ara" style={s.girdi} placeholder="Mağaza ara" placeholderTextColor={RENK.soluk} cursorColor={RENK.vurgu} selectionColor={RENK.cubuk} value={arama} onChangeText={setArama} returnKeyType="search" />
+            {arama !== "" && <IkonDugme ad="kapat" etiket="Aramayı temizle" bas={() => setArama("")} renk={RENK.soluk} style={s.temizle} />}
           </View>
+        )}
+      </View>
+      {bos ? (
+        <View style={[s.bos, { paddingBottom: bottom + MENU_YERI }]}>
+          <BosDurum baslik="Henüz harcama yok" metin="Taradığın ve elle eklediğin fişler ay ay burada durur.">
+            <Dugme metin="Fiş tara" ikon="kamera" tur="vurgu" boy="buyuk" bas={() => router.push("/kamera")} />
+          </BosDurum>
         </View>
-
-        <View style={styles.aramaKutusuKapsayici}>
-          <Ionicons
-            name="search-outline"
-            size={18}
-            color="rgba(255, 255, 255, 0.4)"
-            style={styles.aramaIkoni}
-          />
-          <TextInput
-            style={styles.aramaGirdisi}
-            placeholder="Mağaza veya kategori ara..."
-            placeholderTextColor="rgba(255, 255, 255, 0.3)"
-            selectionColor="#1DB954"
-            cursorColor="#1DB954"
-            value={aramaMetni}
-            onChangeText={setAramaMetni}
-          />
-          {aramaMetni.length > 0 && (
-            <TouchableOpacity onPress={() => setAramaMetni("")}>
-              <Ionicons
-                name="close-circle"
-                size={16}
-                color="rgba(255, 255, 255, 0.3)"
-              />
-            </TouchableOpacity>
-          )}
-        </View>
-
-        <View style={styles.kategoriKapsayici}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}
-          >
-            {filtreListesi.map((kat) => {
-              const isAktif = aktifFiltre === kat;
-              const adet =
-                kat === "Tümü" ? tumFisler.length : kategoriSayilari[kat];
+      ) : (
+        <>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={s.haplar} contentContainerStyle={s.haplarIc}>
+            {[TUMU, ...kategoriler].map((ad) => {
+              const aktif = ad === filtre;
               return (
-                <TouchableOpacity
-                  key={kat}
-                  style={[styles.filtreHap, isAktif && styles.filtreHapAktif]}
-                  activeOpacity={0.8}
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    setSecilenFiltre(kat);
-                  }}
-                >
-                  <Text
-                    style={[
-                      styles.filtreMetin,
-                      isAktif && styles.filtreMetinAktif,
-                    ]}
-                  >
-                    {kat}
-                  </Text>
-                  <View
-                    style={[
-                      styles.filtreRozet,
-                      isAktif && styles.filtreRozetAktif,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.filtreRozetMetin,
-                        isAktif && styles.filtreRozetMetinAktif,
-                      ]}
-                    >
-                      {adet}
-                    </Text>
-                  </View>
-                </TouchableOpacity>
+                <Pressable key={ad} accessibilityRole="button" aria-selected={aktif} onPress={() => { titret(); setSecilen(ad); }} style={[s.hap, aktif && s.hapAktif]}>
+                  <Yazi kalin="kalin" renk={aktif ? RENK.vurguUstu : RENK.yazi}>{ad}</Yazi>
+                </Pressable>
               );
             })}
           </ScrollView>
-        </View>
-
-        <BaglantiNotu />
-        {sectionData.length === 0 ? (
-          <Text
-            style={{
-              color: "rgba(255,255,255,0.4)",
-              textAlign: "center",
-              marginTop: 40,
-            }}
-          >
-            Bu aramaya uygun kayıt bulunamadı.
-          </Text>
-        ) : (
           <SectionList
-            sections={sectionData}
-            keyExtractor={(item) => item.id}
-            renderItem={renderItem}
-            renderSectionHeader={renderSectionHeader}
-            contentContainerStyle={styles.listeAlani}
+            sections={aylar}
+            keyExtractor={(fis) => fis.id}
+            renderItem={({ item }) => <FisSatiri fis={item} ac={fisAc} sil={setSilinecekFisId} cizgili />}
+            renderSectionHeader={({ section }) => (
+              <View style={s.ay}>
+                <Yazi boy={18} kalin="kalin" accessibilityRole="header">{section.ay}</Yazi>
+                <Tutar deger={section.toplam} renk={RENK.vurgu} />
+              </View>
+            )}
+            ListHeaderComponent={<BaglantiNotu />}
+            ListEmptyComponent={<Yazi boy={16} renk={RENK.soluk} style={s.sonucYok}>Buna uyan harcama yok.</Yazi>}
+            contentContainerStyle={{ paddingHorizontal: KENAR, paddingBottom: bottom + MENU_YERI }}
             showsVerticalScrollIndicator={false}
             initialNumToRender={10}
             maxToRenderPerBatch={10}
-            windowSize={5}
+            windowSize={7}
             keyboardShouldPersistTaps="handled"
           />
-        )}
-      </View>
-
+        </>
+      )}
       <FisSilModal fisId={silinecekFisId} kapat={() => setSilinecekFisId(null)} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  anaEkranBos: {
-    flex: 1,
-    backgroundColor: "#121212",
-    paddingHorizontal: 20,
-  },
-  baslikAlaniBos: { gap: 4, marginBottom: 80 },
-  ustBaslikBos: {
-    color: "rgba(255, 255, 255, 0.40)",
-    fontSize: 11,
-    fontWeight: "600",
-    letterSpacing: 1,
-    marginBottom: 4,
-  },
-  anaBaslikBos: { color: "white", fontSize: 24, fontWeight: "800" },
-  ortaIcerikKapsayiciBos: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "flex-start",
-    marginTop: 20,
-  },
-  devIkonDisHalkaBos: {
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    backgroundColor: "rgba(29, 185, 84, 0.05)",
-    borderWidth: 1,
-    borderColor: "rgba(29, 185, 84, 0.15)",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 32,
-  },
-  devIkonOrtaHalkaBos: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: "rgba(29, 185, 84, 0.12)",
-    borderWidth: 1,
-    borderColor: "rgba(29, 185, 84, 0.25)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  devIkonIcDaireBos: {
-    width: 40,
-    height: 40,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  metinKapsayiciBos: { alignItems: "center", gap: 12, marginBottom: 40 },
-  baslikMetniBos: { color: "white", fontSize: 20, fontWeight: "700" },
-  aciklamaMetniBos: {
-    color: "rgba(255, 255, 255, 0.40)",
-    fontSize: 14,
-    fontWeight: "400",
-    textAlign: "center",
-    maxWidth: 260,
-    lineHeight: 22,
-  },
-  butonlarKapsayiciBos: {
-    width: "100%",
-    paddingHorizontal: 20,
-    alignItems: "center",
-    gap: 16,
-  },
-  anaButonBos: {
-    width: 280,
-    height: 54,
-    borderRadius: 16,
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 8,
-  },
-  anaButonMetniBos: { color: "white", fontSize: 15, fontWeight: "700" },
-
-  anaEkran: { flex: 1, backgroundColor: "#121212" },
-  headerKutusu: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  sayfaBaslik: { color: "white", fontSize: 22, fontWeight: "800" },
-
-  aramaKutusuKapsayici: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(255, 255, 255, 0.05)",
-    marginHorizontal: 20,
-    marginBottom: 16,
-    paddingHorizontal: 14,
-    height: 46,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.08)",
-  },
-  aramaIkoni: { marginRight: 8 },
-  aramaGirdisi: { flex: 1, color: "white", fontSize: 14, fontWeight: "500" },
-
-  kategoriKapsayici: { marginBottom: 20, height: 32 },
-  filtreHap: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 20,
-    backgroundColor: "rgba(255, 255, 255, 0.05)",
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.08)",
-  },
-  filtreHapAktif: {
-    backgroundColor: "rgba(29, 185, 84, 0.15)",
-    borderColor: "rgba(29, 185, 84, 0.35)",
-  },
-  filtreMetin: {
-    color: "rgba(255, 255, 255, 0.6)",
-    fontSize: 12,
-    fontWeight: "500",
-  },
-  filtreMetinAktif: { color: "#1DB954", fontWeight: "700" },
-  filtreRozet: {
-    backgroundColor: "rgba(255, 255, 255, 0.1)",
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 8,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  filtreRozetAktif: { backgroundColor: "rgba(29, 185, 84, 0.20)" },
-  filtreRozetMetin: {
-    color: "rgba(255, 255, 255, 0.5)",
-    fontSize: 10,
-    fontWeight: "600",
-  },
-  filtreRozetMetinAktif: { color: "#1DB954" },
-
-  listeAlani: { paddingHorizontal: 20, paddingBottom: 40 },
-  tarihSatiri: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: 10,
-    marginBottom: 12,
-    paddingHorizontal: 4,
-  },
-  tarihSolGrup: { flexDirection: "row", alignItems: "center" },
-  tarihCizgisi: {
-    width: 4,
-    height: 16,
-    backgroundColor: "#1DB954",
-    borderRadius: 2,
-    marginRight: 8,
-  },
-  tarihBaslik: {
-    color: "rgba(255, 255, 255, 0.50)",
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 1.5,
-  },
-  tarihSagGrup: { flexDirection: "row", alignItems: "center", gap: 4 },
-  tarihToplamTutar: {
-    color: "rgba(255, 255, 255, 0.4)",
-    fontSize: 12,
-    fontWeight: "600",
-  },
-
-  harcamaOgesi: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(255, 255, 255, 0.04)",
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.06)",
-    marginBottom: 10,
-    minHeight: 68,
-  },
-  ikonZemini: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  ikonHarf: { color: "white", fontSize: 16, fontWeight: "800" },
-  harcamaBilgi: { flex: 1, marginLeft: 12, justifyContent: "center" },
-  harcamaAd: {
-    color: "white",
-    fontSize: 14,
-    fontWeight: "600",
-    marginBottom: 4,
-  },
-  kategoriVeTarihKutusu: { flexDirection: "row", alignItems: "center", gap: 8 },
-  kategoriKutucuk: {
-    backgroundColor: "rgba(255, 255, 255, 0.06)",
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  kategoriKutucukMetin: {
-    color: "rgba(255, 255, 255, 0.5)",
-    fontSize: 10,
-    fontWeight: "600",
-  },
-  harcamaTarihMetni: {
-    color: "rgba(255, 255, 255, 0.3)",
-    fontSize: 11,
-    fontWeight: "500",
-  },
-  fiyatVeOkKapsayici: { flexDirection: "row", alignItems: "center", gap: 6 },
-  harcamaTutar: {
-    color: "rgba(255, 107, 107, 0.90)",
-    fontSize: 14,
-    fontWeight: "700",
-  },
-
+const s = StyleSheet.create({
+  ekran: { flex: 1, backgroundColor: RENK.zemin },
+  ust: { gap: 12, paddingHorizontal: KENAR },
+  arama: { flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingLeft: 16, borderRadius: 16, backgroundColor: RENK.panel },
+  girdi: { flex: 1, minWidth: 0, height: 52, paddingVertical: 0, color: RENK.yazi, fontFamily: YAZI.duz, fontSize: 16 },
+  temizle: { marginLeft: -12 },
+  bos: { flex: 1, paddingHorizontal: KENAR },
+  haplar: { flexGrow: 0, flexShrink: 0, marginTop: 12 },
+  haplarIc: { gap: 8, paddingHorizontal: KENAR },
+  hap: { height: 44, justifyContent: "center", paddingHorizontal: 16, borderRadius: 22, backgroundColor: RENK.panel },
+  hapAktif: { backgroundColor: RENK.yazi },
+  ay: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 12, paddingTop: 18, paddingBottom: 6, backgroundColor: RENK.zemin },
+  sonucYok: { paddingTop: 32, textAlign: "center" },
 });

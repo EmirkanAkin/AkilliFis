@@ -1,13 +1,15 @@
-import { Ionicons } from "@expo/vector-icons";
-import type { ComponentProps } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import type { IkonAdi } from "../lib/ikonlar";
+import { RENK } from "../lib/tema";
+import { Yazi } from "./arayuz";
+import { Ikon } from "./Ikon";
 import { UyariModal } from "./UyariModal";
 
-const EKSIKLER: { ikon: ComponentProps<typeof Ionicons>["name"]; metin: string }[] = [
-  { ikon: "phone-portrait-outline", metin: "Telefonun değişir ya da bozulursa fişlerin yeni telefona gelmez." },
-  { ikon: "trash-outline", metin: "Uygulamayı silersen kayıtlarını geri getiremezsin." },
-  { ikon: "people-outline", metin: "Aynı fişleri ikinci bir telefonda göremezsin." },
+const EKSIKLER: { ikon: IkonAdi; metin: string }[] = [
+  { ikon: "telefon", metin: "Telefonun değişir ya da bozulursa fişlerin yeni telefona gelmez." },
+  { ikon: "cop", metin: "Uygulamayı silersen kayıtlarını geri getiremezsin." },
+  { ikon: "kisi", metin: "Aynı fişleri ikinci bir telefonda göremezsin." },
 ];
 
 /** Google ile giriş zorunlu değildir; bağlamayan kullanıcı neyin eksik kalacağını burada görür. */
@@ -15,31 +17,28 @@ export function GooglesizModal({ acik, mesgul, bagla, gec, kapat = gec }: { acik
   return (
     <UyariModal
       acik={acik}
-      ikon="cloud-offline-outline"
-      renk="#F59E0B"
       baslik="Google'sız devam et?"
       mesaj="Fiş okuma, bütçe ve analiz aynı çalışır. Yalnız şunlar eksik kalır:"
       mesgul={mesgul}
       kapat={kapat}
-      butonlar={[{ metin: "Google ile bağla", bas: bagla, tur: "ana" }, { metin: "Google'sız devam et", bas: gec }]}
+      butonlar={[{ metin: "Google ile bağla", bas: bagla, ana: true }, { metin: "Google'sız devam et", bas: gec }]}
       altAlta
     >
       <View style={s.liste}>
         {EKSIKLER.map(({ ikon, metin }) => (
           <View key={ikon} style={s.satir}>
-            <Ionicons name={ikon} size={18} color="#F59E0B" />
-            <Text style={s.metin}>{metin}</Text>
+            <Ikon ad={ikon} boy={22} renk={RENK.vurgu} />
+            <Yazi style={s.metin}>{metin}</Yazi>
           </View>
         ))}
-        <Text style={s.not}>Fikrini değiştirirsen Profil sayfasından istediğin zaman bağlayabilirsin.</Text>
+        <Yazi boy={14} renk={RENK.soluk}>Fikrini değiştirirsen Profil sayfasından istediğin zaman bağlayabilirsin.</Yazi>
       </View>
     </UyariModal>
   );
 }
 
 const s = StyleSheet.create({
-  liste: { width: "100%", gap: 14, marginBottom: 24 },
-  satir: { flexDirection: "row", alignItems: "center", gap: 12 },
-  metin: { flex: 1, color: "rgba(255,255,255,0.85)", fontSize: 14, lineHeight: 20 },
-  not: { color: "rgba(255,255,255,0.5)", fontSize: 13, lineHeight: 19, textAlign: "center" },
+  liste: { gap: 14, marginTop: 6 },
+  satir: { flexDirection: "row", alignItems: "center", gap: 14 },
+  metin: { flex: 1 },
 });

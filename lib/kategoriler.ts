@@ -1,24 +1,21 @@
-import type { ComponentProps } from "react";
-import type { Ionicons } from "@expo/vector-icons";
+import type { IkonAdi } from "./ikonlar.ts";
 
-type Ikon = ComponentProps<typeof Ionicons>["name"];
-
-export const KATEGORILER: Record<string, { renk: string; ikon: Ikon }> = {
-  Market: { renk: "#1DB954", ikon: "cart" },
-  Kafe: { renk: "#00704A", ikon: "cafe" },
-  Alışveriş: { renk: "#FF6000", ikon: "bag-handle" },
-  Teknoloji: { renk: "#D62828", ikon: "laptop" },
-  Abonelik: { renk: "#5D00D2", ikon: "card" },
-  "Sebze/Meyve": { renk: "#7CB342", ikon: "leaf" },
-  Temizlik: { renk: "#3B82F6", ikon: "water" },
-  "Atıştırmalık/İçecek": { renk: "#F59E0B", ikon: "fast-food" },
-  "Temel Gıda": { renk: "#26A69A", ikon: "restaurant" },
-  "Kafe/Restoran": { renk: "#EF4444", ikon: "cafe" },
-  "Kozmetik/Kişisel": { renk: "#EC4899", ikon: "color-wand" },
-  Giyim: { renk: "#E91E63", ikon: "shirt" },
-  Sağlık: { renk: "#2196F3", ikon: "medkit" },
-  Eğlence: { renk: "#FF9800", ikon: "game-controller" },
-  Diğer: { renk: "#8B5CF6", ikon: "bag-handle" },
+export const KATEGORILER: Record<string, { renk: string; ikon: IkonAdi }> = {
+  Market: { renk: "#7fd1a8", ikon: "sepet" },
+  Kafe: { renk: "#ffb27a", ikon: "kahve" },
+  Alışveriş: { renk: "#d9c48a", ikon: "canta" },
+  Teknoloji: { renk: "#82b8ff", ikon: "ekran" },
+  Abonelik: { renk: "#b7a6f5", ikon: "kart" },
+  "Sebze/Meyve": { renk: "#7fd1a8", ikon: "yaprak" },
+  Temizlik: { renk: "#82b8ff", ikon: "damla" },
+  "Atıştırmalık/İçecek": { renk: "#ff938a", ikon: "kurabiye" },
+  "Temel Gıda": { renk: "#ffb27a", ikon: "tabak" },
+  "Kafe/Restoran": { renk: "#ffb27a", ikon: "kahve" },
+  "Kozmetik/Kişisel": { renk: "#f59ac0", ikon: "firca" },
+  Giyim: { renk: "#ff938a", ikon: "gomlek" },
+  Sağlık: { renk: "#6fd3d6", ikon: "saglik" },
+  Eğlence: { renk: "#d59cf0", ikon: "oyun" },
+  Diğer: { renk: "#a6b3cd", ikon: "etiket" },
 };
 
 /** Bilinmeyen kategori de "Diğer" görünümüyle çizilir. */

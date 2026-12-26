@@ -24,7 +24,8 @@ export async function gorseliHazirla(uri: string, en: number, boy: number): Prom
 
 const basHarfler = (metin: string) =>
   metin.trim().toLocaleLowerCase("tr-TR").replace(/(^|\s)(\S)/g, (_, b, h) => b + h.toLocaleUpperCase("tr-TR"))
-    .replace(/(\d)l(?!\p{L})/gu, "$1L"); // "1l" rakam gibi okunuyor
+    .replace(/(\d)l(?!\p{L})/gu, "$1L") // "1l" rakam gibi okunuyor
+    .replace(/(\d\s*)(ml|cl|gr?|kg|cm)(?!\p{L})/giu, (_, sayi, birim) => sayi + birim.toLowerCase());
 
 export async function fisiOku(gorsel: string, iptal: AbortSignal): Promise<Taslak> {
   if (!ADRES) throw new OkumaHatasi("Bu kurulumda fiş okuma sunucusu tanımlı değil. Harcamayı elle ekleyebilirsin.");

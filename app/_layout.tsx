@@ -1,27 +1,38 @@
 import { DarkTheme, ThemeProvider } from "@react-navigation/native";
+import { useFonts } from "expo-font";
 import * as QuickActions from "expo-quick-actions";
 import { Stack, useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
+import * as SystemUI from "expo-system-ui";
 import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 
 import { Guncelleme } from "../components/Guncelleme";
 import { dinle } from "../lib/oturum";
+import { RENK, YAZI } from "../lib/tema";
 import { useStore } from "../store/useStore";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+SystemUI.setBackgroundColorAsync(RENK.zemin).catch(() => {}); // klavye açılırken arkadan siyah görünmesin
 
-const TEMA = { ...DarkTheme, colors: { ...DarkTheme.colors, background: "#0A0A0A", card: "#18181B" } };
+const TEMA = { ...DarkTheme, colors: { ...DarkTheme.colors, background: RENK.zemin, card: RENK.panel } };
 const MODAL = { presentation: "modal", animation: "slide_from_bottom" } as const;
-const SEFFAF = { presentation: "transparentModal", animation: "fade", contentStyle: { backgroundColor: "rgba(0,0,0,0.5)" } } as const;
+const SEFFAF = { presentation: "transparentModal", animation: "fade", contentStyle: { backgroundColor: "transparent" } } as const;
 
 export default function RootLayout() {
   const router = useRouter();
-  const [hazir, setHazir] = useState(useStore.persist.hasHydrated());
+  const [okundu, setOkundu] = useState(useStore.persist.hasHydrated());
+  const [yaziGeldi, yaziHatasi] = useFonts({
+    [YAZI.duz]: require("../assets/fonts/Figtree-Regular.ttf"),
+    [YAZI.orta]: require("../assets/fonts/Figtree-Medium.ttf"),
+    [YAZI.kalin]: require("../assets/fonts/Figtree-SemiBold.ttf"),
+    [YAZI.baslik]: require("../assets/fonts/Figtree-Bold.ttf"),
+  });
+  const hazir = okundu && (yaziGeldi || !!yaziHatasi);
 
   // Kayıtlı profil okunmadan yönlendirme yapmayız; yoksa kurulum ekranı bir an görünür.
-  useEffect(() => useStore.persist.onFinishHydration(() => setHazir(true)), []);
+  useEffect(() => useStore.persist.onFinishHydration(() => setOkundu(true)), []);
   useEffect(() => {
     if (!hazir) return;
     SplashScreen.hideAsync().catch(() => {});
@@ -48,7 +59,7 @@ export default function RootLayout() {
   if (!hazir) return null;
   return (
     <ThemeProvider value={TEMA}>
-      <Stack screenOptions={{ headerShown: false, animation: "slide_from_right", contentStyle: { backgroundColor: "#0A0A0A" } }}>
+      <Stack screenOptions={{ headerShown: false, animation: "slide_from_right", contentStyle: { backgroundColor: RENK.zemin } }}>
         <Stack.Screen name="index" options={{ animation: "none" }} />
         <Stack.Screen name="ilkgiris" />
         <Stack.Screen name="ilkgiris-butce" />

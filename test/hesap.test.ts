@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ayOzeti, donemFisleri, fisSirala, haftalikGunler, kategoriDagilimi, mukerrerBul } from "../lib/istatistik.ts";
-import { magazaRengi } from "../lib/magaza.ts";
+import { ayOzeti, birikim, donemFisleri, fisSirala, fiyatOnerisi, duzenlenmisToplam, kategoriDagilimi, mukerrerBul, sonYediGun } from "../lib/istatistik.ts";
 import { paraGirdi, paraOku, paraYaz } from "../lib/para.ts";
 import { ayBasligi, gunAy, haftaBasi, tarihOku, tarihYaz } from "../lib/tarih.ts";
 
@@ -39,7 +38,7 @@ test("tarih: geçersiz tarih bugün sayılmaz", () => {
   assert.equal(tarihOku("2026-01-05"), null);
   assert.equal(tarihYaz(tarihOku("5.3.2026")!), "05.03.2026");
   assert.equal(gunAy("bozuk"), "Tarih yok");
-  assert.equal(ayBasligi("01.04.2026"), "NİSAN 2026");
+  assert.equal(ayBasligi("01.04.2026"), "Nisan 2026");
   assert.equal(haftaBasi(new Date(2026, 11, 27)).getDate(), 21); // pazar → aynı haftanın pazartesisi
 });
 
@@ -51,13 +50,14 @@ test("ay karşılaştırması aynı güne kadar yapılır, ocakta yıl döner", 
   assert.equal(ayOzeti([], new Date()).durum, "yok");
 });
 
-test("dönem ve haftalık günler", () => {
+test("dönem ve son yedi gün", () => {
   const bugun = new Date(2026, 11, 26);
   const liste = [f("a", "21.12.2026", 10), f("b", "20.12.2026", 20), f("c", "01.12.2026", 5), f("d", "bozuk", 99), f("e", "28.12.2026", 7)];
   assert.deepEqual(donemFisleri(liste, "BU HAFTA", bugun).map((x) => x.id), ["a"]);
   assert.equal(donemFisleri(liste, "BU AY", bugun).length, 4);
-  const g = haftalikGunler(liste, bugun);
-  assert.deepEqual([g[0].oran, g[1].oran, g[0].tutar], [1, 0, 10]);
+  const g = sonYediGun(liste, bugun);
+  assert.deepEqual(g.map((x) => x.tutar), [20, 10, 0, 0, 0, 0, 0]);
+  assert.equal(g[6].gun.getDate(), 26);
 });
 
 test("kategori dağılımı fiş toplamına eşittir", () => {
@@ -75,8 +75,31 @@ test("mükerrer fiş ve sıralama", () => {
   assert.deepEqual(fisSirala([f("tarihsiz", "", 1), f("eski", "01.01.2025", 1), f("yeni", "01.01.2026", 1)]).map((x) => x.id), ["yeni", "eski", "tarihsiz"]);
 });
 
-test("marka rengi kelime bazında eşleşir", () => {
-  assert.equal(magazaRengi("BİM"), magazaRengi("bim"));
-  assert.notEqual(magazaRengi("Sokak Lezzetleri"), magazaRengi("Şok"));
-  assert.match(magazaRengi("Bilinmeyen Yer"), /^#[0-9A-F]{6}$/);
+test("birikim: önceki dönem aynı güne kadar sayılır", () => {
+  const liste = [f("a", "02.12.2026", 100), f("b", "26.12.2026", 50.5), f("c", "02.12.2026", 1), f("d", "10.11.2026", 200), f("e", "28.11.2026", 900), f("g", "15.06.2025", 40)];
+  const ay = birikim(liste, "BU AY", new Date(2026, 11, 26));
+  assert.deepEqual(ay.buDonem, [{ gun: 1, toplam: 101 }, { gun: 25, toplam: 151.5 }]);
+  assert.deepEqual([ay.oncekiDonem.at(-1), ay.oncekiToplam, ay.yuzde, ay.uzunluk, ay.simdi], [{ gun: 27, toplam: 1100 }, 200, -24, 31, 25]);
+  const yil = birikim(liste, "BU YIL", new Date(2026, 11, 26));
+  assert.deepEqual([yil.toplam, yil.oncekiToplam], [1251.5, 40]);
+  const hafta = birikim(liste, "BU HAFTA", new Date(2026, 11, 26));
+  assert.deepEqual([hafta.toplam, hafta.yuzde, hafta.simdi, hafta.uzunluk], [50.5, null, 5, 7]);
+});
+
+test("yanlış okunan fiyat bulunur", () => {
+  const u = (...fiyatlar: number[]) => fiyatlar.map((fiyat) => ({ fiyat }));
+  assert.deepEqual(fiyatOnerisi(u(42.5, 218, 64.9, 109, 175.75), 550.15), { sira: 4, fiyat: 115.75 });
+  assert.equal(fiyatOnerisi(u(42.5, 218), 260.5), null); // toplam tutuyor
+  assert.equal(fiyatOnerisi(u(100, 50), 137.45), null); // indirim: tek rakamla açıklanamaz
+  assert.equal(fiyatOnerisi(u(20, 30), 40), null); // iki ürün de olabilir
+  assert.deepEqual(fiyatOnerisi([{ fiyat: 0, okunamadi: true }, { fiyat: 30 }], 45.9), { sira: 0, fiyat: 15.9 });
+  assert.equal(fiyatOnerisi([{ fiyat: 0, okunamadi: true }, { fiyat: 0, okunamadi: true }], 45.9), null);
+  assert.equal(fiyatOnerisi(u(20), 0), null);
+});
+
+test("ürün değişince fişin toplamı", () => {
+  assert.equal(duzenlenmisToplam(100, 100, 120), 120);
+  assert.equal(duzenlenmisToplam(90, 100, 120), 110); // 10 TL indirim korunur
+  assert.equal(duzenlenmisToplam(100, 90, 100), 100); // yanlış okunan fiyat düzeldi
+  assert.equal(duzenlenmisToplam(10, 100, 50), 0);
 });

@@ -50,7 +50,8 @@ function degistir(fisId: string, degisen: Partial<Fis>) {
   simdiGonder();
 }
 export const urunleriGuncelle = (fisId: string, urunler: FisUrunu[], toplam: number) => degistir(fisId, { urunler: temizUrunler(urunler), toplam_tutar: kurusla(toplam) });
-export const magazaAdiGuncelle = (fisId: string, ad: string) => degistir(fisId, { magaza_adi: ad.trim().slice(0, 80) });
+export const bilgiGuncelle = (fisId: string, b: { magaza: string; tarih: string; kategori: string }) =>
+  degistir(fisId, { magaza_adi: b.magaza.trim().slice(0, 80), tarih: b.tarih, kategori: b.kategori });
 
 export function fisSil(fisId: string) {
   useStore.getState().defteriYaz((d) => fisKaldir(d, fisId));

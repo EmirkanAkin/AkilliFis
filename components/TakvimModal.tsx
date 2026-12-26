@@ -1,30 +1,24 @@
-import { Ionicons } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
-import { Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { Calendar, LocaleConfig } from "react-native-calendars";
 
-import { AYLAR, AYLAR_KISA, isodanTarih, isoYaz, tarihOku } from "../lib/tarih";
+import { AYLAR, AYLAR_KISA, GUNLER_KISA, isodanTarih, isoYaz, tarihOku } from "../lib/tarih";
+import { RENK, YAZI } from "../lib/tema";
+import { IkonDugme, Yazi, titret } from "./arayuz";
 
 LocaleConfig.locales.tr = {
   monthNames: AYLAR,
   monthNamesShort: AYLAR_KISA,
   dayNames: ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"],
-  dayNamesShort: ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"],
+  dayNamesShort: GUNLER_KISA,
   today: "Bugün",
 };
 LocaleConfig.defaultLocale = "tr";
 
 const TEMA = {
-  backgroundColor: "#18181B",
-  calendarBackground: "#18181B",
-  textSectionTitleColor: "#1DB954",
-  selectedDayBackgroundColor: "#1DB954",
-  selectedDayTextColor: "#ffffff",
-  todayTextColor: "#1DB954",
-  dayTextColor: "#ffffff",
-  textDisabledColor: "rgba(255,255,255,0.25)",
-  arrowColor: "#1DB954",
-  monthTextColor: "white",
+  backgroundColor: RENK.panel, calendarBackground: RENK.panel, textSectionTitleColor: RENK.soluk,
+  selectedDayBackgroundColor: RENK.vurgu, selectedDayTextColor: RENK.vurguUstu, todayTextColor: RENK.vurgu,
+  dayTextColor: RENK.yazi, textDisabledColor: RENK.cubuk, arrowColor: RENK.vurgu, monthTextColor: RENK.yazi,
+  textDayFontFamily: YAZI.orta, textMonthFontFamily: YAZI.kalin, textDayHeaderFontFamily: YAZI.duz, textMonthFontSize: 17,
 };
 
 /** Tarihleri "GG.AA.YYYY" olarak alır ve verir. Bugünden sonrası seçilemez. */
@@ -32,25 +26,20 @@ export function TakvimModal({ acik, tarih, sec, kapat }: { acik: boolean; tarih:
   const d = tarihOku(tarih);
   const secili = d ? isoYaz(d) : undefined;
   return (
-    <Modal visible={acik} transparent animationType="fade" onRequestClose={kapat}>
+    <Modal visible={acik} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={kapat}>
       <View style={s.zemin}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={kapat} accessibilityLabel="Kapat" />
         <View style={s.kutu}>
           <View style={s.ust}>
-            <Text style={s.baslik}>Tarih Seç</Text>
-            <TouchableOpacity onPress={kapat} hitSlop={10} accessibilityRole="button" accessibilityLabel="Kapat">
-              <Ionicons name="close-circle" size={28} color="rgba(255,255,255,0.4)" />
-            </TouchableOpacity>
+            <Yazi boy={22} kalin="baslik" accessibilityRole="header">Tarih seç</Yazi>
+            <IkonDugme ad="kapat" etiket="Kapat" bas={kapat} style={s.kapat} />
           </View>
           <Calendar
             initialDate={secili}
             firstDay={1}
             maxDate={isoYaz(new Date())}
             markedDates={secili ? { [secili]: { selected: true } } : {}}
-            onDayPress={(gun) => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              sec(isodanTarih(gun.dateString));
-              kapat();
-            }}
+            onDayPress={(gun) => { titret(); sec(isodanTarih(gun.dateString)); kapat(); }}
             theme={TEMA}
           />
         </View>
@@ -60,8 +49,8 @@ export function TakvimModal({ acik, tarih, sec, kapat }: { acik: boolean; tarih:
 }
 
 const s = StyleSheet.create({
-  zemin: { flex: 1, backgroundColor: "rgba(0,0,0,0.8)", justifyContent: "center", paddingHorizontal: 20 },
-  kutu: { backgroundColor: "#18181B", borderRadius: 24, padding: 20, borderWidth: 1, borderColor: "rgba(255,255,255,0.1)" },
-  ust: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 15 },
-  baslik: { color: "white", fontSize: 18, fontWeight: "800" },
+  zemin: { flex: 1, justifyContent: "center", paddingHorizontal: 20, backgroundColor: "rgba(4,8,16,0.78)" },
+  kutu: { borderRadius: 24, borderWidth: 1, borderColor: RENK.cizgi, padding: 16, backgroundColor: RENK.panel },
+  ust: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingLeft: 6 },
+  kapat: { marginRight: -6 },
 });

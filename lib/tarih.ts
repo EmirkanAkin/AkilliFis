@@ -1,5 +1,6 @@
 // Tarihler veritabanında "GG.AA.YYYY" metni olarak durur.
 export const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+export const GUNLER_KISA = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
 export const AYLAR_KISA = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
 
 const iki = (n: number) => String(n).padStart(2, "0");
@@ -25,11 +26,11 @@ export const gunAy = (metin: unknown) => {
 };
 export const gunAyYil = (metin: unknown) => {
   const d = tarihOku(metin);
-  return d ? `${d.getDate()} ${AYLAR_KISA[d.getMonth()]} ${d.getFullYear()}` : "Tarih yok";
+  return d ? `${d.getDate()} ${AYLAR[d.getMonth()]} ${d.getFullYear()}` : "Tarih yok";
 };
 export const ayBasligi = (metin: unknown) => {
   const d = tarihOku(metin);
-  return d ? `${AYLAR[d.getMonth()].toLocaleUpperCase("tr-TR")} ${d.getFullYear()}` : "TARİHSİZ";
+  return d ? `${AYLAR[d.getMonth()]} ${d.getFullYear()}` : "Tarihsiz";
 };
 
 export const haftaBasi = (bugun: Date) =>

@@ -51,12 +51,10 @@ export function Guncelleme() {
   return (
     <UyariModal
       acik={(isUpdatePending || apk) && !ertelendi && SEKMELER.includes(yol)}
-      ikon="sparkles"
-      renk="#1DB954"
       baslik={apk ? "Yeni sürüm çıktı" : "Güncelleme hazır"}
       mesaj={apk ? "Bu sürüm bir kereliğine yeniden kurulum istiyor. İndirince üstüne kur, kayıtların durur." : "Yenilikler indirildi. Uygulama bir saniyeliğine yeniden açılacak."}
       kapat={sonra}
-      butonlar={[{ metin: "Sonra", bas: sonra }, { metin: apk ? "İndir" : "Güncelle", bas: uygula, tur: "ana" }]}
+      butonlar={[{ metin: "Sonra", bas: sonra }, { metin: apk ? "İndir" : "Güncelle", bas: uygula, ana: true }]}
     />
   );
 }

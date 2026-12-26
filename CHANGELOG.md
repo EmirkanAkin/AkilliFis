@@ -1,3 +1,20 @@
+## 2.3.0
+
+**Yeni görünüm**
+- Bütün ekranlar baştan tasarlandı: lacivert zemin, sarı vurgu, fişler gerçek kâğıt gibi.
+- Alttaki menü arayüzden ayrıldı; kamera düğmesi ortada ve her sekmeden açılıyor.
+- Analiz, harcamanı geçen haftanın, ayın ya da yılın aynı gününe kadar olan kısmıyla karşılaştırıyor.
+
+**Fişi kontrol etmek kolaylaştı**
+- Toplamı bozan fiyat bulunursa doğrusu öneriliyor, tek dokunuşla düzeliyor.
+- Mağaza, tarih ve kategori tek pencereden değişiyor. Kaydedilmiş fişin tarihi ve kategorisi de artık düzeltilebiliyor.
+- Kayıtlı fişteki ürüne dokunup düzeltebilirsin. Yanlış okunan fiyat düzelince fişin toplamı bozulmuyor.
+- Telefonun geri tuşu, okunan fişi sormadan silmiyor.
+
+**Harcamalar**
+- Mağaza adına göre arama eklendi.
+- "Son yedi gün" çubuklarına dokununca o günün tutarı görünüyor.
+
 ## 2.2.0
 
 **Fiş okuma**

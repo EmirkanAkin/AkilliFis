@@ -12,15 +12,13 @@ export function FisSilModal({ fisId, kapat, silindi }: { fisId: string | null; k
     kapat();
     silindi?.();
   };
-
   return (
     <UyariModal
       acik={fisId !== null}
-      ikon="trash-outline"
-      baslik="Fişi Sil"
-      mesaj="Bu fiş ve ürünleri tamamen silinecek. Bu işlem geri alınamaz."
+      baslik="Fiş silinsin mi?"
+      mesaj="Fiş ve içindeki ürünler silinir, geri getirilemez."
       kapat={kapat}
-      butonlar={[{ metin: "Vazgeç", bas: kapat }, { metin: "Evet, Sil", bas: sil, tur: "sil" }]}
+      butonlar={[{ metin: "Vazgeç", bas: kapat }, { metin: "Sil", bas: sil, ana: true, sil: true }]}
     />
   );
 }

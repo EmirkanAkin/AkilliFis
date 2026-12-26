@@ -1,65 +1,26 @@
-import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 
+import { Dugme, Girdi } from "../components/arayuz";
+import { Kurulum } from "../components/Kurulum";
 import { UyariModal } from "../components/UyariModal";
 import { hesapKur } from "../lib/oturum";
 import { paraGirdi, paraKisa, paraOku } from "../lib/para";
 
-export default function IlkGirisButceScreen() {
+const HAZIR = [3000, 5000, 10_000].map(paraKisa);
+
+export default function IlkGirisButce() {
   const router = useRouter();
-
-  const scrollRef = useRef<ScrollView>(null);
-
-  const [seciliButce, setSeciliButce] = useState("5.000");
   const { isim } = useLocalSearchParams<{ isim: string }>();
+  const [butce, setButce] = useState(HAZIR[1]);
   const [kaydediliyor, setKaydediliyor] = useState(false);
   const [hata, setHata] = useState("");
-  const gecerli = (paraOku(seciliButce) ?? 0) > 0;
 
-  useEffect(() => {
-    const showEvent =
-      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
-    const hideEvent =
-      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
-
-    const klavyeAcildi = Keyboard.addListener(showEvent, () => {
-      // Klavye açıldığında ekranın boyuyla oynamadan sadece en alta kaydırır
-      setTimeout(() => {
-        scrollRef.current?.scrollToEnd({ animated: true });
-      }, 150);
-    });
-
-    const klavyeKapandi = Keyboard.addListener(hideEvent, () => {
-      // Klavye kapanınca da yumuşakça en tepeye geri döner
-      setTimeout(() => {
-        scrollRef.current?.scrollTo({ y: 0, animated: true });
-      }, 150);
-    });
-
-    return () => {
-      klavyeAcildi.remove();
-      klavyeKapandi.remove();
-    };
-  }, []);
-
-  const devamEt = async () => {
+  const basla = async () => {
     setKaydediliyor(true);
     try {
-      await hesapKur(isim?.trim() || "Kullanıcı", seciliButce);
+      await hesapKur(isim?.trim() || "Kullanıcı", butce);
       router.dismissAll();
       router.replace("/(tabs)");
     } catch {
@@ -70,277 +31,23 @@ export default function IlkGirisButceScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.anaEkran}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    <Kurulum
+      adim={2}
+      baslik="Ayda ne kadar harcamak istersin?"
+      metin="Ne kadar kaldığını ana sayfada görürsün. İstediğin zaman değiştirebilirsin."
+      alt={<Dugme metin="Başla" tur="vurgu" boy="buyuk" pasif={(paraOku(butce) ?? 0) <= 0} mesgul={kaydediliyor} bas={basla} />}
     >
-      <View style={styles.ustBar}>
-        <View style={styles.ilerlemeKapsayici}>
-          <View style={styles.ilerlemeNoktasiPasif} />
-          <View style={styles.ilerlemeCizgisiAktif} />
-        </View>
-        <Text style={styles.adimMetni}>Adım 2/2</Text>
+      <Girdi etiket="Aylık bütçe" value={butce} onChangeText={(t) => setButce((eski) => paraGirdi(t, eski))} keyboardType="decimal-pad" maxLength={14} placeholder="0" birim="TL" style={s.buyuk} />
+      <View style={s.hazir}>
+        {HAZIR.map((tutar) => <Dugme key={tutar} metin={`${tutar} TL`} tur={butce === tutar ? "vurgu" : "panel"} bas={() => setButce(tutar)} style={s.secenek} />)}
       </View>
-
-      <ScrollView
-        ref={scrollRef}
-        contentContainerStyle={styles.icerik}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        bounces={false}
-        automaticallyAdjustKeyboardInsets={true}
-      >
-        <View style={styles.baslikKapsayici}>
-          <View style={styles.ikonKapsayici}>
-            <Ionicons name="sparkles" size={28} color="#1DB954" />
-          </View>
-          <Text style={styles.anaBaslik}>Aylık Bütçeni</Text>
-          <Text style={styles.anaBaslik}>Belirle</Text>
-          <Text style={styles.altBaslik}>
-            Harcamalarını kontrol altında tutmak için bir hedef belirle.
-          </Text>
-        </View>
-
-        <View style={styles.ortaAlan}>
-          <View style={styles.hizliSecimKapsayici}>
-            {[3000, 5000, 10000].map((deger) => {
-              const formatliDeger = paraKisa(deger);
-              const aktifMi = seciliButce === formatliDeger;
-
-              return (
-                <TouchableOpacity
-                  key={deger}
-                  style={[
-                    styles.hizliSecimButon,
-                    aktifMi && styles.hizliSecimButonAktif,
-                  ]}
-                  activeOpacity={0.7}
-                  onPress={() => setSeciliButce(formatliDeger)}
-                >
-                  <Text
-                    style={[
-                      styles.hizliSecimMetin,
-                      aktifMi && styles.hizliSecimMetinAktif,
-                    ]}
-                  >
-                    {formatliDeger} TL
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          <View style={styles.devGostergeKarti}>
-            <Text style={styles.devGostergeEtiket}>AYLIK BÜTÇE</Text>
-            <View style={styles.devRakamKapsayici}>
-              <TextInput
-                style={styles.devRakamInput}
-                value={seciliButce}
-                onChangeText={(t) => setSeciliButce((eski) => paraGirdi(t, eski))}
-                keyboardType="decimal-pad"
-                maxLength={14}
-                cursorColor="#1DB954"
-                selectionColor="transparent"
-              />
-              <Text style={styles.devParaBirimi}>TL</Text>
-            </View>
-            <View style={styles.ayracCizgi} />
-            <View style={styles.bilgiSatiri}>
-              <View style={styles.kucukYesilNokta} />
-              <Text style={styles.bilgiMetni}>
-                İstediğin zaman değiştirebilirsin
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Klavye açıldığında ekran rahatça en dibe inebilsin diye biraz boşluk */}
-        <View style={{ height: 40 }} />
-      </ScrollView>
-
-      <View style={styles.sabitAltButonAlani}>
-        <TouchableOpacity activeOpacity={0.8} onPress={devamEt} disabled={!gecerli || kaydediliyor} style={!gecerli && { opacity: 0.4 }} accessibilityRole="button">
-          <LinearGradient
-            colors={["#1DB954", "#15A043"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.anaButon}
-          >
-            {kaydediliyor ? <ActivityIndicator color="white" /> : <Text style={styles.anaButonMetni}>Uygulamaya Başla</Text>}
-          </LinearGradient>
-        </TouchableOpacity>
-      </View>
-      <UyariModal acik={hata !== ""} ikon="cloud-offline-outline" baslik="Bağlantı Yok" mesaj={hata} kapat={() => setHata("")} butonlar={[{ metin: "Tamam", bas: () => setHata("") }]} />
-    </KeyboardAvoidingView>
+      <UyariModal acik={hata !== ""} baslik="Bağlantı yok" mesaj={hata} kapat={() => setHata("")} butonlar={[{ metin: "Tamam", bas: () => setHata("") }]} />
+    </Kurulum>
   );
 }
 
-const styles = StyleSheet.create({
-  anaEkran: {
-    flex: 1,
-    backgroundColor: "#121212",
-    paddingTop: Platform.OS === "android" ? 50 : 60,
-  },
-  ustBar: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 24,
-    paddingBottom: 20,
-  },
-  icerik: {
-    flexGrow: 1,
-    paddingHorizontal: 24,
-    paddingTop: 10,
-    paddingBottom: 20,
-  },
-  ilerlemeKapsayici: { flexDirection: "row", gap: 8, alignItems: "center" },
-  ilerlemeNoktasiPasif: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: "rgba(255, 255, 255, 0.15)",
-  },
-  ilerlemeCizgisiAktif: {
-    width: 16,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: "#1DB954",
-    shadowColor: "#1DB954",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.6,
-    shadowRadius: 12,
-    elevation: 5,
-  },
-  adimMetni: {
-    color: "rgba(255, 255, 255, 0.40)",
-    fontSize: 13,
-    fontWeight: "500",
-  },
-  baslikKapsayici: { marginBottom: 30 },
-  ikonKapsayici: {
-    width: 40,
-    height: 40,
-    marginBottom: 12,
-    justifyContent: "center",
-    alignItems: "flex-start",
-  },
-  anaBaslik: {
-    color: "white",
-    fontSize: 32,
-    fontWeight: "800",
-    lineHeight: 35.2,
-  },
-  altBaslik: {
-    color: "rgba(255, 255, 255, 0.50)",
-    fontSize: 15,
-    fontWeight: "400",
-    lineHeight: 24,
-    marginTop: 12,
-    paddingRight: 20,
-  },
-  ortaAlan: { flex: 1, justifyContent: "flex-start" },
-  hizliSecimKapsayici: { flexDirection: "row", gap: 12, marginBottom: 24 },
-  hizliSecimButon: {
-    flex: 1,
-    height: 42,
-    backgroundColor: "rgba(255, 255, 255, 0.04)",
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.08)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  hizliSecimButonAktif: {
-    backgroundColor: "rgba(29, 185, 84, 0.15)",
-    borderColor: "rgba(29, 185, 84, 0.30)",
-  },
-  hizliSecimMetin: {
-    color: "rgba(255, 255, 255, 0.40)",
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  hizliSecimMetinAktif: { color: "#1DB954" },
-  devGostergeKarti: {
-    backgroundColor: "rgba(255, 255, 255, 0.03)",
-    borderRadius: 26,
-    borderWidth: 2,
-    borderColor: "rgba(255, 255, 255, 0.08)",
-    paddingVertical: 34,
-    alignItems: "center",
-    ...Platform.select({
-      ios: {
-        shadowColor: "white",
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.05,
-        shadowRadius: 0,
-      },
-      android: { elevation: 1 },
-    }),
-  },
-  devGostergeEtiket: {
-    color: "rgba(255, 255, 255, 0.40)",
-    fontSize: 12,
-    fontWeight: "600",
-    letterSpacing: 1.5,
-    marginBottom: 16,
-  },
-  devRakamKapsayici: { flexDirection: "row", alignItems: "center", gap: 10 },
-  devRakamInput: {
-    color: "white",
-    fontSize: 56,
-    fontWeight: "800",
-    minWidth: 60,
-    textAlign: "center",
-    padding: 0,
-    margin: 0,
-    includeFontPadding: false,
-  },
-  devParaBirimi: {
-    color: "#1DB954",
-    fontSize: 32,
-    fontWeight: "700",
-    marginTop: 15,
-  },
-  ayracCizgi: {
-    width: 200,
-    height: 1,
-    backgroundColor: "rgba(255, 255, 255, 0.10)",
-    marginVertical: 24,
-  },
-  bilgiSatiri: { flexDirection: "row", alignItems: "center", gap: 8 },
-  kucukYesilNokta: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: "rgba(29, 185, 84, 0.40)",
-  },
-  bilgiMetni: {
-    color: "rgba(255, 255, 255, 0.35)",
-    fontSize: 13,
-    fontWeight: "500",
-  },
-  sabitAltButonAlani: {
-    paddingHorizontal: 24,
-    paddingTop: 10,
-    paddingBottom: Platform.OS === "ios" ? 40 : 24,
-    backgroundColor: "#121212",
-  },
-  anaButon: {
-    height: 64,
-    borderRadius: 20,
-    justifyContent: "center",
-    alignItems: "center",
-    shadowColor: "#1DB954",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.3,
-    shadowRadius: 32,
-    elevation: 8,
-  },
-  anaButonMetni: {
-    color: "white",
-    fontSize: 16,
-    fontWeight: "700",
-    letterSpacing: 0.3,
-  },
+const s = StyleSheet.create({
+  buyuk: { minHeight: 72, fontSize: 34 },
+  hazir: { flexDirection: "row", gap: 8, marginTop: -12 },
+  secenek: { flex: 1, paddingHorizontal: 4 },
 });

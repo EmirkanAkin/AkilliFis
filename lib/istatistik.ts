@@ -42,12 +42,70 @@ export function donemFisleri<T extends FisOzeti>(fisler: T[], donem: Donem, bugu
   });
 }
 
-/** Pazartesi–Pazar günlük toplamlar. Harcama olmayan günün oranı 0'dır. */
-export function haftalikGunler(fisler: FisOzeti[], bugun = new Date()) {
-  const gunler = [0, 0, 0, 0, 0, 0, 0];
-  for (const f of donemFisleri(fisler, "BU HAFTA", bugun)) gunler[(tarihOku(f.tarih)!.getDay() + 6) % 7] += tutar(f);
-  const enYuksek = Math.max(...gunler);
-  return gunler.map((t) => ({ tutar: kurusla(t), oran: enYuksek > 0 ? t / enYuksek : 0 }));
+const GUN_MS = 86_400_000;
+/** İki tarih arasındaki gün sayısı; yaz saati geçişi sonucu bozmaz. */
+const gunFarki = (d: Date, bas: Date) => Math.round((d.getTime() - bas.getTime()) / GUN_MS);
+
+/** Bugün en sonda olmak üzere son yedi günün toplamları. */
+export function sonYediGun(fisler: FisOzeti[], bugun = new Date()) {
+  const bas = new Date(bugun.getFullYear(), bugun.getMonth(), bugun.getDate() - 6);
+  const gunler = Array.from({ length: 7 }, (_, i) => ({ gun: new Date(bas.getFullYear(), bas.getMonth(), bas.getDate() + i), tutar: 0 }));
+  for (const f of fisler) {
+    const d = tarihOku(f.tarih);
+    const gun = d && gunler[gunFarki(d, bas)];
+    if (gun) gun.tutar = kurusla(gun.tutar + tutar(f));
+  }
+  return gunler;
+}
+
+/** Dönemin gün gün büyüyen harcaması ve bir önceki dönem. Karşılaştırma bugünün denk geldiği güne kadardır. */
+export function birikim(fisler: FisOzeti[], donem: Donem, bugun = new Date()) {
+  const [yil, ay] = [bugun.getFullYear(), bugun.getMonth()];
+  const hafta = haftaBasi(bugun);
+  const [bas, son, onceki] = donem === "BU HAFTA"
+    ? [hafta, new Date(hafta.getFullYear(), hafta.getMonth(), hafta.getDate() + 7), new Date(hafta.getFullYear(), hafta.getMonth(), hafta.getDate() - 7)]
+    : donem === "BU AY" ? [new Date(yil, ay, 1), new Date(yil, ay + 1, 1), new Date(yil, ay - 1, 1)]
+    : [new Date(yil, 0, 1), new Date(yil + 1, 0, 1), new Date(yil - 1, 0, 1)];
+  const simdi = gunFarki(new Date(yil, ay, bugun.getDate()), bas);
+
+  const cizgi = (ilk: Date, bitis: Date) => {
+    const gunler = new Map<number, number>();
+    for (const f of fisler) {
+      const d = tarihOku(f.tarih);
+      if (d && d >= ilk && d < bitis) gunler.set(gunFarki(d, ilk), (gunler.get(gunFarki(d, ilk)) ?? 0) + tutar(f));
+    }
+    let toplam = 0;
+    return [...gunler].sort((a, b) => a[0] - b[0]).map(([gun, t]) => ({ gun, toplam: (toplam = kurusla(toplam + t)) }));
+  };
+  const buDonem = cizgi(bas, son);
+  const oncekiDonem = cizgi(onceki, bas);
+  const toplam = buDonem.at(-1)?.toplam ?? 0;
+  const oncekiToplam = oncekiDonem.filter((n) => n.gun <= simdi).at(-1)?.toplam ?? 0;
+  return {
+    buDonem, oncekiDonem, simdi, toplam, oncekiToplam, oncekiBas: onceki,
+    /** Çizimin yatay uzunluğu: iki dönemden uzun olanı. */
+    uzunluk: Math.max(gunFarki(son, bas), gunFarki(bas, onceki)),
+    yuzde: oncekiToplam ? Math.round(((toplam - oncekiToplam) / oncekiToplam) * 100) : null,
+  };
+}
+
+/**
+ * Ürünlerin toplamı fişin toplamını tutmuyorsa yanlış okunan fiyatı bulur: tek bir rakamı değişince toplam tutan
+ * tek ürün varsa odur (175,75 yerine 115,75). Fiyatı okunamayan tek ürün varsa kalan tutar ona yazılır.
+ */
+export function fiyatOnerisi(urunler: { fiyat: number; okunamadi?: boolean }[], toplam: number): { sira: number; fiyat: number } | null {
+  if (toplam <= 0) return null;
+  const fark = kurusla(toplam - urunler.reduce((t, u) => t + (u.okunamadi ? 0 : u.fiyat), 0));
+  if (fark === 0) return null;
+  const bos = urunler.flatMap((u, i) => (u.okunamadi ? [i] : []));
+  if (bos.length) return bos.length === 1 && fark > 0 ? { sira: bos[0], fiyat: fark } : null;
+  const kurus = (n: number) => String(Math.round(n * 100));
+  const uyanlar = urunler.flatMap((u, sira) => {
+    const fiyat = kurusla(u.fiyat + fark);
+    const [eski, yeni] = [kurus(u.fiyat), kurus(fiyat)];
+    return fiyat > 0 && eski.length === yeni.length && [...eski].filter((h, i) => h !== yeni[i]).length === 1 ? [{ sira, fiyat }] : [];
+  });
+  return uyanlar.length === 1 ? uyanlar[0] : null;
 }
 
 /**
@@ -88,4 +146,9 @@ export function fisSirala<T extends FisOzeti & { eklenme?: number }>(fisler: T[]
     const [x, y] = [an(a), an(b)];
     return x === y ? (b.eklenme ?? 0) - (a.eklenme ?? 0) : y > x ? 1 : -1;
   });
+}
+
+/** Kayıtlı fişin ürünleri değişince yeni toplamı. Fişteki indirim farkı korunur; ürünler artık fişi tutuyorsa toplam aynı kalır. */
+export function duzenlenmisToplam(eskiToplam: number, eskiUrunler: number, yeniUrunler: number): number {
+  return yeniUrunler === eskiToplam ? eskiToplam : Math.max(0, kurusla(yeniUrunler + eskiToplam - eskiUrunler));
 }

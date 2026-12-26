@@ -1,588 +1,150 @@
-import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect } from "@react-navigation/native";
-import * as Haptics from "expo-haptics";
-import { LinearGradient } from "expo-linear-gradient";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Animated,
-  Easing,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import Svg, { Circle, G } from "react-native-svg";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Circle, Line, Path } from "react-native-svg";
 
-import { ayOzeti, donemFisleri, haftalikGunler, kategoriDagilimi, type Donem } from "../../lib/istatistik";
+import { BosDurum, Dugme, Tutar, Yazi, Yukleniyor, titret } from "../../components/arayuz";
+import { KategoriTasi } from "../../components/Satirlar";
+import { birikim, donemFisleri, kategoriDagilimi, type Donem } from "../../lib/istatistik";
 import { kategoriStili } from "../../lib/kategoriler";
 import { paraYaz } from "../../lib/para";
+import { AYLAR } from "../../lib/tarih";
+import { KENAR, MENU_YERI, RENK } from "../../lib/tema";
 import { useStore } from "../../store/useStore";
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-const CEVRE = 2 * Math.PI * 70;
-const GUNLER = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+const DONEMLER: { id: Donem; ad: string; bu: string; gecen: string }[] = [
+  { id: "BU HAFTA", ad: "Hafta", bu: "Bu hafta", gecen: "Geçen hafta" },
+  { id: "BU AY", ad: "Ay", bu: "Bu ay", gecen: "Geçen ay" },
+  { id: "BU YIL", ad: "Yıl", bu: "Bu yıl", gecen: "Geçen yıl" },
+];
 
-function KategoriBar({ color, title, amount, oran }: { color: string; title: string; amount: string; oran: number }) {
-  return (
-    <View style={styles.kategoriBarKapsayici}>
-      <View style={styles.kategoriBarUst}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: color }} />
-          <Text style={styles.kategoriBarIsim}>{title}</Text>
-        </View>
-        <Text style={styles.kategoriBarTutar}>{amount} TL</Text>
+export default function Analiz() {
+  const router = useRouter();
+  const kaydirma = useRef<ScrollView>(null);
+  const { top, bottom } = useSafeAreaInsets();
+  const tumFisler = useStore((d) => d.tumFisler);
+  const isFislerLoaded = useStore((d) => d.isFislerLoaded);
+  const [donem, setDonem] = useState<Donem>("BU AY");
+  const veri = useMemo(() => birikim(tumFisler, donem), [tumFisler, donem]);
+  const dagilim = useMemo(() => kategoriDagilimi(donemFisleri(tumFisler, donem)), [tumFisler, donem]);
+  useFocusEffect(useCallback(() => kaydirma.current?.scrollTo({ y: 0, animated: false }), []));
+
+  if (!isFislerLoaded && tumFisler.length === 0) return <Yukleniyor />;
+  if (tumFisler.length === 0) {
+    return (
+      <View style={[s.ekran, s.icerik, { paddingTop: top, paddingBottom: bottom + MENU_YERI }]}>
+        <BosDurum baslik="Karşılaştıracak harcama yok" metin="İlk fişinden sonra paranın nereye gittiğini burada görürsün.">
+          <Dugme metin="Fiş tara" ikon="kamera" tur="vurgu" boy="buyuk" bas={() => router.push("/kamera")} />
+        </BosDurum>
       </View>
-      <View style={styles.kategoriBarZemin}>
-        <View style={[styles.kategoriBarDolgu, { backgroundColor: color, width: `${oran * 100}%` }]} />
+    );
+  }
+
+  const { bu, gecen } = DONEMLER.find((d) => d.id === donem)!;
+  const { yuzde } = veri;
+  const baslik = !veri.toplam ? `${bu} henüz harcama yok`
+    : yuzde === null ? `${bu} ${paraYaz(veri.toplam, 0)} TL harcadın`
+    : yuzde === 0 ? `${gecen} bugünle hemen hemen aynı harcadın`
+    : yuzde > 200 ? `${gecen} bugüne göre ${paraYaz(veri.toplam - veri.oncekiToplam, 0)} TL daha çok harcadın`
+    : `${gecen} bugüne göre %${Math.abs(yuzde)} daha ${yuzde < 0 ? "az" : "çok"} harcadın`;
+  return (
+    <ScrollView ref={kaydirma} style={s.ekran} showsVerticalScrollIndicator={false} contentContainerStyle={[s.icerik, { paddingTop: top + 18, paddingBottom: bottom + MENU_YERI }]}>
+      <View style={s.donemler}>
+        {DONEMLER.map(({ id, ad }) => (
+          <Pressable key={id} accessibilityRole="button" aria-selected={id === donem} onPress={() => { titret(); setDonem(id); }} style={[s.donem, id === donem && s.donemAktif]}>
+            <Yazi kalin="kalin" renk={id === donem ? RENK.vurguUstu : RENK.soluk}>{ad}</Yazi>
+          </Pressable>
+        ))}
+      </View>
+      <Yazi boy={28} kalin="baslik" accessibilityRole="header" style={s.baslik}>{baslik}</Yazi>
+      <Cizim veri={veri} donem={donem} />
+      <View>
+        <Yazi boy={18} kalin="kalin" accessibilityRole="header" style={s.altBaslik}>Nereye gitti?</Yazi>
+        {dagilim.map(({ ad, tutar, oran }) => (
+          <View key={ad} style={s.kategori} accessible accessibilityLabel={`${ad}: ${paraYaz(tutar)} TL, %${Math.round(oran * 100)}`}>
+            <KategoriTasi kategori={ad} />
+            <View style={s.esnek}>
+              <View style={s.kategoriUst}>
+                <Yazi boy={16} kalin="kalin" numberOfLines={1} style={s.esnek}>{ad}</Yazi>
+                <Tutar deger={tutar} />
+              </View>
+              <View style={s.yol}><View style={[s.dolu, { width: `${(oran / dagilim[0].oran) * 100}%`, backgroundColor: kategoriStili(ad).renk }]} /></View>
+            </View>
+          </View>
+        ))}
+        {dagilim.length === 0 && <Yazi boy={16} renk={RENK.soluk}>Bu dönemde harcama yok.</Yazi>}
+      </View>
+    </ScrollView>
+  );
+}
+
+const BOY = 180;
+type Veri = ReturnType<typeof birikim>;
+
+/** Bugüne kadarki harcama (dolu çizgi) ve önceki dönem (noktalı çizgi). */
+function Cizim({ veri, donem }: { veri: Veri; donem: Donem }) {
+  const [en, setEn] = useState(0);
+  const { buDonem, oncekiDonem, simdi, toplam, oncekiToplam, oncekiBas, uzunluk } = veri;
+  const bugun = new Date();
+  const [buAd, gecenAd, basAd] = donem === "BU HAFTA" ? ["Bu hafta", "Geçen hafta", "Pazartesi"]
+    : donem === "BU AY" ? [AYLAR[bugun.getMonth()], AYLAR[oncekiBas.getMonth()], `1 ${AYLAR[bugun.getMonth()]}`]
+    : [String(bugun.getFullYear()), String(oncekiBas.getFullYear()), "Ocak"];
+
+  const enCok = Math.max(toplam, oncekiDonem.at(-1)?.toplam ?? 0, 1);
+  // Uçtaki nokta kesilmesin diye iki yanda boşluk kalır.
+  const x = (gun: number) => 6 + (gun / Math.max(1, uzunluk - 1)) * (en - 16);
+  const y = (t: number) => BOY - 6 - (t / enCok) * (BOY - 18);
+  const yol = (noktalar: Veri["buDonem"], sonGun: number) =>
+    `M${x(0)} ${y(0)}${noktalar.map((n) => `H${x(n.gun)}V${y(n.toplam)}`).join("")}H${x(Math.max(sonGun, noktalar.at(-1)?.gun ?? 0))}`;
+  const buYol = yol(buDonem, simdi);
+  const bugunX = x(simdi);
+  return (
+    <View onLayout={(e) => setEn(e.nativeEvent.layout.width)} accessible accessibilityRole="image" accessibilityLabel={`${buAd}: ${paraYaz(toplam, 0)} TL.${oncekiToplam ? ` ${gecenAd}, aynı güne kadar: ${paraYaz(oncekiToplam, 0)} TL.` : ""}`}>
+      <View style={s.aciklama}>
+        <View style={s.aciklamaOge}><View style={s.duzCizgi} /><Yazi boy={14} kalin="kalin">{buAd} {paraYaz(toplam, 0)} TL</Yazi></View>
+        {oncekiDonem.length > 0 && <View style={s.aciklamaOge}><View style={s.noktalar}>{[0, 1, 2].map((i) => <View key={i} style={s.nokta} />)}</View><Yazi boy={14} renk={RENK.soluk}>{gecenAd}, aynı gün {paraYaz(oncekiToplam, 0)} TL</Yazi></View>}
+      </View>
+      {en > 0 && (
+        <Svg width={en} height={BOY}>
+          <Line x1={6} y1={y(0)} x2={en} y2={y(0)} stroke={RENK.cizgi} strokeWidth={1} />
+          {oncekiDonem.length > 0 && <Path d={yol(oncekiDonem, uzunluk - 1)} stroke={RENK.gecen} strokeWidth={2} strokeDasharray="1 5" strokeLinecap="round" fill="none" />}
+          {buDonem.length > 0 && (
+            <>
+              <Path d={`${buYol}V${y(0)}Z`} fill={RENK.vurgu} fillOpacity={0.14} />
+              <Path d={buYol} stroke={RENK.vurgu} strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" fill="none" />
+              <Circle cx={bugunX} cy={y(toplam)} r={6} fill={RENK.vurgu} stroke={RENK.zemin} strokeWidth={3} />
+            </>
+          )}
+        </Svg>
+      )}
+      <View style={s.eksen}>
+        {/* Bugün dönemin başındaysa iki yazı üst üste gelmesin. */}
+        {bugunX > 130 && <Yazi boy={13} renk={RENK.soluk}>{basAd}</Yazi>}
+        <Yazi boy={13} renk={RENK.soluk} style={[s.bugun, { left: Math.min(Math.max(0, bugunX - 30), Math.max(0, en - 60)) }]}>Bugün</Yazi>
       </View>
     </View>
   );
 }
 
-export default function AnalizScreen() {
-  const insets = useSafeAreaInsets();
-  const [animValue] = useState(() => new Animated.Value(0));
-  const scrollRef = useRef<ScrollView>(null);
-
-  const isim = useStore((d) => d.isim);
-  const tumFisler = useStore((d) => d.tumFisler);
-  const isFislerLoaded = useStore((d) => d.isFislerLoaded);
-
-  const [aktifSekme, setAktifSekme] = useState<Donem>("BU AY");
-  const [seciliBar, setSeciliBar] = useState<number | null>(null);
-
-  const ozet = useMemo(() => ayOzeti(tumFisler), [tumFisler]);
-  const barGrafik = useMemo(() => haftalikGunler(tumFisler), [tumFisler]);
-  const segments = useMemo(
-    () => kategoriDagilimi(donemFisleri(tumFisler, aktifSekme)).map((k) => ({ ...k, color: kategoriStili(k.ad).renk })),
-    [tumFisler, aktifSekme],
-  );
-  const toplamHarcama = segments.reduce((t, k) => t + k.tutar, 0);
-
-  // Halka yalnız sekme değişince yeniden açılır; arka plan güncellemelerinde oynamaz.
-  useEffect(() => {
-    animValue.setValue(0);
-    const anim = Animated.timing(animValue, { toValue: -CEVRE, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: false });
-    anim.start();
-    return () => anim.stop();
-  }, [aktifSekme, animValue]);
-
-  useFocusEffect(
-    useCallback(() => {
-      scrollRef.current?.scrollTo({ y: 0, animated: false });
-    }, []),
-  );
-
-  const sekmeDegistir = (sekme: Donem) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setAktifSekme(sekme);
-    setSeciliBar(null);
-  };
-
-  if (!isFislerLoaded && tumFisler.length === 0) {
-    return (
-      <View
-        style={[
-          styles.anaEkran,
-          { justifyContent: "center", alignItems: "center" },
-        ]}
-      >
-        <ActivityIndicator size="large" color="#1DB954" />
-      </View>
-    );
-  }
-
-  if (tumFisler.length === 0) {
-    return (
-      <ScrollView
-        ref={scrollRef}
-        style={styles.anaEkran}
-        contentContainerStyle={[styles.scrollIcerikBos, { paddingTop: insets.top + 20 }]}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.headerKapsayici}>
-          <Text style={styles.ustBaslik}>ANALİZ</Text>
-          <Text style={styles.sayfaBaslik}>İstatistikler</Text>
-        </View>
-
-        <View style={styles.ortaIcerikBos}>
-          <View style={styles.merkezGrafikKapsayici}>
-            <View style={styles.daireDis}>
-              <View style={styles.daireIc}>
-                <View style={styles.daireMerkez}>
-                  <Ionicons
-                    name="pie-chart-outline"
-                    size={32}
-                    color="rgba(255,255,255,0.15)"
-                  />
-                </View>
-              </View>
-              <View style={[styles.ucusanIkon, { top: -10, right: 10 }]}>
-                <Ionicons
-                  name="trending-up"
-                  size={18}
-                  color="rgba(255,255,255,0.2)"
-                />
-              </View>
-              <View style={[styles.ucusanIkon, { bottom: 10, left: 10 }]}>
-                <Ionicons
-                  name="bar-chart-outline"
-                  size={18}
-                  color="rgba(255,255,255,0.2)"
-                />
-              </View>
-            </View>
-          </View>
-
-          <View style={styles.mesajKapsayiciBos}>
-            <Text style={styles.baslikMetniBos}>
-              Analiz için yeterli veri yok
-            </Text>
-            <Text style={styles.aciklamaMetniBos}>
-              En az bir fiş taradıktan sonra grafikler burada görünecek
-            </Text>
-          </View>
-        </View>
-      </ScrollView>
-    );
-  }
-
-  const pieData = segments.map((seg, i) => ({
-    ...seg,
-    length: seg.oran * CEVRE,
-    offset: -segments.slice(0, i).reduce((t, x) => t + x.oran, 0) * CEVRE,
-  }));
-
-  return (
-    <ScrollView
-      ref={scrollRef}
-      style={styles.anaEkran}
-      contentContainerStyle={{ paddingTop: insets.top + 20 }}
-      showsVerticalScrollIndicator={false}
-    >
-      <View style={styles.headerKapsayici}>
-        <Text style={styles.ustBaslik}>ANALİZ</Text>
-        <Text style={styles.sayfaBaslik}>
-          {ozet.durum === "az" ? "Harika gidiyorsun," : "Harcamaların,"}{"\n"}
-          <Text style={styles.isimVurgu}>{isim}</Text>
-        </Text>
-      </View>
-
-      {(ozet.durum === "az" || ozet.durum === "fazla") && (
-        <LinearGradient
-          colors={
-            ozet.durum === "az"
-              ? ["rgba(29, 185, 84, 0.12)", "rgba(29, 185, 84, 0.06)"]
-              : ["rgba(255, 107, 107, 0.12)", "rgba(255, 107, 107, 0.06)"]
-          }
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={[
-            styles.kupaKarti,
-            {
-              borderColor:
-                ozet.durum === "az"
-                  ? "rgba(29, 185, 84, 0.20)"
-                  : "rgba(255, 107, 107, 0.20)",
-            },
-          ]}
-        >
-          <Text style={styles.kupaIkon}>
-            {ozet.durum === "az" ? "🏆" : "⚠️"}
-          </Text>
-          <View style={styles.kupaMetinAlani}>
-            <Text style={styles.kupaBaslik}>
-              Geçen ayın aynı gününe göre %{ozet.yuzde} daha {ozet.durum === "az" ? "az" : "fazla"} harcadın
-            </Text>
-            <Text style={styles.kupaAltMetin}>
-              {paraYaz(Math.abs(ozet.fark))} TL {ozet.durum === "az" ? "daha az" : "daha fazla"}
-            </Text>
-          </View>
-          <Ionicons
-            name={ozet.durum === "az" ? "trending-down" : "trending-up"}
-            size={18}
-            color={ozet.durum === "az" ? "#1DB954" : "#FF6B6B"}
-          />
-        </LinearGradient>
-      )}
-
-      <View style={styles.zamanSekmeleri}>
-        {(["BU HAFTA", "BU AY", "BU YIL"] as const).map((sekme) => (
-          <TouchableOpacity
-            key={sekme}
-            style={
-              aktifSekme === sekme ? styles.sekmeAktif : styles.sekmeInaktif
-            }
-            onPress={() => sekmeDegistir(sekme)}
-            activeOpacity={0.7}
-          >
-            <Text
-              style={
-                aktifSekme === sekme
-                  ? styles.sekmeMetinAktif
-                  : styles.sekmeMetinInaktif
-              }
-            >
-              {sekme}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      <View style={styles.kartKapsayici}>
-        <View style={styles.kartHeader}>
-          <View>
-            <Text style={styles.kartUstBaslik}>TOPLAM HARCAMA</Text>
-            <Text style={styles.kartBuyukTutar}>
-              {paraYaz(toplamHarcama)} TL
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.grafikAlani}>
-          <Svg width="200" height="200" viewBox="0 0 200 200">
-            <G rotation="-90" origin="100, 100">
-              {pieData.map((seg) => (
-                <Circle
-                  key={seg.ad}
-                  cx="100"
-                  cy="100"
-                  r="70"
-                  stroke={seg.color}
-                  strokeWidth="28"
-                  fill="none"
-                  strokeDasharray={`${seg.length} ${CEVRE}`}
-                  strokeDashoffset={seg.offset}
-                />
-              ))}
-              <AnimatedCircle
-                cx="100"
-                cy="100"
-                r="70"
-                stroke="#18181B"
-                strokeWidth="30"
-                fill="none"
-                strokeDasharray={CEVRE}
-                strokeDashoffset={animValue}
-              />
-            </G>
-          </Svg>
-          <View style={styles.pieMerkez}>
-            <Text style={styles.pieMerkezUst}>TOPLAM</Text>
-            <Text style={styles.pieMerkezMiktar}>
-              {paraYaz(toplamHarcama, 0)}
-            </Text>
-            <Text style={styles.pieMerkezTL}>TL</Text>
-          </View>
-        </View>
-
-        <View style={styles.legendKapsayici}>
-          {segments.map((seg) => (
-            <View key={seg.ad} style={styles.legendOge}>
-              <View style={[styles.nokta, { backgroundColor: seg.color }]} />
-              <Text style={styles.legendMetin}>
-                {seg.ad} (%{Math.round(seg.oran * 100)})
-              </Text>
-            </View>
-          ))}
-        </View>
-      </View>
-
-      <View style={styles.kartKapsayici}>
-        <Text style={styles.kartBaslikKucuk}>KATEGORİ DAĞILIMI</Text>
-        <View style={{ marginTop: 12, gap: 12 }}>
-          {segments.length > 0 ? (
-            segments.map((k) => <KategoriBar key={k.ad} color={k.color} title={k.ad} amount={paraYaz(k.tutar)} oran={k.oran} />)
-          ) : (
-            <Text
-              style={{
-                color: "rgba(255,255,255,0.4)",
-                textAlign: "center",
-                marginVertical: 10,
-              }}
-            >
-              Bu dönemde harcama yok.
-            </Text>
-          )}
-        </View>
-      </View>
-
-      <View style={[styles.kartKapsayici, { marginBottom: 40 }]}>
-        <Text style={styles.kartBaslikKucuk}>BU HAFTA GÜN GÜN</Text>
-        <View style={styles.barChartKapsayici}>
-          {barGrafik.map((item, index) => {
-            const isSelected = seciliBar === index;
-            return (
-              <Pressable
-                key={GUNLER[index]}
-                accessibilityRole="button"
-                accessibilityLabel={`${GUNLER[index]}: ${paraYaz(item.tutar)} TL`}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  setSeciliBar(isSelected ? null : index);
-                }}
-                style={[
-                  styles.barSutun,
-                  isSelected && styles.barSutunSecili,
-                  { zIndex: isSelected ? 10 : 1, flex: 1 },
-                ]}
-              >
-                {isSelected && (
-                  <View style={styles.tooltipKutu}>
-                    <Text style={styles.tooltipMetin}>{paraYaz(item.tutar)} TL</Text>
-                  </View>
-                )}
-                <View style={styles.barAlan}>
-                  <View style={[styles.barDolgu, { height: item.tutar > 0 ? `${Math.max(item.oran * 100, 4)}%` : 0 }]} />
-                </View>
-                <Text style={styles.barGun} numberOfLines={1}>
-                  {GUNLER[index]}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
-      <View style={{ height: 40 }} />
-    </ScrollView>
-  );
-}
-
-const styles = StyleSheet.create({
-  anaEkran: { flex: 1, backgroundColor: "#121212", paddingHorizontal: 20 },
-  headerKapsayici: { marginBottom: 24 },
-  ustBaslik: {
-    color: "rgba(255, 255, 255, 0.40)",
-    fontSize: 11,
-    fontWeight: "400",
-    letterSpacing: 1,
-    marginBottom: 4,
-  },
-  sayfaBaslik: {
-    color: "white",
-    fontSize: 22,
-    fontWeight: "800",
-    lineHeight: 26.4,
-  },
-  isimVurgu: { color: "#1DB954" },
-
-  scrollIcerikBos: { flexGrow: 1, paddingBottom: 40 },
-  ortaIcerikBos: { flex: 1, alignItems: "center", justifyContent: "center" },
-
-  merkezGrafikKapsayici: {
-    height: 180,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 30,
-  },
-  daireDis: {
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    borderStyle: "dashed",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  daireIc: {
-    width: 110,
-    height: 110,
-    borderRadius: 55,
-    backgroundColor: "rgba(255,255,255,0.02)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  daireMerkez: {
-    width: 70,
-    height: 70,
-    borderRadius: 35,
-    backgroundColor: "#121212",
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.05)",
-  },
-  ucusanIkon: {
-    position: "absolute",
-    backgroundColor: "rgba(255,255,255,0.05)",
-    padding: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
-  },
-  mesajKapsayiciBos: { alignItems: "center", gap: 12, marginBottom: 32 },
-  baslikMetniBos: {
-    color: "white",
-    fontSize: 20,
-    fontWeight: "700",
-    textAlign: "center",
-  },
-  aciklamaMetniBos: {
-    color: "rgba(255, 255, 255, 0.40)",
-    fontSize: 14,
-    fontWeight: "400",
-    textAlign: "center",
-    maxWidth: 280,
-    lineHeight: 22,
-  },
-  kupaKarti: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    marginBottom: 20,
-  },
-  kupaIkon: { fontSize: 24, marginRight: 12 },
-  kupaMetinAlani: { flex: 1 },
-  kupaBaslik: { color: "white", fontSize: 13, fontWeight: "600" },
-  kupaAltMetin: {
-    color: "rgba(255, 255, 255, 0.40)",
-    fontSize: 11,
-    marginTop: 2,
-  },
-  zamanSekmeleri: {
-    flexDirection: "row",
-    backgroundColor: "rgba(255, 255, 255, 0.05)",
-    borderRadius: 14,
-    padding: 3,
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.08)",
-  },
-  sekmeInaktif: {
-    flex: 1,
-    height: 40,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  sekmeAktif: {
-    flex: 1,
-    height: 40,
-    backgroundColor: "#1DB954",
-    borderRadius: 11,
-    justifyContent: "center",
-    alignItems: "center",
-    elevation: 8,
-    shadowColor: "#1DB954",
-    shadowOpacity: 0.25,
-    shadowRadius: 12,
-  },
-  sekmeMetinInaktif: {
-    color: "rgba(255, 255, 255, 0.40)",
-    fontSize: 10,
-    fontWeight: "500",
-  },
-  sekmeMetinAktif: { color: "white", fontSize: 10, fontWeight: "700" },
-  kartKapsayici: {
-    backgroundColor: "rgba(39, 39, 42, 0.70)",
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.07)",
-    padding: 21,
-    marginBottom: 12,
-  },
-  kartHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  kartUstBaslik: {
-    color: "rgba(255, 255, 255, 0.40)",
-    fontSize: 10,
-    letterSpacing: 1,
-  },
-  kartBuyukTutar: {
-    color: "white",
-    fontSize: 22,
-    fontWeight: "800",
-    marginTop: 4,
-  },
-  grafikAlani: {
-    alignItems: "center",
-    justifyContent: "center",
-    marginVertical: 20,
-    height: 180,
-  },
-  pieMerkez: { position: "absolute", alignItems: "center" },
-  pieMerkezUst: { color: "rgba(255, 255, 255, 0.40)", fontSize: 11 },
-  pieMerkezMiktar: { color: "white", fontSize: 17, fontWeight: "800" },
-  pieMerkezTL: { color: "#1DB954", fontSize: 11, fontWeight: "600" },
-  legendKapsayici: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    gap: 16,
-    marginTop: 10,
-  },
-  legendOge: { flexDirection: "row", alignItems: "center", gap: 6 },
-  nokta: { width: 8, height: 8, borderRadius: 2 },
-  legendMetin: { color: "rgba(255, 255, 255, 0.55)", fontSize: 11 },
-  kartBaslikKucuk: {
-    color: "rgba(255, 255, 255, 0.40)",
-    fontSize: 12,
-    letterSpacing: 1,
-  },
-  kategoriBarKapsayici: { gap: 4 },
-  kategoriBarUst: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    height: 18,
-  },
-  kategoriBarIsim: { color: "rgba(255, 255, 255, 0.70)", fontSize: 12 },
-  kategoriBarTutar: { color: "white", fontSize: 12, fontWeight: "600" },
-  kategoriBarZemin: {
-    height: 4,
-    backgroundColor: "rgba(255, 255, 255, 0.08)",
-    borderRadius: 2,
-  },
-  kategoriBarDolgu: { height: "100%", borderRadius: 2 },
-  barChartKapsayici: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-    height: 110,
-    marginTop: 16,
-  },
-  barSutun: {
-    alignItems: "center",
-    height: 110,
-    justifyContent: "flex-end",
-    paddingBottom: 6,
-    borderRadius: 8,
-  },
-  barSutunSecili: { backgroundColor: "rgba(255, 255, 255, 0.05)" },
-  barAlan: {
-    height: 80,
-    width: 20,
-    justifyContent: "flex-end",
-    marginBottom: 8,
-  },
-  barDolgu: {
-    width: "100%",
-    backgroundColor: "#1DB954",
-    borderRadius: 4,
-    opacity: 0.85,
-  },
-  barGun: { color: "rgba(255, 255, 255, 0.40)", fontSize: 11 },
-  tooltipKutu: {
-    position: "absolute",
-    top: -20,
-    backgroundColor: "rgba(39, 39, 42, 0.95)",
-    paddingHorizontal: 6,
-    paddingVertical: 6,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.15)",
-    elevation: 6,
-    alignSelf: "center",
-    minWidth: 50,
-    alignItems: "center",
-  },
-  tooltipMetin: { color: "white", fontSize: 10, fontWeight: "700" },
+const s = StyleSheet.create({
+  ekran: { flex: 1, backgroundColor: RENK.zemin },
+  icerik: { gap: 16, paddingHorizontal: KENAR },
+  esnek: { flex: 1, minWidth: 0 },
+  donemler: { flexDirection: "row", padding: 4, borderRadius: 16, backgroundColor: RENK.panel },
+  donem: { flex: 1, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 12 },
+  donemAktif: { backgroundColor: RENK.yazi },
+  baslik: { letterSpacing: -0.5 },
+  aciklama: { flexDirection: "row", flexWrap: "wrap", columnGap: 20, rowGap: 4, marginBottom: 10 },
+  aciklamaOge: { flexDirection: "row", alignItems: "center", gap: 8 },
+  duzCizgi: { width: 18, height: 4, borderRadius: 2, backgroundColor: RENK.vurgu },
+  noktalar: { flexDirection: "row", justifyContent: "space-between", width: 18 },
+  nokta: { width: 4, height: 4, borderRadius: 2, backgroundColor: RENK.gecen },
+  eksen: { height: 22, justifyContent: "center", paddingLeft: 6 },
+  bugun: { position: "absolute", width: 60, textAlign: "center" },
+  altBaslik: { marginBottom: 6 },
+  kategori: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 60 },
+  kategoriUst: { flexDirection: "row", gap: 10 },
+  yol: { height: 8, marginTop: 5, borderRadius: 4, backgroundColor: RENK.cizgi },
+  dolu: { height: 8, borderRadius: 4 },
 });

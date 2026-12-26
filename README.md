@@ -6,9 +6,9 @@
 
 **Fişini çek, harcaman kendiliğinden yazılsın.**
 
-[![İndir](https://img.shields.io/github/v/release/EmirkanAkin/AkilliFis?label=indir&color=1DB954)](https://github.com/EmirkanAkin/AkilliFis/releases/latest)
+[![İndir](https://img.shields.io/github/v/release/EmirkanAkin/AkilliFis?label=indir&color=e0a02f)](https://github.com/EmirkanAkin/AkilliFis/releases/latest)
 [![Testler](https://github.com/EmirkanAkin/AkilliFis/actions/workflows/ci.yml/badge.svg)](https://github.com/EmirkanAkin/AkilliFis/actions/workflows/ci.yml)
-[![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-1DB954)](LICENSE)
+[![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-e0a02f)](LICENSE)
 
 <img src="docs/media/ekranlar.webp" width="860" alt="Ana sayfa, okunan fişin kontrolü, analiz ve harcama listesi">
 
@@ -17,10 +17,10 @@
 ## Neler yapar?
 - **Fişi okur:** Fotoğraf çek ya da galeriden seç; mağaza, tarih, ürünler, fiyatlar ve kategoriler doldurulur. Eğik ve
   uzun fişler de okunur.
-- **Kaydetmeden önce sorar:** Okunan her satırı düzeltebilirsin. Fişteki toplam ile ürünlerin toplamı tutmuyorsa söyler,
-  hangisinin yazılacağını sen seçersin.
+- **Kaydetmeden önce sorar:** Okunan her satırı düzeltebilirsin. Ürünlerin toplamı fişi tutmuyorsa yanlış okunan fiyatı
+  bulup doğrusunu önerir; bulamazsa hangi toplamın yazılacağını sen seçersin.
 - **Bütçeyi izler:** Aylık bütçenin ne kadarını harcadığını ve geçen ayın aynı gününe göre farkı gösterir.
-- **Kategorilere ayırır:** Haftalık, aylık ve yıllık dağılım; bu haftanın gün gün harcaması.
+- **Karşılaştırır:** Bu haftayı, ayı ve yılı öncekiyle aynı güne kadar kıyaslar, paranın hangi kategoriye gittiğini gösterir.
 - **Elle de eklenir:** Fişi olmayan harcamayı kuruşuna kadar yazarsın.
 - **İnternetsiz çalışır:** Fiş önce telefona yazılır, bağlantı gelince buluta gönderilir.
 - **Kayıt istemez:** Adını ve bütçeni yazıp başlarsın. Google hesabı isteğe bağlıdır, bağlamazsan neyin
@@ -45,8 +45,8 @@ Sonraki yenilikler uygulamanın içinden gelir: "Güncelleme hazır" çıkınca 
 | Klasör | İçeriği |
 | --- | --- |
 | [`app`](app) | Ekranlar (Expo Router, React Native 0.81) |
-| [`components`](components) | Ortak pencereler: kategori, takvim, uyarı |
-| [`lib`](lib) | Para, tarih ve istatistik hesapları; kayıt defteri ([`kayit.ts`](lib/kayit.ts)) ve eşitleme ([`esitle.ts`](lib/esitle.ts)) |
+| [`components`](components) | Ortak parçalar: fiş kâğıdı, menü, düğmeler, pencereler |
+| [`lib`](lib) | Renkler ([`tema.ts`](lib/tema.ts)); para, tarih ve istatistik hesapları; kayıt defteri ([`kayit.ts`](lib/kayit.ts)) ve eşitleme ([`esitle.ts`](lib/esitle.ts)) |
 | [`store`](store) | Zustand durumu ve telefondaki kayıt |
 | [`sunucu`](sunucu) | Vercel'de çalışan fiş okuma işlevi |
 | [`firestore.rules`](firestore.rules) | Kimin neyi okuyup yazabileceği |
@@ -56,7 +56,7 @@ Sonraki yenilikler uygulamanın içinden gelir: "Güncelleme hazır" çıkınca 
 - Gemini anahtarı uygulamada bulunmaz. İstem ve model sunucudadır; uygulama yalnız fotoğraf yollayabilir.
 - Fotoğraf sunucuda saklanmaz, ancak okunmak üzere Google Gemini'ye gönderilir. Bunu istemiyorsan harcamayı elle ekle.
 - Günde 40 fiş okutulabilir.
-- **Tüm Verileri Sıfırla** fişlerini, ürünlerini, profilini ve hesabını siler.
+- **Bütün verilerimi sil** fişlerini, ürünlerini, profilini ve hesabını siler.
 - Google hesabı bağlamadıysan uygulamayı silince kayıtlarına yeniden ulaşamazsın. Bağlarsan Firebase hesabında Google
   adın ve e-postan da durur.
 
@@ -88,7 +88,7 @@ EXPO_PUBLIC_EMULATOR=127.0.0.1 EXPO_PUBLIC_FIREBASE_API_KEY=demo EXPO_PUBLIC_FIR
 - **Ekran ya da davranış değiştiyse:** commit et, `npm run guncelle -- "Ne değişti"` çalıştır. Telefonlar uygulama içinden alır.
 - **Telefona kurulan bir parça değiştiyse** (`npm test` bunu söyler): `app.json` içindeki `runtimeVersion` değerini bir artır,
   `node scripts/apk-imza.mjs --yaz` ve `eas build -p android --profile preview` çalıştır, APK adresini ve aynı `runtime`
-  değerini `release.json` dosyasına yaz, `v2.2.0` gibi bir etiket gönder.
+  değerini `release.json` dosyasına yaz, `v2.3.0` gibi bir etiket gönder.
 
 </details>
 
