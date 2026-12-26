@@ -2,18 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import {
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  query,
-  updateDoc,
-  where,
-} from "firebase/firestore";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Keyboard,
@@ -25,276 +14,105 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  TouchableWithoutFeedback,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { auth, db } from "../firebaseConfig";
 
-// KATEGORİ AYARLARI
-const KATEGORI_AYARLARI: any = {
-  Market: { renk: "#1DB954", ikon: "cart" },
-  Kafe: { renk: "#00704A", ikon: "cafe" },
-  Alışveriş: { renk: "#FF6000", ikon: "bag-handle" },
-  Teknoloji: { renk: "#D62828", ikon: "laptop" },
-  Abonelik: { renk: "#5D00D2", ikon: "card" },
-  "Sebze/Meyve": { renk: "#1DB954", ikon: "leaf" },
-  Temizlik: { renk: "#3B82F6", ikon: "water" },
-  "Atıştırmalık/İçecek": { renk: "#F59E0B", ikon: "fast-food" },
-  "Temel Gıda": { renk: "#4CAF50", ikon: "restaurant" },
-  "Kafe/Restoran": { renk: "#EF4444", ikon: "cafe" },
-  "Kozmetik/Kişisel": { renk: "#EC4899", ikon: "color-wand" },
-  Giyim: { renk: "#E91E63", ikon: "shirt" },
-  Sağlık: { renk: "#2196F3", ikon: "medkit" },
-  Eğlence: { renk: "#FF9800", ikon: "game-controller" },
-  Diğer: { renk: "#8B5CF6", ikon: "bag-handle" },
-};
+import { FisSilModal } from "../components/FisSilModal";
+import { KategoriSecici } from "../components/KategoriSecici";
+import { MagazaModal } from "../components/MagazaModal";
+import { UyariModal } from "../components/UyariModal";
+import { magazaAdiGuncelle, urunleriGuncelle } from "../lib/fisler";
+import { kategoriAdi, kategoriStili } from "../lib/kategoriler";
+import { magazaHarfi, magazaRengi } from "../lib/magaza";
+import { kurusla, paraGirdi, paraOku, paraYaz } from "../lib/para";
+import { gunAyYil } from "../lib/tarih";
+import { useStore } from "../store/useStore";
+
+interface Satir { id: string; isim: string; fiyat: string; kategori: string }
 
 export default function UrunDetayiScreen() {
   const router = useRouter();
-  const { id } = useLocalSearchParams();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
-  const [yukleniyor, setYukleniyor] = useState(true);
+  // Fiş ve ürünler canlı dinleyiciden gelir; ekran için ayrıca sorgu yapılmaz.
+  const fis = useStore((d) => d.tumFisler.find((f) => f.id === id));
+  const tumUrunler = useStore((d) => d.tumUrunler);
+  const urunler = useMemo(() => tumUrunler.filter((u) => u.fis_id === id), [tumUrunler, id]);
+
+  const [duzenlenenUrunler, setDuzenlenenUrunler] = useState<Satir[]>([]);
   const [duzenleModalAcik, setDuzenleModalAcik] = useState(false);
-  const [fisDetay, setFisDetay] = useState({
-    magaza: "Yükleniyor...",
-    tarih: "",
-    toplam: 0,
-  });
-  const [duzenlenenUrunler, setDuzenlenenUrunler] = useState<any[]>([]);
-
-  const [kategoriModalAcik, setKategoriModalAcik] = useState(false);
-  const [aktifKategoriSecimi, setAktifKategoriSecimi] = useState<number | null>(
-    null,
-  );
-
+  const [kategoriSatiri, setKategoriSatiri] = useState<string | null>(null);
   const [magazaModalAcik, setMagazaModalAcik] = useState(false);
-  const [geciciMagazaAd, setGeciciMagazaAd] = useState("");
-  const magazaInputRef = useRef<TextInput>(null);
+  const [silinecek, setSilinecek] = useState<string | null>(null);
+  const [kaydediliyor, setKaydediliyor] = useState(false);
+  const [uyari, setUyari] = useState("");
 
-  // SİLME MODALI STATELERİ
-  const [silmeModalAcik, setSilmeModalAcik] = useState(false);
-  const [siliyor, setSiliyor] = useState(false);
+  const gruplar = useMemo(() => {
+    const harita = new Map<string, { ad: string; urunler: typeof urunler; toplam: number }>();
+    for (const u of urunler) {
+      const ad = kategoriAdi(u.kategori);
+      const g = harita.get(ad) ?? { ad, urunler: [], toplam: 0 };
+      g.urunler.push(u);
+      g.toplam += paraOku(u.fiyat) ?? 0;
+      harita.set(ad, g);
+    }
+    return [...harita.values()].sort((a, b) => b.toplam - a.toplam);
+  }, [urunler]);
 
-  useEffect(() => {
-    if (!id) return;
-    const seciliFisId = Array.isArray(id) ? id[0] : id;
+  const fisToplami = paraOku(fis?.toplam_tutar) ?? 0;
+  const urunToplami = kurusla(urunler.reduce((t, u) => t + (paraOku(u.fiyat) ?? 0), 0));
+  const fark = kurusla(fisToplami - urunToplami);
 
-    const veriGetir = async () => {
-      try {
-        const fisRef = doc(db, "Fisler", seciliFisId);
-        const fisSnap = await getDoc(fisRef);
-
-        if (fisSnap.exists()) {
-          const data = fisSnap.data();
-          setFisDetay({
-            magaza: data.magaza_adi || "Mağaza",
-            tarih: data.tarih || "",
-            toplam: Number(data.toplam_tutar) || 0,
-          });
-        }
-
-        const urunlerRef = collection(db, "Urunler");
-        const q = query(urunlerRef, where("fis_id", "==", seciliFisId));
-        const urunlerSnap = await getDocs(q);
-
-        const geciciUrunler: any[] = [];
-        urunlerSnap.forEach((doc) => {
-          const urunData = doc.data();
-          geciciUrunler.push({
-            id: doc.id,
-            isim: urunData.urun_adi,
-            fiyat: Number(urunData.fiyat).toFixed(2).replace(".", ","),
-            kategori: urunData.kategori || "Diğer",
-          });
-        });
-
-        setDuzenlenenUrunler(geciciUrunler);
-      } catch (error) {
-        console.error("🔥 VERİ ÇEKME HATASI:", error);
-      } finally {
-        setYukleniyor(false);
-      }
-    };
-
-    veriGetir();
-  }, [id]);
-
-  const isimGuncelle = (text: string, urunId: string) => {
-    setDuzenlenenUrunler((prev) =>
-      prev.map((urun) => (urun.id === urunId ? { ...urun, isim: text } : urun)),
-    );
-  };
-
-  const fiyatGuncelle = (text: string, urunId: string) => {
-    const safRakam = text.replace(/[^0-9,]/g, "");
-    setDuzenlenenUrunler((prev) =>
-      prev.map((urun) =>
-        urun.id === urunId ? { ...urun, fiyat: safRakam } : urun,
-      ),
-    );
-  };
-
-  const urunSil = (urunId: string) => {
+  const duzenlemeyiAc = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setDuzenlenenUrunler((prev) => prev.filter((urun) => urun.id !== urunId));
+    setDuzenlenenUrunler(urunler.map((u) => ({ id: u.id, isim: u.urun_adi, fiyat: paraYaz(u.fiyat), kategori: kategoriAdi(u.kategori) })));
+    setDuzenleModalAcik(true);
   };
-
+  const satirYaz = (satirId: string, degisen: Partial<Satir>) =>
+    setDuzenlenenUrunler((l) => l.map((u) => (u.id === satirId ? { ...u, ...degisen } : u)));
+  const urunSil = (satirId: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setDuzenlenenUrunler((l) => l.filter((u) => u.id !== satirId));
+  };
   const yeniUrunEkle = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const yeniId = Date.now().toString();
-    setDuzenlenenUrunler([
-      ...duzenlenenUrunler,
-      { id: yeniId, isim: "", fiyat: "", kategori: "Diğer" },
-    ]);
+    setDuzenlenenUrunler((l) => [...l, { id: `yeni-${Date.now()}`, isim: "", fiyat: "", kategori: "Diğer" }]);
   };
 
-  const kategoriSec = (secilenKat: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    if (aktifKategoriSecimi !== null) {
-      const guncelUrunler = [...duzenlenenUrunler];
-      guncelUrunler[aktifKategoriSecimi].kategori = secilenKat;
-      setDuzenlenenUrunler(guncelUrunler);
-    }
-    setKategoriModalAcik(false);
-  };
+  const formDolu = duzenlenenUrunler.length > 0 && duzenlenenUrunler.every((u) => u.isim.trim() !== "" && paraOku(u.fiyat) !== null);
+  const yeniUrunToplami = kurusla(duzenlenenUrunler.reduce((t, u) => t + (paraOku(u.fiyat) ?? 0), 0));
+  // Fişte indirim varsa (toplam, ürünlerden farklıysa) o fark korunur.
+  const yeniToplam = Math.max(0, kurusla(yeniUrunToplami + fark));
 
-  const magazaAdiniKaydet = async () => {
-    if (!geciciMagazaAd.trim()) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setMagazaModalAcik(false);
-
-    const seciliFisId = Array.isArray(id) ? id[0] : id;
-
+  const degisiklikleriKaydet = async () => {
+    if (!formDolu || !id) return;
+    setKaydediliyor(true);
     try {
-      const fisRef = doc(db, "Fisler", seciliFisId);
-      await updateDoc(fisRef, { magaza_adi: geciciMagazaAd.trim() });
-      setFisDetay((prev) => ({ ...prev, magaza: geciciMagazaAd.trim() }));
+      const sonuc = await urunleriGuncelle(id, urunler, duzenlenenUrunler.map((u) => ({ id: u.id, ad: u.isim, fiyat: paraOku(u.fiyat) ?? 0, kategori: u.kategori })), yeniToplam);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } catch (error) {
-      console.error(error);
+      setDuzenleModalAcik(false);
+      if (sonuc === "sirada") setUyari("Değişiklikler internet gelince gönderilecek. O zamana kadar uygulamayı kapatma.");
+    } catch {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    }
-  };
-
-  const formDolu =
-    duzenlenenUrunler.length > 0 &&
-    duzenlenenUrunler.every(
-      (u) => u.isim.trim() !== "" && u.fiyat.trim() !== "",
-    );
-
-  const degisiklikleriFirebaseKaydet = async () => {
-    if (!formDolu) return;
-
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    setDuzenleModalAcik(false);
-    setYukleniyor(true);
-    const seciliFisId = Array.isArray(id) ? id[0] : id;
-
-    try {
-      const yeniToplam = duzenlenenUrunler.reduce(
-        (acc, u) => acc + Number(u.fiyat.replace(",", ".")),
-        0,
-      );
-      const fisRef = doc(db, "Fisler", seciliFisId);
-      await updateDoc(fisRef, { toplam_tutar: yeniToplam });
-
-      const urunlerRef = collection(db, "Urunler");
-      const q = query(urunlerRef, where("fis_id", "==", seciliFisId));
-      const eskiUrunlerSnap = await getDocs(q);
-      const silmeIslemleri = eskiUrunlerSnap.docs.map((d) =>
-        deleteDoc(doc(db, "Urunler", d.id)),
-      );
-      await Promise.all(silmeIslemleri);
-
-      const aktifUid = auth.currentUser?.uid;
-      const eklemeIslemleri = duzenlenenUrunler.map((urun) =>
-        addDoc(collection(db, "Urunler"), {
-          fis_id: seciliFisId,
-          urun_adi: urun.isim.trim(),
-          fiyat: Number(urun.fiyat.replace(",", ".")),
-          kategori: urun.kategori,
-          kullanici_id: aktifUid,
-        }),
-      );
-      await Promise.all(eklemeIslemleri);
-
-      const yeniUrunlerSnap = await getDocs(q);
-      const guncelUrunler = yeniUrunlerSnap.docs.map((doc) => ({
-        id: doc.id,
-        isim: doc.data().urun_adi,
-        fiyat: Number(doc.data().fiyat).toFixed(2).replace(".", ","),
-        kategori: doc.data().kategori || "Diğer",
-      }));
-      setDuzenlenenUrunler(guncelUrunler);
-      setFisDetay((prev) => ({ ...prev, toplam: yeniToplam }));
-    } catch (error) {
-      console.error(error);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setDuzenleModalAcik(false);
+      setUyari("Değişiklikler kaydedilemedi, fiş eski haliyle duruyor. Bağlantını kontrol edip yeniden dene.");
     } finally {
-      setYukleniyor(false);
+      setKaydediliyor(false);
     }
   };
 
-  const fisiKompleSil = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    setSilmeModalAcik(true);
+  const magazaKaydet = (ad: string) => {
+    if (id) magazaAdiGuncelle(id, ad).catch(() => setUyari("Mağaza adı kaydedilemedi. Bağlantını kontrol edip yeniden dene."));
   };
 
-  const gercektenFisiSil = async () => {
-    setSiliyor(true);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    const seciliFisId = Array.isArray(id) ? id[0] : id;
-
-    try {
-      await deleteDoc(doc(db, "Fisler", seciliFisId));
-      const q = query(
-        collection(db, "Urunler"),
-        where("fis_id", "==", seciliFisId),
-      );
-      const urunlerSnap = await getDocs(q);
-
-      const silmeIslemleri = urunlerSnap.docs.map((d) =>
-        deleteDoc(doc(db, "Urunler", d.id)),
-      );
-      await Promise.all(silmeIslemleri);
-
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setSilmeModalAcik(false);
-      router.replace("/(tabs)");
-    } catch (error) {
-      console.error("Fiş silinirken hata:", error);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    } finally {
-      setSiliyor(false);
-    }
-  };
-
-  const gruplanmisKategoriler = duzenlenenUrunler.reduce((acc: any, urun) => {
-    const kat = urun.kategori || "Diğer";
-    if (!acc[kat]) acc[kat] = { ad: kat, urunler: [], toplam: 0 };
-    acc[kat].urunler.push(urun);
-    acc[kat].toplam += Number(urun.fiyat.replace(",", "."));
-    return acc;
-  }, {});
-
-  const toplamHesaplanan = duzenlenenUrunler.reduce(
-    (acc, u) => acc + Number(u.fiyat.replace(",", ".")),
-    0,
-  );
-
-  if (yukleniyor) {
+  if (!fis) {
     return (
-      <View
-        style={[
-          styles.anaEkran,
-          { justifyContent: "center", alignItems: "center" },
-        ]}
-      >
-        <ActivityIndicator size="large" color="#1DB954" />
-        <Text style={{ color: "rgba(255,255,255,0.5)", marginTop: 10 }}>
-          Veriler işleniyor...
-        </Text>
+      <View style={[styles.anaEkran, { justifyContent: "center", alignItems: "center", gap: 16 }]}>
+        <Text style={{ color: "rgba(255,255,255,0.6)" }}>Bu fiş artık yok.</Text>
+        <TouchableOpacity onPress={() => router.dismissTo("/(tabs)")} accessibilityRole="button" hitSlop={12}>
+          <Text style={{ color: "#1DB954", fontWeight: "700" }}>Ana sayfaya dön</Text>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -302,13 +120,11 @@ export default function UrunDetayiScreen() {
   return (
     <View style={{ flex: 1 }}>
       <View style={styles.anaEkran}>
-        <View style={styles.ustBar}>
+        <View style={[styles.ustBar, { paddingTop: insets.top + 16 }]}>
           <TouchableOpacity
-            style={[
-              styles.geriButon,
-              (yukleniyor || siliyor) && { opacity: 0.4 },
-            ]}
-            disabled={yukleniyor || siliyor}
+            style={styles.geriButon}
+            accessibilityRole="button"
+            accessibilityLabel="Geri"
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               router.back();
@@ -318,12 +134,10 @@ export default function UrunDetayiScreen() {
           </TouchableOpacity>
           <Text style={styles.sayfaBaslik}>Ürün Detayları</Text>
           <TouchableOpacity
-            style={[
-              styles.silButonUst,
-              (yukleniyor || siliyor) && { opacity: 0.4 },
-            ]}
-            disabled={yukleniyor || siliyor}
-            onPress={fisiKompleSil}
+            style={styles.silButonUst}
+            accessibilityRole="button"
+            accessibilityLabel="Fişi sil"
+            onPress={() => setSilinecek(fis.id)}
           >
             <Ionicons name="trash-outline" size={22} color="#FF6B6B" />
           </TouchableOpacity>
@@ -341,22 +155,20 @@ export default function UrunDetayiScreen() {
           >
             <View style={styles.ozetSolKisim}>
               <View style={styles.ozetHeader}>
-                <View style={styles.ikonZemini}>
+                <View style={[styles.ikonZemini, { backgroundColor: magazaRengi(fis.magaza_adi) }]}>
                   <Text style={styles.ikonHarf}>
-                    {fisDetay.magaza?.[0]?.toUpperCase() || "F"}
+                    {magazaHarfi(fis.magaza_adi)}
                   </Text>
                 </View>
                 <View style={{ flex: 1 }}>
                   <TouchableOpacity
-                    onPress={() => {
-                      setGeciciMagazaAd(fisDetay.magaza);
-                      setMagazaModalAcik(true);
-                      setTimeout(() => magazaInputRef.current?.focus(), 100);
-                    }}
+                    onPress={() => setMagazaModalAcik(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Mağaza adını düzenle"
                     style={{ flexDirection: "row", alignItems: "center" }}
                   >
                     <Text style={styles.magazaAd}>
-                      {fisDetay.magaza.toUpperCase()}
+                      {(fis.magaza_adi || "Mağaza").toLocaleUpperCase("tr-TR")}
                     </Text>
                     <Ionicons
                       name="pencil"
@@ -366,17 +178,9 @@ export default function UrunDetayiScreen() {
                     />
                   </TouchableOpacity>
                   <Text style={styles.tarihMetin}>
-                    {fisDetay.tarih.toUpperCase()}
+                    {gunAyYil(fis.tarih)}
                   </Text>
                 </View>
-              </View>
-              <View style={styles.bilgiSatiri}>
-                <Ionicons
-                  name="location-outline"
-                  size={14}
-                  color="rgba(255,255,255,0.35)"
-                />
-                <Text style={styles.bilgiMetin}>Kayıtlı Lokasyon</Text>
               </View>
               <View style={styles.bilgiSatiri}>
                 <Ionicons
@@ -385,17 +189,12 @@ export default function UrunDetayiScreen() {
                   color="rgba(255,255,255,0.35)"
                 />
                 <Text style={styles.bilgiMetin}>
-                  Fiş{" "}
-                  <Text style={{ color: "rgba(255, 255, 255, 0.20)" }}>·</Text>{" "}
-                  {duzenlenenUrunler.length} kalem
+                  {kategoriAdi(fis.kategori)} · {urunler.length} ürün
                 </Text>
               </View>
               <View style={styles.tutarRozeti}>
                 <Text style={styles.tutarMetinGoster}>
-                  {toplamHesaplanan.toLocaleString("tr-TR", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
+                  {paraYaz(fisToplami)}
                 </Text>
                 <Text style={styles.tutarMetinTL}> TL</Text>
               </View>
@@ -414,25 +213,31 @@ export default function UrunDetayiScreen() {
           <View style={styles.kategorilerBaslikSatiri}>
             <Text style={styles.altBaslik}>KATEGORİ DETAYLARI</Text>
             <Text style={styles.urunSayisi}>
-              {duzenlenenUrunler.length} ürün
+              {urunler.length} ürün
             </Text>
           </View>
 
-          {Object.values(gruplanmisKategoriler).map((kat: any) => (
+          {fark !== 0 && urunler.length > 0 && (
+            <Text style={styles.farkNotu}>
+              Ürünlerin toplamı {paraYaz(urunToplami)} TL. {fark < 0 ? "Fişte indirim var." : "Fişte listelenmemiş ürün olabilir."}
+            </Text>
+          )}
+
+          {gruplar.map((kat) => (
             <View key={kat.ad} style={styles.kategoriKarti}>
               <View style={styles.kategoriHeader}>
                 <View
                   style={[
                     styles.kategoriIkonZemin,
                     {
-                      backgroundColor: `${KATEGORI_AYARLARI[kat.ad]?.renk || "#8B5CF6"}26`,
+                      backgroundColor: `${kategoriStili(kat.ad).renk}26`,
                     },
                   ]}
                 >
                   <Ionicons
-                    name={KATEGORI_AYARLARI[kat.ad]?.ikon || "bag-handle"}
+                    name={kategoriStili(kat.ad).ikon}
                     size={18}
-                    color={KATEGORI_AYARLARI[kat.ad]?.renk || "#8B5CF6"}
+                    color={kategoriStili(kat.ad).renk}
                   />
                 </View>
                 <View style={styles.kategoriBaslikBilgi}>
@@ -442,16 +247,12 @@ export default function UrunDetayiScreen() {
                   </Text>
                 </View>
                 <Text style={styles.kategoriToplamTutar}>
-                  {kat.toplam.toLocaleString("tr-TR", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}{" "}
-                  TL
+                  {paraYaz(kat.toplam)} TL
                 </Text>
               </View>
               <View style={styles.urunlerListesi}>
-                {kat.urunler.map((urun: any, index: number) => (
-                  <View key={index} style={styles.urunSatiri}>
+                {kat.urunler.map((urun) => (
+                  <View key={urun.id} style={styles.urunSatiri}>
                     <Text
                       style={{
                         color: "rgba(255,255,255,0.3)",
@@ -462,9 +263,9 @@ export default function UrunDetayiScreen() {
                       •
                     </Text>
                     <Text style={styles.urunAd} numberOfLines={1}>
-                      {urun.isim}
+                      {urun.urun_adi}
                     </Text>
-                    <Text style={styles.urunFiyatiSag}>{urun.fiyat} TL</Text>
+                    <Text style={styles.urunFiyatiSag}>{paraYaz(urun.fiyat)} TL</Text>
                   </View>
                 ))}
               </View>
@@ -481,10 +282,8 @@ export default function UrunDetayiScreen() {
           <TouchableOpacity
             style={styles.altButonTekli}
             activeOpacity={0.7}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              setDuzenleModalAcik(true);
-            }}
+            onPress={duzenlemeyiAc}
+            accessibilityRole="button"
           >
             <Ionicons
               name="pencil-outline"
@@ -536,7 +335,7 @@ export default function UrunDetayiScreen() {
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
               >
-                {duzenlenenUrunler.map((urun, index) => (
+                {duzenlenenUrunler.map((urun) => (
                   <View key={urun.id} style={styles.duzenleSatiri}>
                     <View
                       style={[
@@ -547,7 +346,8 @@ export default function UrunDetayiScreen() {
                       <TextInput
                         style={styles.urunIsimInput}
                         value={urun.isim}
-                        onChangeText={(text) => isimGuncelle(text, urun.id)}
+                        onChangeText={(isim) => satirYaz(urun.id, { isim })}
+                        maxLength={120}
                         selectionColor="#1DB954"
                         cursorColor="#1DB954"
                         placeholder="Ürün adı"
@@ -563,7 +363,7 @@ export default function UrunDetayiScreen() {
                       <TextInput
                         style={styles.urunFiyatInput}
                         value={urun.fiyat}
-                        onChangeText={(text) => fiyatGuncelle(text, urun.id)}
+                        onChangeText={(t) => satirYaz(urun.id, { fiyat: paraGirdi(t, urun.fiyat) })}
                         keyboardType="decimal-pad"
                         selectionColor="#1DB954"
                         cursorColor="#1DB954"
@@ -576,25 +376,22 @@ export default function UrunDetayiScreen() {
                       onPress={() => {
                         Keyboard.dismiss();
                         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                        setAktifKategoriSecimi(index);
-                        setKategoriModalAcik(true);
+                        setKategoriSatiri(urun.id);
                       }}
                       style={{
                         marginLeft: 6,
                         padding: 10,
-                        backgroundColor: `${KATEGORI_AYARLARI[urun.kategori || "Diğer"]?.renk || "#8B5CF6"}26`,
+                        backgroundColor: `${kategoriStili(urun.kategori).renk}26`,
                         borderRadius: 10,
                       }}
                     >
                       <Ionicons
                         name={
-                          KATEGORI_AYARLARI[urun.kategori || "Diğer"]?.ikon ||
-                          "bag-handle"
+                          kategoriStili(urun.kategori).ikon
                         }
                         size={18}
                         color={
-                          KATEGORI_AYARLARI[urun.kategori || "Diğer"]?.renk ||
-                          "#8B5CF6"
+                          kategoriStili(urun.kategori).renk
                         }
                       />
                     </TouchableOpacity>
@@ -628,225 +425,47 @@ export default function UrunDetayiScreen() {
                     !formDolu && styles.degisiklikleriKaydetButonPasif,
                   ]}
                   activeOpacity={0.8}
-                  onPress={degisiklikleriFirebaseKaydet}
-                  disabled={!formDolu}
+                  onPress={degisiklikleriKaydet}
+                  disabled={!formDolu || kaydediliyor}
+                  accessibilityRole="button"
                 >
-                  <Text
+                  {kaydediliyor ? <ActivityIndicator color="white" /> : <Text
                     style={[
                       styles.degisiklikleriKaydetMetni,
                       !formDolu && styles.degisiklikleriKaydetMetinPasif,
                     ]}
                   >
-                    Değişiklikleri Uygula
-                  </Text>
+                    Kaydet · {paraYaz(yeniToplam)} TL
+                  </Text>}
                 </TouchableOpacity>
               </View>
             </View>
           </KeyboardAvoidingView>
         </Modal>
 
-        {/* KATEGORİ SEÇİM MODALI */}
-        <Modal
-          visible={kategoriModalAcik}
-          transparent={true}
-          animationType="slide"
-          onRequestClose={() => setKategoriModalAcik(false)}
-        >
-          <KeyboardAvoidingView
-            style={styles.kategoriModalArkaPlan}
-            behavior={Platform.OS === "ios" ? "padding" : "height"}
-          >
-            <View
-              style={[
-                styles.modalKutu,
-                { paddingBottom: Math.max(20, insets.bottom + 10) },
-              ]}
-            >
-              <View style={styles.modalUstBar}>
-                <Text style={styles.modalBaslik}>Ürün Kategorisi Seç</Text>
-                <TouchableOpacity
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    setKategoriModalAcik(false);
-                  }}
-                >
-                  <Ionicons
-                    name="close-circle"
-                    size={28}
-                    color="rgba(255,255,255,0.4)"
-                  />
-                </TouchableOpacity>
-              </View>
-              <ScrollView
-                style={styles.kategoriListesi}
-                showsVerticalScrollIndicator={false}
-              >
-                {Object.keys(KATEGORI_AYARLARI).map((kat, index) => {
-                  const aktifKat =
-                    aktifKategoriSecimi !== null
-                      ? duzenlenenUrunler[aktifKategoriSecimi]?.kategori
-                      : "";
-                  const isAktif = aktifKat === kat;
-                  return (
-                    <TouchableOpacity
-                      key={index}
-                      style={[
-                        styles.kategoriSecenek,
-                        isAktif && styles.kategoriSecenekAktif,
-                      ]}
-                      onPress={() => kategoriSec(kat)}
-                    >
-                      <View
-                        style={{
-                          flexDirection: "row",
-                          alignItems: "center",
-                          gap: 12,
-                        }}
-                      >
-                        <Ionicons
-                          name={KATEGORI_AYARLARI[kat].ikon}
-                          size={20}
-                          color={KATEGORI_AYARLARI[kat].renk}
-                        />
-                        <Text
-                          style={[
-                            styles.kategoriMetin,
-                            isAktif && styles.kategoriMetinAktif,
-                          ]}
-                        >
-                          {kat}
-                        </Text>
-                      </View>
-                      {isAktif && (
-                        <Ionicons name="checkmark" size={20} color="#1DB954" />
-                      )}
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-            </View>
-          </KeyboardAvoidingView>
-        </Modal>
-
-        {/* MAĞAZA DÜZENLE MODALI */}
-        <Modal
-          visible={magazaModalAcik}
-          transparent={true}
-          animationType="fade"
-          onRequestClose={() => setMagazaModalAcik(false)}
-        >
-          <KeyboardAvoidingView
-            style={styles.magazaModalZemin}
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
-          >
-            <TouchableWithoutFeedback
-              onPress={() => {
-                Keyboard.dismiss();
-                setMagazaModalAcik(false);
-              }}
-            >
-              <View style={styles.seffafAlan} />
-            </TouchableWithoutFeedback>
-            <View
-              style={[
-                styles.magazaKartIcerik,
-                { paddingBottom: Math.max(20, insets.bottom + 10) },
-              ]}
-            >
-              <View style={styles.tutuamacKapsayici}>
-                <View style={styles.tutuamac} />
-              </View>
-              <Text style={styles.magazaBaslik}>Mağaza Düzenle</Text>
-              <View style={styles.magazaFormGrubu}>
-                <Text style={styles.magazaEtiket}>Mağaza Adı</Text>
-                <View style={styles.magazaInputZemin}>
-                  <Ionicons
-                    name="storefront-outline"
-                    size={18}
-                    color="#1DB954"
-                    style={{ marginRight: 10 }}
-                  />
-                  <TextInput
-                    ref={magazaInputRef}
-                    style={styles.magazaInput}
-                    placeholder="Mağaza adını girin"
-                    placeholderTextColor="rgba(255, 255, 255, 0.50)"
-                    value={geciciMagazaAd}
-                    onChangeText={setGeciciMagazaAd}
-                    cursorColor="#1DB954"
-                  />
-                </View>
-              </View>
-              <TouchableOpacity
-                style={[
-                  styles.magazaOnaylaButon,
-                  geciciMagazaAd.trim() === "" && styles.magazaOnaylaButonPasif,
-                ]}
-                onPress={magazaAdiniKaydet}
-                disabled={geciciMagazaAd.trim() === ""}
-              >
-                <Text style={styles.magazaOnaylaButonMetin}>Güncelle</Text>
-              </TouchableOpacity>
-              <View style={{ height: 30 }} />
-            </View>
-          </KeyboardAvoidingView>
-        </Modal>
+        <KategoriSecici
+          acik={kategoriSatiri !== null}
+          baslik="Ürün Kategorisi"
+          secili={duzenlenenUrunler.find((u) => u.id === kategoriSatiri)?.kategori}
+          sec={(kategori) => kategoriSatiri && satirYaz(kategoriSatiri, { kategori })}
+          kapat={() => setKategoriSatiri(null)}
+        />
+        {magazaModalAcik && <MagazaModal ad={fis.magaza_adi} kaydet={magazaKaydet} kapat={() => setMagazaModalAcik(false)} />}
+        <FisSilModal fisId={silinecek} kapat={() => setSilinecek(null)} silindi={() => router.dismissTo("/(tabs)")} />
+        <UyariModal acik={uyari !== ""} baslik="Bilgi" ikon="cloud-offline-outline" renk="#F59E0B" mesaj={uyari} kapat={() => setUyari("")} butonlar={[{ metin: "Tamam", bas: () => setUyari("") }]} />
       </View>
-
-      <Modal
-        visible={silmeModalAcik}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={() => setSilmeModalAcik(false)}
-      >
-        <View style={styles.silmeModalArkaPlan}>
-          <View style={styles.silmeModalKutu}>
-            <View style={styles.silmeModalIkonZemin}>
-              <Ionicons name="trash-outline" size={32} color="#FF6B6B" />
-            </View>
-            <Text style={styles.silmeModalBaslik}>Fişi Sil</Text>
-            <Text style={styles.silmeModalMesaj}>
-              Bu fişi tamamen silmek istediğinize emin misiniz? İşlem geri
-              alınamaz.
-            </Text>
-            <View style={styles.silmeModalButonKapsayici}>
-              <TouchableOpacity
-                style={styles.silmeModalIptalButon}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  setSilmeModalAcik(false);
-                }}
-                disabled={siliyor}
-              >
-                <Text style={styles.silmeModalIptalMetin}>İptal</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.silmeModalOnayButon}
-                onPress={gercektenFisiSil}
-                disabled={siliyor}
-              >
-                {siliyor ? (
-                  <ActivityIndicator size="small" color="white" />
-                ) : (
-                  <Text style={styles.silmeModalOnayMetin}>Evet, Sil</Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  farkNotu: { color: "#F5B84B", fontSize: 13, marginHorizontal: 20, marginBottom: 14 },
   anaEkran: { flex: 1, backgroundColor: "#0A0A0A" },
   ustBar: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 20,
-    paddingTop: 60,
     paddingBottom: 20,
   },
   geriButon: {
@@ -1114,6 +733,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   urunIsimInput: {
+    minWidth: 0,
     color: "rgba(255, 255, 255, 0.7)",
     fontSize: 14,
     fontWeight: "500",
@@ -1132,6 +752,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   urunFiyatInput: {
+    minWidth: 0,
     flex: 1,
     color: "rgba(29, 185, 84, 0.70)",
     fontSize: 15,
@@ -1203,139 +824,4 @@ const styles = StyleSheet.create({
     elevation: 0,
   },
   degisiklikleriKaydetMetinPasif: { color: "rgba(255, 255, 255, 0.3)" },
-  modalKutu: {
-    backgroundColor: "#18181B",
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: 24,
-    maxHeight: "85%",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
-  },
-  kategoriListesi: { marginBottom: 20, maxHeight: 300 },
-  kategoriSecenek: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(255,255,255,0.05)",
-  },
-  kategoriSecenekAktif: {
-    backgroundColor: "rgba(29, 185, 84, 0.05)",
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    borderBottomWidth: 0,
-  },
-  kategoriMetin: { color: "rgba(255,255,255,0.7)", fontSize: 16 },
-  kategoriMetinAktif: { color: "#1DB954", fontWeight: "700" },
-  magazaModalZemin: {
-    flex: 1,
-    justifyContent: "flex-end",
-    backgroundColor: "rgba(0,0,0,0.5)",
-  },
-  seffafAlan: { ...StyleSheet.absoluteFillObject },
-  magazaKartIcerik: {
-    backgroundColor: "#18181B",
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    borderTopWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.08)",
-    paddingHorizontal: 25,
-    paddingTop: 10,
-    elevation: 20,
-  },
-  magazaBaslik: {
-    color: "white",
-    fontSize: 22,
-    fontWeight: "800",
-    marginBottom: 20,
-  },
-  magazaFormGrubu: { gap: 10, marginBottom: 24 },
-  magazaEtiket: {
-    color: "rgba(255, 255, 255, 0.45)",
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  magazaInputZemin: {
-    backgroundColor: "#0A0A0A",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.12)",
-    height: 61,
-    paddingHorizontal: 18,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  magazaInput: { flex: 1, color: "white", fontSize: 16, fontWeight: "600" },
-  magazaOnaylaButon: {
-    backgroundColor: "#1DB954",
-    height: 56,
-    borderRadius: 16,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  magazaOnaylaButonPasif: { backgroundColor: "rgba(255, 255, 255, 0.1)" },
-  magazaOnaylaButonMetin: { color: "white", fontSize: 16, fontWeight: "700" },
-  silmeModalArkaPlan: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.85)",
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 24,
-  },
-  silmeModalKutu: {
-    width: "100%",
-    backgroundColor: "#18181B",
-    borderRadius: 24,
-    padding: 24,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255, 107, 107, 0.25)",
-  },
-  silmeModalIkonZemin: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: "rgba(255, 107, 107, 0.1)",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: "rgba(255, 107, 107, 0.3)",
-  },
-  silmeModalBaslik: {
-    color: "white",
-    fontSize: 20,
-    fontWeight: "800",
-    marginBottom: 8,
-  },
-  silmeModalMesaj: {
-    color: "rgba(255, 255, 255, 0.5)",
-    fontSize: 14,
-    textAlign: "center",
-    lineHeight: 20,
-    marginBottom: 24,
-  },
-  silmeModalButonKapsayici: { flexDirection: "row", gap: 12, width: "100%" },
-  silmeModalIptalButon: {
-    flex: 1,
-    height: 50,
-    backgroundColor: "rgba(255, 255, 255, 0.1)",
-    borderRadius: 14,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.2)",
-  },
-  silmeModalIptalMetin: { color: "white", fontSize: 15, fontWeight: "600" },
-  silmeModalOnayButon: {
-    flex: 1,
-    height: 50,
-    backgroundColor: "#E53935",
-    borderRadius: 14,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  silmeModalOnayMetin: { color: "white", fontSize: 15, fontWeight: "700" },
 });

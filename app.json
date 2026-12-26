@@ -2,7 +2,7 @@
   "expo": {
     "name": "AkilliFis",
     "slug": "AkilliFis",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "akillifis",
@@ -17,16 +17,20 @@
     "android": {
       "backgroundColor": "#0A0A0A",
       "adaptiveIcon": {
-        "backgroundColor": "#0A0A0A",
-        "foregroundImage": "./assets/images/icon.png"
+        "backgroundColor": "#1C1C1C",
+        "foregroundImage": "./assets/images/icon-on.png"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.emirkanakin.AkilliFis"
+      "package": "com.emirkanakin.AkilliFis",
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
-      "output": "static",
-      "favicon": "./assets/images/icon.png"
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "bundler": "metro"
     },
     "plugins": [
       "expo-router",
@@ -35,14 +39,25 @@
         {
           "image": "./assets/images/splash.png",
           "resizeMode": "contain",
-          "backgroundColor": "#0A0A0A",
-          "dark": {
-            "image": "./assets/images/splash.png",
-            "backgroundColor": "#0A0A0A"
-          }
+          "backgroundColor": "#0A0A0A"
         }
       ],
-      "@react-native-community/datetimepicker",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Fişlerini okutmak için kamera kullanılır.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Galerindeki fiş fotoğrafını seçmek için kullanılır.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
       "expo-quick-actions"
     ],
     "experiments": {

@@ -1,19 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
+import Constants from "expo-constants";
 import { useRouter } from "expo-router";
-import {
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  getDocs,
-  query,
-  serverTimestamp,
-  where,
-} from "firebase/firestore";
-import React, { useCallback, useState } from "react";
+import React, { useState } from "react";
 import {
   ActivityIndicator,
   Keyboard,
@@ -30,267 +20,70 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { auth, db } from "../../firebaseConfig";
+import { UyariModal } from "../../components/UyariModal";
+import { herSeyiSil } from "../../lib/fisler";
+import { ayOzeti } from "../../lib/istatistik";
+import { geriBildirimGonder, hesabiKapat } from "../../lib/oturum";
+import { paraKisa, paraYaz } from "../../lib/para";
 import { useStore } from "../../store/useStore";
-
-const parseTarih = (tarihStr: string) => {
-  if (!tarihStr) return new Date();
-  const parts = tarihStr.split(".");
-  if (parts.length === 3) {
-    return new Date(Number(parts[2]), Number(parts[1]) - 1, Number(parts[0]));
-  }
-  return new Date();
-};
 
 export default function ProfilScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { isim, butce, uid, sistemiSifirla } = useStore();
+  const isim = useStore((d) => d.isim);
+  const butce = useStore((d) => d.butce);
+  const tumFisler = useStore((d) => d.tumFisler);
+  const ozet = ayOzeti(tumFisler);
 
-  const [yukleniyor, setYukleniyor] = useState(true);
   const [sifirlaniyor, setSifirlaniyor] = useState(false);
   const [sifirlaModalAcik, setSifirlaModalAcik] = useState(false);
-
   const [feedbackModalAcik, setFeedbackModalAcik] = useState(false);
   const [feedbackBaslik, setFeedbackBaslik] = useState("");
   const [feedbackMesaj, setFeedbackMesaj] = useState("");
   const [feedbackGonderiliyor, setFeedbackGonderiliyor] = useState(false);
+  const [bilgi, setBilgi] = useState<{ baslik: string; mesaj: string; iyi?: boolean } | null>(null);
 
-  // BAŞARI MODALI İÇİN STATE
-  const [basariModalAcik, setBasariModalAcik] = useState(false);
-  const [hataUyarisiAcik, setHataUyarisiAcik] = useState(false);
-
-  // İSTATİSTİK STATELERİ
-  const [toplamFisSayisi, setToplamFisSayisi] = useState(0);
-  const [buAyEklenenFisSayisi, setBuAyEklenenFisSayisi] = useState(0);
-  const [tasarrufMiktari, setTasarrufMiktari] = useState("0");
-
-  const istatistikleriGetir = async () => {
-    const aktifUid = uid || auth.currentUser?.uid;
-    if (!aktifUid) return setYukleniyor(false);
-
-    try {
-      const qFis = query(
-        collection(db, "Fisler"),
-        where("kullanici_id", "==", aktifUid),
-      );
-      const fislerSnap = await getDocs(qFis);
-
-      const bugun = new Date();
-      const buAy = bugun.getMonth();
-      const buYil = bugun.getFullYear();
-
-      let toplamFis = 0;
-      let buAyFis = 0;
-      let buAyToplamHarcama = 0;
-      let gecenAyToplamHarcama = 0;
-
-      fislerSnap.forEach((doc) => {
-        toplamFis++;
-        const data = doc.data();
-        const d = parseTarih(data.tarih);
-        const fisTutar = Number(data.toplam_tutar) || 0;
-
-        if (d.getMonth() === buAy && d.getFullYear() === buYil) {
-          buAyFis++;
-          buAyToplamHarcama += fisTutar;
-        }
-
-        const targetAy = buAy === 0 ? 11 : buAy - 1;
-        const targetYil = buAy === 0 ? buYil - 1 : buYil;
-        if (d.getMonth() === targetAy && d.getFullYear() === targetYil) {
-          gecenAyToplamHarcama += fisTutar;
-        }
-      });
-
-      setToplamFisSayisi(toplamFis);
-      setBuAyEklenenFisSayisi(buAyFis);
-
-      if (
-        gecenAyToplamHarcama > 0 &&
-        buAyToplamHarcama < gecenAyToplamHarcama
-      ) {
-        const fark = gecenAyToplamHarcama - buAyToplamHarcama;
-        setTasarrufMiktari(
-          fark.toLocaleString("tr-TR", {
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 0,
-          }),
-        );
-      } else {
-        setTasarrufMiktari("0");
-      }
-    } catch (error) {
-      console.error("Profil verileri çekilemedi:", error);
-    } finally {
-      setYukleniyor(false);
-    }
-  };
-
-  useFocusEffect(
-    useCallback(() => {
-      setYukleniyor(true);
-      istatistikleriGetir();
-    }, []),
-  );
-
-  const gercektenSifirla = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+  const sifirla = async () => {
     setSifirlaniyor(true);
-    const aktifUid = uid || auth.currentUser?.uid;
-
-    if (aktifUid) {
-      try {
-        const fislerQ = query(
-          collection(db, "Fisler"),
-          where("kullanici_id", "==", aktifUid),
-        );
-        const fislerSnap = await getDocs(fislerQ);
-        for (const doc of fislerSnap.docs) await deleteDoc(doc.ref);
-
-        const urunlerQ = query(
-          collection(db, "Urunler"),
-          where("kullanici_id", "==", aktifUid),
-        );
-        const urunlerSnap = await getDocs(urunlerQ);
-        for (const doc of urunlerSnap.docs) await deleteDoc(doc.ref);
-
-        await deleteDoc(doc(db, "Kullanicilar", aktifUid));
-        sistemiSifirla();
-
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        setSifirlaModalAcik(false);
-        setSifirlaniyor(false);
-        router.replace("/ilkgiris");
-      } catch (error) {
-        console.error("Sıfırlama Hatası:", error);
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        setSifirlaniyor(false);
-      }
-    } else {
+    try {
+      await herSeyiSil();
+      await hesabiKapat();
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setSifirlaModalAcik(false);
+      router.replace("/ilkgiris");
+    } catch {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setSifirlaModalAcik(false);
+      setBilgi({ baslik: "Silinemedi", mesaj: "Verilerin tamamı silinemedi. Bağlantını kontrol edip yeniden dene." });
+    } finally {
       setSifirlaniyor(false);
     }
   };
 
   const feedbackGonder = async () => {
-    if (!feedbackBaslik.trim() || !feedbackMesaj.trim()) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setHataUyarisiAcik(true);
-      return;
-    }
-
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setFeedbackGonderiliyor(true);
-
     try {
-      const aktifUid = uid || auth.currentUser?.uid || "Bilinmiyor";
-
-      await addDoc(collection(db, "GeriBildirimler"), {
-        kullanici_id: aktifUid,
-        kullanici_ismi: isim || "Bilinmiyor",
-        baslik: feedbackBaslik.trim(),
-        mesaj: feedbackMesaj.trim(),
-        tarih: serverTimestamp(),
-        durum: "Okunmadı",
-      });
-
+      await geriBildirimGonder(feedbackBaslik, feedbackMesaj);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-
-      setFeedbackModalAcik(false);
       setFeedbackBaslik("");
       setFeedbackMesaj("");
-
-      setTimeout(() => {
-        setBasariModalAcik(true);
-      }, 400);
-    } catch (error) {
-      console.error("Feedback Hatası:", error);
+      setBilgi({ baslik: "Teşekkürler!", mesaj: "Geri bildirimin bize ulaştı.", iyi: true });
+    } catch {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setBilgi({ baslik: "Gönderilemedi", mesaj: "Mesajın duruyor. Bağlantını kontrol edip yeniden gönder." });
     } finally {
+      setFeedbackModalAcik(false);
       setFeedbackGonderiliyor(false);
-    }
-  };
-
-  const testVerisiUret = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    setYukleniyor(true);
-    const aktifUid = uid || auth.currentUser?.uid;
-    if (!aktifUid) return;
-
-    const markalar = [
-      { ad: "Migros", kat: "Market" },
-      { ad: "BİM", kat: "Market" },
-      { ad: "Starbucks", kat: "Kafe" },
-    ];
-    const urunKatalogu = [
-      { ad: "Süt 1L", kat: "Temel Gıda" },
-      { ad: "Filtre Kahve", kat: "Kafe/Restoran" },
-    ];
-
-    try {
-      for (let i = 0; i < 30; i++) {
-        const randomMarka =
-          markalar[Math.floor(Math.random() * markalar.length)];
-        const rastgeleGunCarpani = Math.floor(Math.random() * 90);
-        const date = new Date(
-          new Date().getTime() - rastgeleGunCarpani * 24 * 60 * 60 * 1000,
-        );
-        const formatliTarih = `${String(date.getDate()).padStart(2, "0")}.${String(date.getMonth() + 1).padStart(2, "0")}.${date.getFullYear()}`;
-        let toplam = 0;
-        const urunlerToInsert = [];
-        const urunSayisi = Math.floor(Math.random() * 4) + 1;
-
-        for (let j = 0; j < urunSayisi; j++) {
-          const fiyat =
-            Math.floor(Math.random() * 200) +
-            20 +
-            Math.floor(Math.random() * 99) / 100;
-          toplam += fiyat;
-          const secilenUrun =
-            urunKatalogu[Math.floor(Math.random() * urunKatalogu.length)];
-          urunlerToInsert.push({
-            urun_adi: secilenUrun.ad,
-            fiyat: fiyat,
-            kategori: secilenUrun.kat,
-            kullanici_id: aktifUid,
-          });
-        }
-
-        const fisRef = await addDoc(collection(db, "Fisler"), {
-          kullanici_id: aktifUid,
-          magaza_adi: randomMarka.ad,
-          tarih: formatliTarih,
-          kategori: randomMarka.kat,
-          toplam_tutar: Number(toplam.toFixed(2)),
-          olusturulma_tarihi: new Date(),
-        });
-
-        for (const u of urunlerToInsert)
-          await addDoc(collection(db, "Urunler"), { fis_id: fisRef.id, ...u });
-      }
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      istatistikleriGetir();
-    } catch (error) {
-      console.error("Test verisi eklenirken hata:", error);
-    } finally {
-      setYukleniyor(false);
     }
   };
 
   return (
     <View style={styles.anaEkran}>
-      {yukleniyor ? (
-        <View
-          style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
-        >
-          <ActivityIndicator size="large" color="#1DB954" />
-        </View>
-      ) : (
-        <ScrollView
+      <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 100 + insets.bottom }}
         >
-          <View style={styles.headerKapsayici}>
+          <View style={[styles.headerKapsayici, { paddingTop: insets.top + 20 }]}>
             <Text style={styles.ustBaslik}>HESABIM</Text>
             <Text style={styles.sayfaBaslik}>Profil</Text>
           </View>
@@ -313,7 +106,7 @@ export default function ProfilScreen() {
                 style={styles.avatarKutu}
               >
                 <Text style={styles.avatarHarf}>
-                  {isim ? isim.charAt(0).toUpperCase() : "M"}
+                  {([...isim][0] ?? "?").toLocaleUpperCase("tr-TR")}
                 </Text>
               </LinearGradient>
               <View style={styles.isimBilgiAlani}>
@@ -335,7 +128,7 @@ export default function ProfilScreen() {
             <View style={styles.butceBilgiAlani}>
               <Text style={styles.butceBaslik}>AYLIK BÜTÇE</Text>
               <Text style={styles.butceDeger}>
-                {butce} <Text style={styles.butceParaBirimi}>TL</Text>
+                {paraKisa(butce)} <Text style={styles.butceParaBirimi}>TL</Text>
               </Text>
             </View>
             <Ionicons name="create-outline" size={24} color="#1DB954" />
@@ -343,15 +136,15 @@ export default function ProfilScreen() {
 
           <View style={styles.istatistikKapsayici}>
             <View style={styles.istatistikKutusu}>
-              <Text style={styles.istatistikDeger}>{toplamFisSayisi}</Text>
+              <Text style={styles.istatistikDeger}>{tumFisler.length}</Text>
               <Text style={styles.istatistikEtiket}>Toplam Fiş</Text>
             </View>
             <View style={styles.istatistikKutusu}>
-              <Text style={styles.istatistikDeger}>{buAyEklenenFisSayisi}</Text>
+              <Text style={styles.istatistikDeger}>{ozet.fisSayisi}</Text>
               <Text style={styles.istatistikEtiket}>Bu Ay</Text>
             </View>
             <View style={styles.istatistikKutusu}>
-              <Text style={styles.istatistikDeger}>{tasarrufMiktari} TL</Text>
+              <Text style={styles.istatistikDeger}>{ozet.durum === "az" ? paraYaz(-ozet.fark, 0) : "0"} TL</Text>
               <Text style={styles.istatistikEtiket}>Tasarruf</Text>
             </View>
           </View>
@@ -415,7 +208,7 @@ export default function ProfilScreen() {
                   />
                 </View>
                 <Text style={styles.menuOgeMetin}>Uygulama Versiyonu</Text>
-                <Text style={styles.menuSagBilgi}>1.0.0</Text>
+                <Text style={styles.menuSagBilgi}>{Constants.expoConfig?.version}</Text>
               </View>
             </View>
           </View>
@@ -437,65 +230,26 @@ export default function ProfilScreen() {
             />
             <Text style={styles.sifirlaMetin}>Tüm Verileri Sıfırla</Text>
           </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.sifirlaButon,
-              {
-                borderColor: "rgba(59, 130, 246, 0.3)",
-                backgroundColor: "rgba(59, 130, 246, 0.08)",
-                marginTop: 12,
-              },
-            ]}
-            activeOpacity={0.7}
-            onPress={testVerisiUret}
-          >
-            <Ionicons name="flask-outline" size={18} color="#3B82F6" />
-            <Text style={[styles.sifirlaMetin, { color: "#3B82F6" }]}>
-              Test Verisi Yükle (3 Aylık)
-            </Text>
-          </TouchableOpacity>
         </ScrollView>
-      )}
 
-      {/* SIFIRLAMA MODALI */}
-      <Modal visible={sifirlaModalAcik} transparent={true} animationType="fade">
-        <View style={styles.modalArkaPlan}>
-          <View style={styles.modalKutu}>
-            <View style={styles.modalIkonZemin}>
-              <Ionicons name="warning" size={32} color="#FF6B6B" />
-            </View>
-            <Text style={styles.modalBaslik}>Emin misin?</Text>
-            <Text style={styles.modalMesaj}>
-              Tüm fişlerin, harcama geçmişin ve kayıtlı ürünlerin tamamen
-              silinecek. Bu işlem geri alınamaz.
-            </Text>
-            <View style={styles.modalButonKapsayici}>
-              <TouchableOpacity
-                style={styles.modalIptalButon}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  setSifirlaModalAcik(false);
-                }}
-                disabled={sifirlaniyor}
-              >
-                <Text style={styles.modalIptalMetin}>İptal Et</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.modalOnayButon}
-                onPress={gercektenSifirla}
-                disabled={sifirlaniyor}
-              >
-                {sifirlaniyor ? (
-                  <ActivityIndicator size="small" color="white" />
-                ) : (
-                  <Text style={styles.modalOnayMetin}>Evet, Sil</Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <UyariModal
+        acik={sifirlaModalAcik}
+        ikon="warning"
+        baslik="Emin misin?"
+        mesaj="Bütün fişlerin, ürünlerin ve profilin silinecek. Bu işlem geri alınamaz."
+        mesgul={sifirlaniyor}
+        kapat={() => setSifirlaModalAcik(false)}
+        butonlar={[{ metin: "Vazgeç", bas: () => setSifirlaModalAcik(false) }, { metin: "Evet, Sil", bas: sifirla, tur: "sil" }]}
+      />
+      <UyariModal
+        acik={bilgi !== null}
+        ikon={bilgi?.iyi ? "checkmark-circle" : "alert-circle"}
+        renk={bilgi?.iyi ? "#1DB954" : "#FF6B6B"}
+        baslik={bilgi?.baslik ?? ""}
+        mesaj={bilgi?.mesaj ?? ""}
+        kapat={() => setBilgi(null)}
+        butonlar={[{ metin: "Tamam", bas: () => setBilgi(null) }]}
+      />
 
       <Modal
         visible={feedbackModalAcik}
@@ -562,7 +316,8 @@ export default function ProfilScreen() {
               placeholderTextColor="rgba(255,255,255,0.3)"
               value={feedbackMesaj}
               onChangeText={setFeedbackMesaj}
-              multiline={true}
+              multiline
+              maxLength={2000}
               numberOfLines={4}
               textAlignVertical="top"
               cursorColor="#1DB954"
@@ -605,92 +360,6 @@ export default function ProfilScreen() {
         </KeyboardAvoidingView>
       </Modal>
 
-      {/* EKSİK BİLGİ HATA MODALI */}
-      <Modal
-        visible={hataUyarisiAcik}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={() => setHataUyarisiAcik(false)}
-      >
-        <View style={styles.modalArkaPlan}>
-          <View style={styles.modalKutu}>
-            <TouchableOpacity
-              style={styles.sagUstKapatButonu}
-              onPress={() => setHataUyarisiAcik(false)}
-            >
-              <Ionicons name="close" size={24} color="rgba(255,255,255,0.4)" />
-            </TouchableOpacity>
-            <View style={styles.modalIkonZemin}>
-              <Ionicons name="alert-circle" size={32} color="#FF6B6B" />
-            </View>
-            <Text style={styles.modalBaslik}>Eksik Bilgi</Text>
-            <Text style={styles.modalMesaj}>
-              Lütfen başlık ve mesaj alanlarını doldurun.
-            </Text>
-            <TouchableOpacity
-              style={[styles.modalIptalButon, { width: "100%", marginTop: 10 }]}
-              onPress={() => setHataUyarisiAcik(false)}
-            >
-              <Text style={styles.modalIptalMetin}>Tamam</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-
-      {/* BAŞARI MODALI */}
-      <Modal
-        visible={basariModalAcik}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={() => setBasariModalAcik(false)}
-      >
-        <View style={styles.modalArkaPlan}>
-          <View
-            style={[
-              styles.modalKutu,
-              { borderColor: "rgba(29, 185, 84, 0.3)", shadowColor: "#1DB954" },
-            ]}
-          >
-            <TouchableOpacity
-              style={styles.sagUstKapatButonu}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setBasariModalAcik(false);
-              }}
-            >
-              <Ionicons name="close" size={24} color="rgba(255,255,255,0.4)" />
-            </TouchableOpacity>
-            <View
-              style={[
-                styles.modalIkonZemin,
-                {
-                  backgroundColor: "rgba(29, 185, 84, 0.1)",
-                  borderColor: "rgba(29, 185, 84, 0.3)",
-                },
-              ]}
-            >
-              <Ionicons name="checkmark-circle" size={36} color="#1DB954" />
-            </View>
-            <Text style={styles.modalBaslik}>Teşekkürler! 💚</Text>
-            <Text style={styles.modalMesaj}>
-              Geri bildiriminiz bize ulaştı. Uygulamayı geliştirmemize yardımcı
-              olduğunuz için minnettarız.
-            </Text>
-            <TouchableOpacity
-              style={[
-                styles.modalOnayButon,
-                { backgroundColor: "#1DB954", width: "100%", marginTop: 10 },
-              ]}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setBasariModalAcik(false);
-              }}
-            >
-              <Text style={styles.modalOnayMetin}>Kapat</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 }
@@ -700,7 +369,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#0A0A0A",
     paddingHorizontal: 20,
-    paddingTop: 60,
   },
   headerKapsayici: { marginBottom: 24 },
   ustBaslik: {
@@ -847,83 +515,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
   },
-  modalArkaPlan: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.85)",
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 24,
-  },
-  modalKutu: {
-    width: "100%",
-    backgroundColor: "#18181B",
-    borderRadius: 24,
-    padding: 24,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255, 107, 107, 0.25)",
-    shadowColor: "#FF6B6B",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.2,
-    shadowRadius: 20,
-    elevation: 10,
-    position: "relative",
-  },
-  sagUstKapatButonu: {
-    position: "absolute",
-    top: 16,
-    right: 16,
-    zIndex: 10,
-    padding: 4,
-  },
-  modalIkonZemin: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: "rgba(255, 107, 107, 0.1)",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: "rgba(255, 107, 107, 0.3)",
-    marginTop: 10,
-  },
-  modalBaslik: {
-    color: "white",
-    fontSize: 20,
-    fontWeight: "800",
-    marginBottom: 8,
-  },
-  modalMesaj: {
-    color: "rgba(255, 255, 255, 0.5)",
-    fontSize: 14,
-    textAlign: "center",
-    lineHeight: 20,
-    marginBottom: 24,
-    paddingHorizontal: 10,
-  },
-  modalButonKapsayici: { flexDirection: "row", gap: 12, width: "100%" },
-  modalIptalButon: {
-    flex: 1,
-    height: 50,
-    backgroundColor: "rgba(255, 255, 255, 0.1)",
-    borderRadius: 14,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.2)",
-  },
-  modalIptalMetin: { color: "white", fontSize: 15, fontWeight: "600" },
-  modalOnayButon: {
-    flex: 1,
-    height: 50,
-    backgroundColor: "#E53935",
-    borderRadius: 14,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  modalOnayMetin: { color: "white", fontSize: 15, fontWeight: "700" },
-
   feedbackModalArkaPlan: {
     flex: 1,
     justifyContent: "flex-end",

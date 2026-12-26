@@ -6,7 +6,6 @@ import {
   ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -16,79 +15,17 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { Calendar, LocaleConfig } from "react-native-calendars";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-// FİREBASE BAĞLANTILARI
-import { addDoc, collection, serverTimestamp } from "firebase/firestore";
-import { auth, db } from "../firebaseConfig";
-
-// KATEGORİ RENKLERİ VE İKONLARI
-const KATEGORI_AYARLARI: any = {
-  Market: { renk: "#1DB954", ikon: "cart" },
-  Kafe: { renk: "#00704A", ikon: "cafe" },
-  Alışveriş: { renk: "#FF6000", ikon: "bag-handle" },
-  Teknoloji: { renk: "#D62828", ikon: "laptop" },
-  Abonelik: { renk: "#5D00D2", ikon: "card" },
-  "Sebze/Meyve": { renk: "#1DB954", ikon: "leaf" },
-  Temizlik: { renk: "#3B82F6", ikon: "water" },
-  "Atıştırmalık/İçecek": { renk: "#F59E0B", ikon: "fast-food" },
-  "Temel Gıda": { renk: "#4CAF50", ikon: "restaurant" },
-  "Kafe/Restoran": { renk: "#EF4444", ikon: "cafe" },
-  "Kozmetik/Kişisel": { renk: "#EC4899", ikon: "color-wand" },
-  Giyim: { renk: "#E91E63", ikon: "shirt" },
-  Sağlık: { renk: "#2196F3", ikon: "medkit" },
-  Eğlence: { renk: "#FF9800", ikon: "game-controller" },
-  Diğer: { renk: "#8B5CF6", ikon: "bag-handle" },
-};
-
-LocaleConfig.locales["tr"] = {
-  monthNames: [
-    "Ocak",
-    "Şubat",
-    "Mart",
-    "Nisan",
-    "Mayıs",
-    "Haziran",
-    "Temmuz",
-    "Ağustos",
-    "Eylül",
-    "Ekim",
-    "Kasım",
-    "Aralık",
-  ],
-  monthNamesShort: [
-    "Oca",
-    "Şub",
-    "Mar",
-    "Nis",
-    "May",
-    "Haz",
-    "Tem",
-    "Ağu",
-    "Eyl",
-    "Eki",
-    "Kas",
-    "Ara",
-  ],
-  dayNames: [
-    "Pazar",
-    "Pazartesi",
-    "Salı",
-    "Çarşamba",
-    "Perşembe",
-    "Cuma",
-    "Cumartesi",
-  ],
-  dayNamesShort: ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"],
-  today: "Bugün",
-};
-LocaleConfig.defaultLocale = "tr";
-
-const getYerelMaxTarih = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
+import { KategoriSecici } from "../components/KategoriSecici";
+import { TakvimModal } from "../components/TakvimModal";
+import { UyariModal } from "../components/UyariModal";
+import { fisKaydet } from "../lib/fisler";
+import { mukerrerBul } from "../lib/istatistik";
+import { kategoriStili } from "../lib/kategoriler";
+import { kurusla, paraGirdi, paraOku, paraYaz } from "../lib/para";
+import { gunAyYil, tarihYaz } from "../lib/tarih";
+import { useStore } from "../store/useStore";
 
 export default function ManuelEkleScreen() {
   const router = useRouter();
@@ -104,158 +41,80 @@ export default function ManuelEkleScreen() {
     "magaza" | "miktar" | null
   >(null);
 
-  const [tarihGoster, setTarihGoster] = useState(false);
-  const [seciliTarihISO, setSeciliTarihISO] = useState("");
-  const [seciliTarihNoktali, setSeciliTarihNoktali] = useState("");
-  const [ekrandaGozukenTarih, setEkrandaGozukenTarih] = useState("");
+  const [takvimAcik, setTakvimAcik] = useState(false);
+  const [tarih, setTarih] = useState(() => tarihYaz(new Date()));
+  const [uyari, setUyari] = useState<"mukerrer" | "hata" | "sirada" | null>(null);
 
   const [kategori, setKategori] = useState("");
-  const [kategoriModalAcik, setKategoriModalAcik] = useState(false);
   const [aktifKategoriSecimi, setAktifKategoriSecimi] = useState<
     "fis" | "yeniUrun" | number | null
   >(null);
 
   const [urunler, setUrunler] = useState<
-    { isim: string; fiyat: string; kategori: string }[]
+    { isim: string; fiyat: number; kategori: string }[]
   >([]);
   const [yeniUrunIsim, setYeniUrunIsim] = useState("");
   const [yeniUrunFiyat, setYeniUrunFiyat] = useState("");
-  const [yeniUrunKategori, setYeniUrunKategori] = useState("Diğer");
+  const [secilenUrunKategorisi, setYeniUrunKategori] = useState("");
+  // Seçilmediyse ürün, fişin kategorisiyle başlar.
+  const yeniUrunKategori = secilenUrunKategorisi || kategori || "Diğer";
 
-  const miktarDegisti = (metin: string) => {
-    const safRakam = metin.replace(/[^0-9]/g, "");
-    if (safRakam === "") {
-      setMiktar("");
-      return;
-    }
-    const formatli = safRakam.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-    setMiktar(formatli);
+  const kategoriSec = (secilen: string) => {
+    if (aktifKategoriSecimi === "fis") setKategori(secilen);
+    else if (aktifKategoriSecimi === "yeniUrun") setYeniUrunKategori(secilen);
+    else setUrunler((l) => l.map((u, i) => (i === aktifKategoriSecimi ? { ...u, kategori: secilen } : u)));
   };
+  const seciliKategori =
+    aktifKategoriSecimi === "fis" ? kategori
+      : aktifKategoriSecimi === "yeniUrun" ? yeniUrunKategori
+        : aktifKategoriSecimi !== null ? urunler[aktifKategoriSecimi]?.kategori : undefined;
 
-  const takvimGunSecildi = (day: any) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setSeciliTarihISO(day.dateString);
-    const noktali = day.dateString.split("-").reverse().join(".");
-    setSeciliTarihNoktali(noktali);
-    const secilenTarihObj = new Date(day.timestamp);
-    const aylar = [
-      "Oca",
-      "Şub",
-      "Mar",
-      "Nis",
-      "May",
-      "Haz",
-      "Tem",
-      "Ağu",
-      "Eyl",
-      "Eki",
-      "Kas",
-      "Ara",
-    ];
-    setEkrandaGozukenTarih(
-      `${secilenTarihObj.getDate()} ${aylar[secilenTarihObj.getMonth()]} ${secilenTarihObj.getFullYear()}`,
-    );
-    setTarihGoster(false);
+  /** Ürün listesi değişince toplamı ürünlerden yeniden hesaplar. */
+  const urunleriYaz = (liste: typeof urunler) => {
+    setUrunler(liste);
+    setMiktar(liste.length ? paraYaz(liste.reduce((t, u) => t + u.fiyat, 0)) : "");
   };
-
-  const kategoriSec = (secilenKat: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    if (aktifKategoriSecimi === "fis") {
-      setKategori(secilenKat);
-    } else if (aktifKategoriSecimi === "yeniUrun") {
-      setYeniUrunKategori(secilenKat);
-    } else if (typeof aktifKategoriSecimi === "number") {
-      const guncelUrunler = [...urunler];
-      guncelUrunler[aktifKategoriSecimi].kategori = secilenKat;
-      setUrunler(guncelUrunler);
-    }
-    setKategoriModalAcik(false);
-  };
+  const yeniFiyat = paraOku(yeniUrunFiyat) ?? 0;
+  const urunEklenir = yeniUrunIsim.trim() !== "" && yeniFiyat > 0;
+  const yaziliUrunuKat = () => [...urunler, { isim: yeniUrunIsim.trim(), fiyat: yeniFiyat, kategori: yeniUrunKategori }];
 
   const urunEkle = () => {
-    if (yeniUrunIsim.trim() && yeniUrunFiyat.trim()) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      const yeniUrunler = [
-        ...urunler,
-        {
-          isim: yeniUrunIsim.trim(),
-          fiyat: yeniUrunFiyat,
-          kategori: yeniUrunKategori,
-        },
-      ];
-      setUrunler(yeniUrunler);
-      setYeniUrunIsim("");
-      setYeniUrunFiyat("");
-      setYeniUrunKategori("Diğer");
-
-      const toplam = yeniUrunler.reduce(
-        (acc, u) => acc + Number(u.fiyat.replace(/\./g, "")),
-        0,
-      );
-      setMiktar(toplam.toString().replace(/\B(?=(\d{3})+(?!\d))/g, "."));
-    }
+    if (!urunEklenir) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    urunleriYaz(yaziliUrunuKat());
+    setYeniUrunIsim("");
+    setYeniUrunFiyat("");
+    setYeniUrunKategori("");
   };
-
   const urunSil = (index: number) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const yeniUrunler = urunler.filter((_, i) => i !== index);
-    setUrunler(yeniUrunler);
-    const toplam = yeniUrunler.reduce(
-      (acc, u) => acc + Number(u.fiyat.replace(/\./g, "")),
-      0,
-    );
-    setMiktar(
-      toplam > 0 ? toplam.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".") : "",
-    );
+    urunleriYaz(urunler.filter((_, i) => i !== index));
   };
 
-  const formDolu =
-    magaza.trim() !== "" &&
-    miktar.trim() !== "" &&
-    seciliTarihNoktali !== "" &&
-    kategori.trim() !== "";
+  const toplam = paraOku(miktar) ?? 0;
+  const formDolu = magaza.trim() !== "" && toplam > 0 && tarih !== "" && kategori !== "";
 
-  const kaydet = async () => {
-    if (!formDolu) return;
+  const kaydet = async (mukerrereRagmen = false) => {
+    if (!formDolu || yukleniyor) return;
+    if (!mukerrereRagmen && mukerrerBul(useStore.getState().tumFisler, { magaza, tarih, toplam })) {
+      setUyari("mukerrer");
+      return;
+    }
+    setUyari(null);
     setYukleniyor(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     try {
-      const aktifUid = auth.currentUser?.uid;
-      if (!aktifUid) return;
-      const asilToplam = Number(miktar.replace(/\./g, ""));
-      const fisRef = await addDoc(collection(db, "Fisler"), {
-        kullanici_id: aktifUid,
-        magaza_adi: magaza.trim(),
-        tarih: seciliTarihNoktali,
-        toplam_tutar: asilToplam,
-        kategori: kategori,
-        olusturulma_tarihi: serverTimestamp(),
-      });
-      if (urunler.length > 0) {
-        const urunKayitIslemleri = urunler.map((urun) =>
-          addDoc(collection(db, "Urunler"), {
-            fis_id: fisRef.id,
-            urun_adi: urun.isim,
-            fiyat: Number(urun.fiyat.replace(/\./g, "")),
-            kategori: urun.kategori,
-            kullanici_id: aktifUid,
-          }),
-        );
-        await Promise.all(urunKayitIslemleri);
-      } else {
-        await addDoc(collection(db, "Urunler"), {
-          fis_id: fisRef.id,
-          urun_adi: "Genel Harcama",
-          fiyat: asilToplam,
-          kategori: kategori,
-          kullanici_id: aktifUid,
-        });
-      }
+      const sonuc = await fisKaydet(
+        { magaza, tarih, kategori, toplam: kurusla(toplam) },
+        // Artıya basılmadan yazılı kalan ürün de kaybolmasın.
+        (urunEklenir ? yaziliUrunuKat() : urunler).map((u) => ({ ad: u.isim, fiyat: u.fiyat, kategori: u.kategori })),
+      );
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      router.push("/(tabs)");
-    } catch (error) {
-      console.error(error);
+      if (sonuc === "sirada") setUyari("sirada");
+      else router.dismissTo("/(tabs)");
+    } catch {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setUyari("hata");
     } finally {
       setYukleniyor(false);
     }
@@ -267,17 +126,8 @@ export default function ManuelEkleScreen() {
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <View style={styles.ustBar}>
-          <TouchableOpacity
-            style={[styles.ikonButon, yukleniyor && { opacity: 0.4 }]}
-            disabled={yukleniyor}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              router.back();
-            }}
-          >
-            <Ionicons name="trash-outline" size={20} color="#FF6B6B" />
-          </TouchableOpacity>
+        <View style={[styles.ustBar, { paddingTop: insets.top + 16 }]}>
+          <View style={styles.ikonBosluk} />
           <Text style={styles.sayfaBaslik}>Harcama Ekle</Text>
           <TouchableOpacity
             style={[styles.ikonButon, yukleniyor && { opacity: 0.4 }]}
@@ -338,6 +188,7 @@ export default function ManuelEkleScreen() {
                 placeholderTextColor="rgba(255, 255, 255, 0.30)"
                 value={magaza}
                 onChangeText={setMagaza}
+                maxLength={80}
                 onFocus={() => setOdaklananKutu("magaza")}
                 onBlur={() => setOdaklananKutu(null)}
                 selectionColor="#1DB954"
@@ -361,19 +212,10 @@ export default function ManuelEkleScreen() {
               onPress={() => {
                 Keyboard.dismiss();
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setTarihGoster(true);
+                setTakvimAcik(true);
               }}
             >
-              <Text
-                style={[
-                  styles.standartInputMetni,
-                  !ekrandaGozukenTarih && {
-                    color: "rgba(255, 255, 255, 0.30)",
-                  },
-                ]}
-              >
-                {ekrandaGozukenTarih ? ekrandaGozukenTarih : "Tarih seçin"}
-              </Text>
+              <Text style={styles.standartInputMetni}>{gunAyYil(tarih)}</Text>
               <Ionicons
                 name="calendar"
                 size={16}
@@ -398,7 +240,6 @@ export default function ManuelEkleScreen() {
                 Keyboard.dismiss();
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 setAktifKategoriSecimi("fis");
-                setKategoriModalAcik(true);
               }}
             >
               {kategori ? (
@@ -406,9 +247,9 @@ export default function ManuelEkleScreen() {
                   style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
                 >
                   <Ionicons
-                    name={KATEGORI_AYARLARI[kategori]?.ikon || "bag-handle"}
+                    name={kategoriStili(kategori).ikon}
                     size={16}
-                    color={KATEGORI_AYARLARI[kategori]?.renk || "#1DB954"}
+                    color={kategoriStili(kategori).renk}
                   />
                   <Text style={styles.standartInputMetni}>{kategori}</Text>
                 </View>
@@ -449,25 +290,24 @@ export default function ManuelEkleScreen() {
                     Keyboard.dismiss();
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     setAktifKategoriSecimi(i);
-                    setKategoriModalAcik(true);
                   }}
                   style={[
                     styles.kucukKategoriButon,
                     {
-                      backgroundColor: `${KATEGORI_AYARLARI[u.kategori]?.renk || "#8B5CF6"}26`,
+                      backgroundColor: `${kategoriStili(u.kategori).renk}26`,
                     },
                   ]}
                 >
                   <Ionicons
-                    name={KATEGORI_AYARLARI[u.kategori]?.ikon || "bag-handle"}
+                    name={kategoriStili(u.kategori).ikon}
                     size={16}
-                    color={KATEGORI_AYARLARI[u.kategori]?.renk || "#8B5CF6"}
+                    color={kategoriStili(u.kategori).renk}
                   />
                 </TouchableOpacity>
                 <View style={styles.urunKalemSol}>
                   <Text style={styles.urunKalemIsim}>{u.isim}</Text>
                 </View>
-                <Text style={styles.urunKalemFiyat}>{u.fiyat} TL</Text>
+                <Text style={styles.urunKalemFiyat}>{paraYaz(u.fiyat)} TL</Text>
                 <TouchableOpacity
                   onPress={() => urunSil(i)}
                   style={styles.urunKalemSil}
@@ -484,15 +324,17 @@ export default function ManuelEkleScreen() {
                 placeholderTextColor="rgba(255,255,255,0.2)"
                 value={yeniUrunIsim}
                 onChangeText={setYeniUrunIsim}
+                maxLength={120}
                 cursorColor="#1DB954"
               />
               <TextInput
                 style={[styles.standartInput, styles.yeniUrunInputFiyat]}
                 placeholder="Tutar"
                 placeholderTextColor="rgba(255,255,255,0.2)"
-                keyboardType="numeric"
+                keyboardType="decimal-pad"
                 value={yeniUrunFiyat}
-                onChangeText={(t) => setYeniUrunFiyat(t.replace(/[^0-9]/g, ""))}
+                onChangeText={(t) => setYeniUrunFiyat((eski) => paraGirdi(t, eski))}
+                onSubmitEditing={urunEkle}
                 cursorColor="#1DB954"
               />
               <TouchableOpacity
@@ -500,27 +342,29 @@ export default function ManuelEkleScreen() {
                   Keyboard.dismiss();
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   setAktifKategoriSecimi("yeniUrun");
-                  setKategoriModalAcik(true);
                 }}
                 style={[
                   styles.yeniUrunKategoriBtn,
                   {
                     borderColor:
-                      KATEGORI_AYARLARI[yeniUrunKategori]?.renk || "#8B5CF6",
-                    backgroundColor: `${KATEGORI_AYARLARI[yeniUrunKategori]?.renk || "#8B5CF6"}15`,
+                      kategoriStili(yeniUrunKategori).renk,
+                    backgroundColor: `${kategoriStili(yeniUrunKategori).renk}15`,
                   },
                 ]}
               >
                 <Ionicons
                   name={
-                    KATEGORI_AYARLARI[yeniUrunKategori]?.ikon || "bag-handle"
+                    kategoriStili(yeniUrunKategori).ikon
                   }
                   size={20}
-                  color={KATEGORI_AYARLARI[yeniUrunKategori]?.renk || "#8B5CF6"}
+                  color={kategoriStili(yeniUrunKategori).renk}
                 />
               </TouchableOpacity>
               <TouchableOpacity
-                style={styles.yeniUrunEkleBtn}
+                style={[styles.yeniUrunEkleBtn, !urunEklenir && { opacity: 0.4 }]}
+                disabled={!urunEklenir}
+                accessibilityRole="button"
+                accessibilityLabel="Ürünü ekle"
                 onPress={urunEkle}
               >
                 <Ionicons name="add" size={20} color="white" />
@@ -561,15 +405,15 @@ export default function ManuelEkleScreen() {
               <TextInput
                 ref={miktarRef}
                 style={styles.neonInput}
-                placeholder="0"
+                placeholder="0,00"
                 placeholderTextColor="rgba(255, 255, 255, 0.30)"
-                keyboardType="numeric"
+                keyboardType="decimal-pad"
                 value={miktar}
-                onChangeText={miktarDegisti}
+                onChangeText={(t) => setMiktar((eski) => paraGirdi(t, eski))}
                 onFocus={() => setOdaklananKutu("miktar")}
                 onBlur={() => setOdaklananKutu(null)}
                 selectionColor="#1DB954"
-                maxLength={10}
+                maxLength={14}
               />
               <Text
                 style={[
@@ -593,7 +437,7 @@ export default function ManuelEkleScreen() {
           <TouchableOpacity
             style={[styles.kaydetButon, !formDolu && styles.kaydetButonPasif]}
             activeOpacity={0.8}
-            onPress={kaydet}
+            onPress={() => kaydet()}
             disabled={!formDolu || yukleniyor}
           >
             {yukleniyor ? (
@@ -612,152 +456,51 @@ export default function ManuelEkleScreen() {
         </View>
       </KeyboardAvoidingView>
 
-      {/* TAKVİM MODALI (Bunda dinamikliğe gerek yok tam ortada duruyor) */}
-      <Modal
-        visible={tarihGoster}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={() => setTarihGoster(false)}
-      >
-        <View style={styles.takvimModalArkaPlan}>
-          <View style={styles.takvimModalKutu}>
-            <View style={styles.takvimModalUst}>
-              <Text style={styles.takvimModalBaslik}>Tarih Seç</Text>
-              <TouchableOpacity
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  setTarihGoster(false);
-                }}
-              >
-                <Ionicons
-                  name="close-circle"
-                  size={28}
-                  color="rgba(255,255,255,0.4)"
-                />
-              </TouchableOpacity>
-            </View>
-            <Calendar
-              onDayPress={takvimGunSecildi}
-              markedDates={{
-                [seciliTarihISO]: { selected: true, disableTouchEvent: true },
-              }}
-              maxDate={getYerelMaxTarih()}
-              theme={{
-                backgroundColor: "#18181B",
-                calendarBackground: "#18181B",
-                textSectionTitleColor: "#1DB954",
-                selectedDayBackgroundColor: "#1DB954",
-                selectedDayTextColor: "#ffffff",
-                todayTextColor: "#1DB954",
-                dayTextColor: "#ffffff",
-                arrowColor: "#1DB954",
-                monthTextColor: "white",
-              }}
-            />
-          </View>
-        </View>
-      </Modal>
-
-      <Modal
-        visible={kategoriModalAcik}
-        transparent={true}
-        animationType="slide"
-        onRequestClose={() => setKategoriModalAcik(false)}
-      >
-        <KeyboardAvoidingView
-          style={styles.kategoriModalArkaPlan}
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-        >
-          <View
-            style={[
-              styles.modalKutu,
-              { paddingBottom: Math.max(40, insets.bottom + 20) },
-            ]}
-          >
-            <View style={styles.modalUstBar}>
-              <Text style={styles.modalBaslik}>
-                {aktifKategoriSecimi === "fis"
-                  ? "Genel Kategori Seç"
-                  : "Ürün Kategorisi Seç"}
-              </Text>
-              <TouchableOpacity
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  setKategoriModalAcik(false);
-                }}
-              >
-                <Ionicons
-                  name="close-circle"
-                  size={28}
-                  color="rgba(255,255,255,0.4)"
-                />
-              </TouchableOpacity>
-            </View>
-            <ScrollView
-              style={styles.kategoriListesi}
-              showsVerticalScrollIndicator={false}
-            >
-              {Object.keys(KATEGORI_AYARLARI).map((kat, index) => {
-                let aktifKat = "";
-                if (aktifKategoriSecimi === "fis") aktifKat = kategori;
-                else if (aktifKategoriSecimi === "yeniUrun")
-                  aktifKat = yeniUrunKategori;
-                else if (typeof aktifKategoriSecimi === "number")
-                  aktifKat = urunler[aktifKategoriSecimi]?.kategori;
-
-                const isAktif = aktifKat === kat;
-                return (
-                  <TouchableOpacity
-                    key={index}
-                    style={[
-                      styles.kategoriSecenek,
-                      isAktif && styles.kategoriSecenekAktif,
-                    ]}
-                    onPress={() => kategoriSec(kat)}
-                  >
-                    <View
-                      style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        gap: 12,
-                      }}
-                    >
-                      <Ionicons
-                        name={KATEGORI_AYARLARI[kat].ikon}
-                        size={20}
-                        color={KATEGORI_AYARLARI[kat].renk}
-                      />
-                      <Text
-                        style={[
-                          styles.kategoriMetin,
-                          isAktif && styles.kategoriMetinAktif,
-                        ]}
-                      >
-                        {kat}
-                      </Text>
-                    </View>
-                    {isAktif && (
-                      <Ionicons name="checkmark" size={20} color="#1DB954" />
-                    )}
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      <TakvimModal acik={takvimAcik} tarih={tarih} sec={setTarih} kapat={() => setTakvimAcik(false)} />
+      <KategoriSecici
+        acik={aktifKategoriSecimi !== null}
+        baslik={aktifKategoriSecimi === "fis" ? "Fişin Kategorisi" : "Ürün Kategorisi"}
+        secili={seciliKategori}
+        sec={kategoriSec}
+        kapat={() => setAktifKategoriSecimi(null)}
+      />
+      <UyariModal
+        acik={uyari === "mukerrer"}
+        ikon="copy-outline"
+        renk="#F59E0B"
+        baslik="Bu fiş kayıtlı olabilir"
+        mesaj="Aynı mağaza, tarih ve tutarda bir fişin var. Yine de eklensin mi?"
+        kapat={() => setUyari(null)}
+        butonlar={[{ metin: "Vazgeç", bas: () => setUyari(null) }, { metin: "Yine de Ekle", bas: () => kaydet(true), tur: "ana" }]}
+      />
+      <UyariModal
+        acik={uyari === "hata"}
+        baslik="Kaydedilemedi"
+        mesaj="Harcama kaydedilemedi; yazdıkların duruyor. Bağlantını kontrol edip yeniden dene."
+        kapat={() => setUyari(null)}
+        butonlar={[{ metin: "Tamam", bas: () => setUyari(null) }]}
+      />
+      <UyariModal
+        acik={uyari === "sirada"}
+        ikon="cloud-offline-outline"
+        renk="#F59E0B"
+        baslik="Bağlantı bekleniyor"
+        mesaj="Harcama internet gelince gönderilecek. O zamana kadar uygulamayı kapatma."
+        kapat={() => router.dismissTo("/(tabs)")}
+        butonlar={[{ metin: "Tamam", bas: () => router.dismissTo("/(tabs)"), tur: "ana" }]}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  ikonBosluk: { width: 40 },
   anaEkran: { flex: 1, backgroundColor: "#0A0A0A" },
   ustBar: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 20,
-    paddingTop: 60,
     paddingBottom: 20,
     borderBottomWidth: 1,
     borderBottomColor: "rgba(255, 255, 255, 0.08)",
@@ -799,7 +542,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
-  standartInput: { flex: 1, color: "white", fontSize: 15, fontWeight: "500" },
+  standartInput: {
+    minWidth: 0, flex: 1, color: "white", fontSize: 15, fontWeight: "500" },
   standartInputMetni: {
     flex: 1,
     color: "white",
@@ -886,7 +630,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
-  neonInput: { flex: 1, color: "white", fontSize: 24, fontWeight: "700" },
+  neonInput: {
+    minWidth: 0, flex: 1, color: "white", fontSize: 24, fontWeight: "700" },
   paraBirimi: {
     color: "rgba(255, 255, 255, 0.45)",
     fontSize: 18,
@@ -909,62 +654,4 @@ const styles = StyleSheet.create({
   kaydetButonMetin: { color: "white", fontSize: 16, fontWeight: "700" },
   kaydetButonPasif: { backgroundColor: "rgba(29, 185, 84, 0.15)" },
   kaydetButonMetinPasif: { color: "rgba(255, 255, 255, 0.3)" },
-  takvimModalArkaPlan: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.8)",
-    justifyContent: "center",
-    paddingHorizontal: 20,
-  },
-  takvimModalKutu: {
-    backgroundColor: "#18181B",
-    borderRadius: 24,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
-  },
-  takvimModalUst: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 10,
-  },
-  takvimModalBaslik: { color: "white", fontSize: 18, fontWeight: "700" },
-  kategoriModalArkaPlan: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.8)",
-    justifyContent: "flex-end",
-  },
-  modalKutu: {
-    backgroundColor: "#18181B",
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: 24,
-    maxHeight: "80%",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
-  },
-  modalUstBar: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 20,
-  },
-  modalBaslik: { color: "white", fontSize: 18, fontWeight: "700" },
-  kategoriListesi: { marginBottom: 20 },
-  kategoriSecenek: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(255,255,255,0.05)",
-  },
-  kategoriSecenekAktif: {
-    backgroundColor: "rgba(29, 185, 84, 0.05)",
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    borderBottomWidth: 0,
-  },
-  kategoriMetin: { color: "rgba(255,255,255,0.7)", fontSize: 16 },
-  kategoriMetinAktif: { color: "#1DB954", fontWeight: "700" },
 });

@@ -2,18 +2,9 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDocs,
-  query,
-  where,
-} from "firebase/firestore";
-import React, { useEffect, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Modal,
   ScrollView,
   SectionList,
   StyleSheet,
@@ -22,214 +13,54 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { db } from "../../firebaseConfig";
-import { useStore } from "../../store/useStore";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const formatlaTarih = (tarihStr: string) => {
-  if (!tarihStr) return { ayYil: "BİLİNMEYEN TARİH", gunAyYil: "" };
-  const parts = tarihStr.split(".");
-  if (parts.length !== 3) return { ayYil: tarihStr, gunAyYil: tarihStr };
+import { BaglantiNotu } from "../../components/BaglantiNotu";
+import { FisSilModal } from "../../components/FisSilModal";
+import { kategoriAdi } from "../../lib/kategoriler";
+import { magazaHarfi, magazaRengi } from "../../lib/magaza";
+import { paraOku, paraYaz } from "../../lib/para";
+import { ayBasligi, gunAyYil } from "../../lib/tarih";
+import { useStore, type Fis } from "../../store/useStore";
 
-  const day = parseInt(parts[0], 10);
-  const monthIndex = parseInt(parts[1], 10) - 1;
-  const year = parts[2];
-
-  const aylarTam = [
-    "OCAK",
-    "ŞUBAT",
-    "MART",
-    "NİSAN",
-    "MAYIS",
-    "HAZİRAN",
-    "TEMMUZ",
-    "AĞUSTOS",
-    "EYLÜL",
-    "EKİM",
-    "KASIM",
-    "ARALIK",
-  ];
-
-  const aylarKisa = [
-    "Oca",
-    "Şub",
-    "Mar",
-    "Nis",
-    "May",
-    "Haz",
-    "Tem",
-    "Ağu",
-    "Eyl",
-    "Eki",
-    "Kas",
-    "Ara",
-  ];
-
-  return {
-    ayYil: `${aylarTam[monthIndex]} ${year}`,
-    gunAyYil: `${day} ${aylarKisa[monthIndex]} ${year}`,
-  };
-};
-
-// 🌟 HİBRİT RENK MOTORU 🌟
-const getMagazaRengi = (magazaAdi: string) => {
-  if (!magazaAdi) return "#1DB954";
-
-  const m = magazaAdi.toLowerCase().trim();
-
-  // 1. ADIM: TÜRKİYE'NİN EN POPÜLER 50 MARKASI
-  if (m.includes("a101")) return "#00BFFF";
-  if (m.includes("mavi") || m.includes("lc waikiki") || m.includes("lcw"))
-    return "#0055A4";
-  if (m.includes("vatan") || m.includes("teknosa")) return "#0033A0";
-  if (m.includes("opet") || m.includes("blutv") || m.includes("disney"))
-    return "#00AEEF";
-  if (m.includes("domino")) return "#0055A5";
-
-  if (m.includes("migros") || m.includes("macrocenter")) return "#FF6000";
-  if (m.includes("trendyol") || m.includes("flo")) return "#F27A1A";
-  if (m.includes("hepsiburada") || m.includes("amazon")) return "#FF9900";
-  if (m.includes("popeyes")) return "#E95C24";
-
-  if (m.includes("bim")) return "#E53935";
-  if (m.includes("netflix") || m.includes("youtube")) return "#E50914";
-  if (m.includes("mediamarkt") || m.includes("rossmann") || m.includes("h&m"))
-    return "#DF0000";
-  if (m.includes("yemeksepeti")) return "#EA004B";
-  if (m.includes("kfc") || m.includes("burger king")) return "#D52B1E";
-  if (m.includes("petrol ofisi") || m.includes("shell") || m.includes("total"))
-    return "#ED0000";
-  if (m.includes("n11")) return "#C10015";
-
-  if (m.includes("şok") || m.includes("sok")) return "#FFD700";
-  if (m.includes("mcdonald") || m.includes("mc donald")) return "#FFC72C";
-  if (m.includes("exxen")) return "#F3C72A";
-
-  if (m.includes("starbucks") || m.includes("kahve dünyası")) return "#00704A";
-  if (m.includes("spotify")) return "#1DB954";
-  if (m.includes("tarım kredi")) return "#2E7D32";
-  if (m.includes("bp")) return "#009900";
-  if (m.includes("çiçeksepeti")) return "#7DB83C";
-
-  if (m.includes("getir")) return "#5D00D2";
-  if (m.includes("gratis") || m.includes("watsons")) return "#6A1B9A";
-
-  if (
-    m.includes("zara") ||
-    m.includes("boyner") ||
-    m.includes("koton") ||
-    m.includes("sephora")
-  )
-    return "#212121";
-  if (m.includes("apple") || m.includes("steam")) return "#171A21";
-
-  // 2. ADIM: AKILLI HASH (BİLİNMEYEN MARKALAR)
-  let hash = 0;
-  for (let i = 0; i < magazaAdi.length; i++) {
-    hash = magazaAdi.charCodeAt(i) + ((hash << 5) - hash);
-  }
-
-  let color = "#";
-  for (let i = 0; i < 3; i++) {
-    let value = (hash >> (i * 8)) & 0xff;
-    color += ("00" + value.toString(16)).substr(-2);
-  }
-
-  return color + "E6";
-};
+const kucult = (m: string) => m.toLocaleLowerCase("tr-TR");
 
 export default function HarcamalarScreen() {
   const router = useRouter();
-  const { tumFisler, isFislerLoaded } = useStore();
+  const insets = useSafeAreaInsets();
+  const tumFisler = useStore((d) => d.tumFisler);
+  const isFislerLoaded = useStore((d) => d.isFislerLoaded);
 
-  const [aktifFiltre, setAktifFiltre] = useState("Tümü");
+  const [secilenFiltre, setSecilenFiltre] = useState("Tümü");
   const [aramaMetni, setAramaMetni] = useState("");
-  const [silmeModalAcik, setSilmeModalAcik] = useState(false);
   const [silinecekFisId, setSilinecekFisId] = useState<string | null>(null);
-  const [siliyor, setSiliyor] = useState(false);
 
-  useEffect(() => {
-    if (aktifFiltre !== "Tümü") {
-      const kategoriHalaVarMi = tumFisler.some(
-        (h) => (h.kategori || "Diğer") === aktifFiltre,
-      );
-      if (!kategoriHalaVarMi) {
-        setAktifFiltre("Tümü");
-      }
+  const kategoriSayilari = useMemo(() => {
+    const sayilar: Record<string, number> = {};
+    for (const f of tumFisler) sayilar[kategoriAdi(f.kategori)] = (sayilar[kategoriAdi(f.kategori)] ?? 0) + 1;
+    return sayilar;
+  }, [tumFisler]);
+  const filtreListesi = ["Tümü", ...Object.keys(kategoriSayilari).sort((a, b) => a.localeCompare(b, "tr"))];
+  // Seçili kategorinin son fişi silinirse "Tümü"ne döner.
+  const aktifFiltre = kategoriSayilari[secilenFiltre] ? secilenFiltre : "Tümü";
+
+  const sectionData = useMemo(() => {
+    const aranan = kucult(aramaMetni.trim());
+    const aylar = new Map<string, { title: string; toplam: number; data: Fis[] }>();
+    for (const f of tumFisler) {
+      const kategori = kategoriAdi(f.kategori);
+      if (aktifFiltre !== "Tümü" && kategori !== aktifFiltre) continue;
+      if (aranan && !kucult(`${f.magaza_adi} ${kategori}`).includes(aranan)) continue;
+      const title = ayBasligi(f.tarih);
+      const ay = aylar.get(title) ?? { title, toplam: 0, data: [] };
+      ay.data.push(f);
+      ay.toplam += paraOku(f.toplam_tutar) ?? 0;
+      aylar.set(title, ay);
     }
-  }, [tumFisler, aktifFiltre]);
+    return [...aylar.values()];
+  }, [tumFisler, aktifFiltre, aramaMetni]);
 
-  const fisiSil = async () => {
-    if (!silinecekFisId) return;
-    setSiliyor(true);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-
-    try {
-      await deleteDoc(doc(db, "Fisler", silinecekFisId));
-
-      const q = query(
-        collection(db, "Urunler"),
-        where("fis_id", "==", silinecekFisId),
-      );
-      const snap = await getDocs(q);
-      const silmeIslemleri = snap.docs.map((d) =>
-        deleteDoc(doc(db, "Urunler", d.id)),
-      );
-      await Promise.all(silmeIslemleri);
-
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } catch (error) {
-      console.error(error);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    } finally {
-      setSiliyor(false);
-      setSilmeModalAcik(false);
-      setSilinecekFisId(null);
-    }
-  };
-
-  const kategoriSayilari = tumFisler.reduce(
-    (acc, h) => {
-      const kat = h.kategori || "Diğer";
-      acc[kat] = (acc[kat] || 0) + 1;
-      return acc;
-    },
-    {} as Record<string, number>,
-  );
-
-  const filtreListesi = ["Tümü", ...Object.keys(kategoriSayilari).sort()];
-
-  let filtrelenmisHarcamalar =
-    aktifFiltre === "Tümü"
-      ? tumFisler
-      : tumFisler.filter((h) => (h.kategori || "Diğer") === aktifFiltre);
-
-  if (aramaMetni.trim() !== "") {
-    filtrelenmisHarcamalar = filtrelenmisHarcamalar.filter(
-      (h) =>
-        h.magaza_adi?.toLowerCase().includes(aramaMetni.toLowerCase()) ||
-        h.kategori?.toLowerCase().includes(aramaMetni.toLowerCase()),
-    );
-  }
-
-  const gruplarMap = new Map();
-
-  filtrelenmisHarcamalar.forEach((h) => {
-    const { ayYil, gunAyYil } = formatlaTarih(h.tarih);
-    h.gosterimTarihi = gunAyYil;
-    const tutarNum = Number(h.toplam_tutar) || 0;
-
-    if (gruplarMap.has(ayYil)) {
-      const grup = gruplarMap.get(ayYil);
-      grup.data.push(h);
-      grup.toplam += tutarNum;
-    } else {
-      gruplarMap.set(ayYil, { title: ayYil, toplam: tutarNum, data: [h] });
-    }
-  });
-
-  const sectionData = Array.from(gruplarMap.values());
-
-  if (!isFislerLoaded) {
+  if (!isFislerLoaded && tumFisler.length === 0) {
     return (
       <View
         style={[
@@ -244,7 +75,7 @@ export default function HarcamalarScreen() {
 
   if (tumFisler.length === 0) {
     return (
-      <View style={styles.anaEkranBos}>
+      <View style={[styles.anaEkranBos, { paddingTop: insets.top + 20 }]}>
         <View style={styles.baslikAlaniBos}>
           <Text style={styles.ustBaslikBos}>KAYITLAR</Text>
           <Text style={styles.anaBaslikBos}>Tüm Harcamalar</Text>
@@ -284,8 +115,8 @@ export default function HarcamalarScreen() {
     );
   }
 
-  const renderItem = ({ item }: { item: any }) => {
-    const markaRengi = getMagazaRengi(item.magaza_adi); // Rengi motordan çek
+  const renderItem = ({ item }: { item: Fis }) => {
+    const markaRengi = magazaRengi(item.magaza_adi);
 
     return (
       <TouchableOpacity
@@ -300,12 +131,11 @@ export default function HarcamalarScreen() {
         onLongPress={() => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
           setSilinecekFisId(item.id);
-          setSilmeModalAcik(true);
         }}
       >
         <View style={[styles.ikonZemini, { backgroundColor: markaRengi }]}>
           <Text style={styles.ikonHarf}>
-            {item.magaza_adi?.[0]?.toUpperCase() || "?"}
+            {magazaHarfi(item.magaza_adi)}
           </Text>
         </View>
         <View style={styles.harcamaBilgi}>
@@ -315,19 +145,16 @@ export default function HarcamalarScreen() {
           <View style={styles.kategoriVeTarihKutusu}>
             <View style={styles.kategoriKutucuk}>
               <Text style={styles.kategoriKutucukMetin}>
-                {item.kategori || "Diğer"}
+                {kategoriAdi(item.kategori)}
               </Text>
             </View>
-            <Text style={styles.harcamaTarihMetni}>{item.gosterimTarihi}</Text>
+            <Text style={styles.harcamaTarihMetni}>{gunAyYil(item.tarih)}</Text>
           </View>
         </View>
         <View style={styles.fiyatVeOkKapsayici}>
           <Text style={styles.harcamaTutar}>
             -
-            {Number(item.toplam_tutar).toLocaleString("tr-TR", {
-              minimumFractionDigits: 2,
-            })}{" "}
-            TL
+            {paraYaz(item.toplam_tutar)} TL
           </Text>
           <Ionicons
             name="chevron-forward"
@@ -352,7 +179,7 @@ export default function HarcamalarScreen() {
           color="rgba(255, 107, 107, 0.6)"
         />
         <Text style={styles.tarihToplamTutar}>
-          {toplam.toLocaleString("tr-TR", { minimumFractionDigits: 2 })} TL
+          {paraYaz(toplam)} TL
         </Text>
       </View>
     </View>
@@ -360,7 +187,7 @@ export default function HarcamalarScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={styles.anaEkran}>
+      <View style={[styles.anaEkran, { paddingTop: insets.top + 20 }]}>
         {/* ÜST BİLGİLER */}
         <View style={{ paddingHorizontal: 20, marginBottom: 15 }}>
           <Text style={styles.ustBaslikBos}>KAYITLAR</Text>
@@ -413,7 +240,7 @@ export default function HarcamalarScreen() {
                   activeOpacity={0.8}
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    setAktifFiltre(kat);
+                    setSecilenFiltre(kat);
                   }}
                 >
                   <Text
@@ -445,6 +272,7 @@ export default function HarcamalarScreen() {
           </ScrollView>
         </View>
 
+        <BaglantiNotu />
         {sectionData.length === 0 ? (
           <Text
             style={{
@@ -466,50 +294,12 @@ export default function HarcamalarScreen() {
             initialNumToRender={10}
             maxToRenderPerBatch={10}
             windowSize={5}
+            keyboardShouldPersistTaps="handled"
           />
         )}
       </View>
 
-      <Modal visible={silmeModalAcik} transparent={true} animationType="fade">
-        <View style={styles.modalArkaPlan}>
-          <View style={styles.modalKutu}>
-            <View style={styles.modalIkonZemin}>
-              <Ionicons name="trash-outline" size={32} color="#FF6B6B" />
-            </View>
-            <Text style={styles.modalBaslik}>Fişi Sil</Text>
-            <Text style={styles.modalMesaj}>
-              Bu fişi tamamen silmek istediğinize emin misiniz? İşlem geri
-              alınamaz.
-            </Text>
-
-            <View style={styles.modalButonKapsayici}>
-              <TouchableOpacity
-                style={styles.modalIptalButon}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  setSilmeModalAcik(false);
-                  setSilinecekFisId(null);
-                }}
-                disabled={siliyor}
-              >
-                <Text style={styles.modalIptalMetin}>İptal</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.modalOnayButon}
-                onPress={fisiSil}
-                disabled={siliyor}
-              >
-                {siliyor ? (
-                  <ActivityIndicator size="small" color="white" />
-                ) : (
-                  <Text style={styles.modalOnayMetin}>Evet, Sil</Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <FisSilModal fisId={silinecekFisId} kapat={() => setSilinecekFisId(null)} />
     </View>
   );
 }
@@ -519,7 +309,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#121212",
     paddingHorizontal: 20,
-    paddingTop: 60,
   },
   baslikAlaniBos: { gap: 4, marginBottom: 80 },
   ustBaslikBos: {
@@ -590,7 +379,7 @@ const styles = StyleSheet.create({
   },
   anaButonMetniBos: { color: "white", fontSize: 15, fontWeight: "700" },
 
-  anaEkran: { flex: 1, backgroundColor: "#121212", paddingTop: 60 },
+  anaEkran: { flex: 1, backgroundColor: "#121212" },
   headerKutusu: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -732,65 +521,4 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
 
-  modalArkaPlan: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.85)",
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 24,
-  },
-  modalKutu: {
-    width: "100%",
-    backgroundColor: "#18181B",
-    borderRadius: 24,
-    padding: 24,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255, 107, 107, 0.25)",
-  },
-  modalIkonZemin: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: "rgba(255, 107, 107, 0.1)",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: "rgba(255, 107, 107, 0.3)",
-  },
-  modalBaslik: {
-    color: "white",
-    fontSize: 20,
-    fontWeight: "800",
-    marginBottom: 8,
-  },
-  modalMesaj: {
-    color: "rgba(255, 255, 255, 0.5)",
-    fontSize: 14,
-    textAlign: "center",
-    lineHeight: 20,
-    marginBottom: 24,
-  },
-  modalButonKapsayici: { flexDirection: "row", gap: 12, width: "100%" },
-  modalIptalButon: {
-    flex: 1,
-    height: 50,
-    backgroundColor: "rgba(255, 255, 255, 0.1)",
-    borderRadius: 14,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.2)",
-  },
-  modalIptalMetin: { color: "white", fontSize: 15, fontWeight: "600" },
-  modalOnayButon: {
-    flex: 1,
-    height: 50,
-    backgroundColor: "#E53935",
-    borderRadius: 14,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  modalOnayMetin: { color: "white", fontSize: 15, fontWeight: "700" },
 });

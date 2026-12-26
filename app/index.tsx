@@ -1,5 +1,8 @@
 import { Redirect } from "expo-router";
 
-export default function RootIndex() {
-  return <Redirect href="/ilkgiris" />;
+import { useStore } from "../store/useStore";
+
+export default function Giris() {
+  const kuruldu = useStore((s) => s.kuruldu);
+  return <Redirect href={kuruldu ? "/(tabs)" : "/ilkgiris"} />;
 }

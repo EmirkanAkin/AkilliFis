@@ -1,5 +1,4 @@
 import { useRouter } from "expo-router";
-import { doc, updateDoc } from "firebase/firestore";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
@@ -14,45 +13,29 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { auth, db } from "../firebaseConfig";
+import { profilGuncelle } from "../lib/oturum";
+import { paraGirdi, paraOku } from "../lib/para";
 import { useStore } from "../store/useStore";
 
 export default function ButceBelirleModal() {
   const router = useRouter();
-  const insets = useSafeAreaInsets(); // Radarı çalıştırdık
+  const insets = useSafeAreaInsets();
   const mevcutButce = useStore((state) => state.butce);
-  const setGlobalButce = useStore((state) => state.setButce);
 
   const [butce, setButce] = useState(mevcutButce !== "0" ? mevcutButce : "");
   const [kaydediliyor, setKaydediliyor] = useState(false);
-
-  const butceDegisti = (metin: string) => {
-    const safRakam = metin.replace(/[^0-9]/g, "");
-    if (safRakam === "") {
-      setButce("");
-      return;
-    }
-    const formatli = safRakam.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-    setButce(formatli);
-  };
+  const [hata, setHata] = useState("");
+  const gecerli = (paraOku(butce) ?? 0) > 0;
 
   const onayla = async () => {
-    if (!butce.trim()) return;
-
+    if (!gecerli) return;
     setKaydediliyor(true);
-
+    setHata("");
     try {
-      const uid = auth.currentUser?.uid;
-      if (uid) {
-        // Çelik Kasa: Firebase'e yaz
-        await updateDoc(doc(db, "Kullanicilar", uid), { aylik_butce: butce });
-      }
-
-      // Hızlı Hafıza: Zustand'ı güncelle
-      setGlobalButce(butce);
+      await profilGuncelle({ aylik_butce: butce });
       router.back();
-    } catch (error) {
-      console.error("Bütçe güncellenirken hata:", error);
+    } catch {
+      setHata("Kaydedilemedi. Bağlantını kontrol edip yeniden dene.");
     } finally {
       setKaydediliyor(false);
     }
@@ -92,25 +75,26 @@ export default function ButceBelirleModal() {
                 style={styles.input}
                 placeholder="Örn: 18.000"
                 placeholderTextColor="rgba(255, 255, 255, 0.50)"
-                keyboardType="numeric"
+                keyboardType="decimal-pad"
                 value={butce}
-                onChangeText={butceDegisti}
+                onChangeText={(t) => setButce((eski) => paraGirdi(t, eski))}
                 autoFocus={true}
-                maxLength={10}
+                maxLength={14}
                 cursorColor="#1DB954"
               />
               <Text style={styles.paraBirimi}>TL</Text>
             </View>
           </View>
 
+          {hata !== "" && <Text style={{ color: "#FF8A8A", marginBottom: 12 }}>{hata}</Text>}
           <TouchableOpacity
             style={[
               styles.onaylaButon,
-              butce.trim() === "" && styles.onaylaButonPasif,
+              !gecerli && styles.onaylaButonPasif,
             ]}
             activeOpacity={0.8}
             onPress={onayla}
-            disabled={butce.trim() === "" || kaydediliyor}
+            disabled={!gecerli || kaydediliyor}
           >
             {kaydediliyor ? (
               <ActivityIndicator size="small" color="white" />
@@ -118,7 +102,7 @@ export default function ButceBelirleModal() {
               <Text
                 style={[
                   styles.onaylaButonMetin,
-                  butce.trim() === "" && styles.onaylaButonMetinPasif,
+                  !gecerli && styles.onaylaButonMetinPasif,
                 ]}
               >
                 Onayla

@@ -14,33 +14,12 @@ import {
   View,
 } from "react-native";
 
-import { useStore } from "../store/useStore";
-
 export default function OnboardingScreen() {
   const router = useRouter();
 
   const scrollRef = useRef<ScrollView>(null);
 
   const [isim, setIsim] = useState("");
-  const globalIsim = useStore((state) => state.isim);
-  const setGlobalIsim = useStore((state) => state.setIsim);
-  const [kayitAsamasinda, setKayitAsamasinda] = useState(false);
-  const [ekranGoster, setEkranGoster] = useState(false);
-
-  useEffect(() => {
-    if (
-      !kayitAsamasinda &&
-      globalIsim !== "Misafir" &&
-      globalIsim.trim() !== ""
-    ) {
-      setTimeout(() => {
-        router.replace("/(tabs)");
-      }, 100);
-    } else {
-      setEkranGoster(true);
-    }
-  }, [globalIsim, kayitAsamasinda]);
-
   useEffect(() => {
     const showEvent =
       Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
@@ -71,14 +50,9 @@ export default function OnboardingScreen() {
   const inputRef = useRef<TextInput>(null);
 
   const devamEt = () => {
-    setKayitAsamasinda(true);
-    setGlobalIsim(isim);
-    router.push("/ilkgiris-butce");
+    if (!isim.trim()) return;
+    router.push({ pathname: "/ilkgiris-butce", params: { isim: isim.trim() } });
   };
-
-  if (!ekranGoster) {
-    return <View style={{ flex: 1, backgroundColor: "#121212" }} />;
-  }
 
   return (
     <KeyboardAvoidingView
@@ -143,6 +117,8 @@ export default function OnboardingScreen() {
               cursorColor="#1DB954"
               autoCapitalize="words"
               returnKeyType="done"
+              maxLength={40}
+              onSubmitEditing={devamEt}
             />
           </Pressable>
         </View>

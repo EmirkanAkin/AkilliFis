@@ -1,0 +1,58 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function benim(d) { return request.auth != null && d.kullanici_id == request.auth.uid; }
+    function metin(v, enFazla) { return v is string && v.size() <= enFazla; }
+    function tutar(v) { return (v is number && v >= 0 && v <= 100000000) || metin(v, 20); }
+
+    match /Kullanicilar/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['id', 'isim', 'aylik_butce', 'kayit_tarihi'])
+        && metin(request.resource.data.get('isim', ''), 60)
+        && tutar(request.resource.data.get('aylik_butce', '0'));
+    }
+
+    match /Fisler/{id} {
+      allow read, delete: if benim(resource.data);
+      allow create: if benim(request.resource.data) && gecerliFis(request.resource.data);
+      allow update: if benim(resource.data) && benim(request.resource.data) && gecerliFis(request.resource.data);
+      function gecerliFis(d) {
+        return d.keys().hasOnly(['kullanici_id', 'magaza_adi', 'tarih', 'kategori', 'toplam_tutar', 'olusturulma_tarihi'])
+          && metin(d.magaza_adi, 120) && metin(d.tarih, 20) && metin(d.kategori, 40) && tutar(d.toplam_tutar);
+      }
+    }
+
+    match /Urunler/{id} {
+      allow read, delete: if benim(resource.data);
+      allow create: if benim(request.resource.data) && gecerliUrun(request.resource.data);
+      allow update: if benim(resource.data) && benim(request.resource.data) && gecerliUrun(request.resource.data);
+      function gecerliUrun(d) {
+        return d.keys().hasOnly(['kullanici_id', 'fis_id', 'urun_adi', 'fiyat', 'kategori'])
+          && metin(d.fis_id, 60) && metin(d.urun_adi, 200) && metin(d.kategori, 40) && tutar(d.fiyat);
+      }
+    }
+
+    // Yalnız gönderilir; içeriği konsoldan okunur.
+    match /GeriBildirimler/{id} {
+      allow create: if benim(request.resource.data)
+        && request.resource.data.keys().hasOnly(['kullanici_id', 'kullanici_ismi', 'baslik', 'mesaj', 'tarih', 'durum'])
+        && metin(request.resource.data.baslik, 60) && metin(request.resource.data.mesaj, 2000)
+        && metin(request.resource.data.kullanici_ismi, 60) && metin(request.resource.data.durum, 20);
+    }
+
+    // Günlük fiş okuma sayacı. Sunucu, kullanıcının kendi jetonuyla artırır; kural yalnız +1'e ve günde 40'a izin verir.
+    // gun: UTC gün başlangıcı (ms). Silinemez, yani sayaç sıfırlanamaz.
+    match /Kullanim/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['gun', 'adet'])
+        && request.resource.data.gun is int
+        && request.resource.data.gun % 86400000 == 0
+        && request.resource.data.gun <= request.time.toMillis()
+        && request.time.toMillis() - request.resource.data.gun < 86400000
+        && request.resource.data.adet == (resource != null && resource.data.gun == request.resource.data.gun ? resource.data.adet + 1 : 1)
+        && request.resource.data.adet <= 40;
+    }
+  }
+}

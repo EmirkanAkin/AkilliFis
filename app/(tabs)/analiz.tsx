@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -15,185 +15,62 @@ import {
   View,
 } from "react-native";
 import Svg, { Circle, G } from "react-native-svg";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { ayOzeti, donemFisleri, haftalikGunler, kategoriDagilimi, type Donem } from "../../lib/istatistik";
+import { kategoriStili } from "../../lib/kategoriler";
+import { paraYaz } from "../../lib/para";
 import { useStore } from "../../store/useStore";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+const CEVRE = 2 * Math.PI * 70;
+const GUNLER = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
 
-const KATEGORI_RENGI: any = {
-  "Sebze/Meyve": "#1DB954",
-  Temizlik: "#3B82F6",
-  "Atıştırmalık/İçecek": "#F59E0B",
-  "Temel Gıda": "#4CAF50",
-  "Kafe/Restoran": "#EF4444",
-  "Kozmetik/Kişisel": "#EC4899",
-  Teknoloji: "#D62828",
-  Giyim: "#E91E63",
-  Abonelik: "#5D00D2",
-  Diğer: "#8B5CF6",
-  Market: "#1DB954",
-  Kafe: "#00704A",
-  Alışveriş: "#FF6000",
-  Sağlık: "#2196F3",
-  Eğlence: "#FF9800",
-};
-
-const parseTarih = (tarihStr: string) => {
-  if (!tarihStr) return new Date();
-  const parts = tarihStr.split(".");
-  if (parts.length === 3) {
-    return new Date(Number(parts[2]), Number(parts[1]) - 1, Number(parts[0]));
-  }
-  return new Date();
-};
+function KategoriBar({ color, title, amount, oran }: { color: string; title: string; amount: string; oran: number }) {
+  return (
+    <View style={styles.kategoriBarKapsayici}>
+      <View style={styles.kategoriBarUst}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: color }} />
+          <Text style={styles.kategoriBarIsim}>{title}</Text>
+        </View>
+        <Text style={styles.kategoriBarTutar}>{amount} TL</Text>
+      </View>
+      <View style={styles.kategoriBarZemin}>
+        <View style={[styles.kategoriBarDolgu, { backgroundColor: color, width: `${oran * 100}%` }]} />
+      </View>
+    </View>
+  );
+}
 
 export default function AnalizScreen() {
-  const circumference = 2 * Math.PI * 70;
-  const animValue = useRef(new Animated.Value(0)).current;
+  const insets = useSafeAreaInsets();
+  const [animValue] = useState(() => new Animated.Value(0));
   const scrollRef = useRef<ScrollView>(null);
 
-  const { isim, tumFisler, tumUrunler, isFislerLoaded } = useStore();
+  const isim = useStore((d) => d.isim);
+  const tumFisler = useStore((d) => d.tumFisler);
+  const tumUrunler = useStore((d) => d.tumUrunler);
+  const isFislerLoaded = useStore((d) => d.isFislerLoaded);
 
-  const [aktifSekme, setAktifSekme] = useState<"BU HAFTA" | "BU AY" | "BU YIL">(
-    "BU AY",
-  );
-  const [toplamHarcama, setToplamHarcama] = useState(0);
+  const [aktifSekme, setAktifSekme] = useState<Donem>("BU AY");
   const [seciliBar, setSeciliBar] = useState<number | null>(null);
-  const [segments, setSegments] = useState<any[]>([]);
-  const [kupaData, setKupaData] = useState({ durum: "yok", yuzde: 0, fark: 0 });
-  const [barGrafik, setBarGrafik] = useState<
-    { gun: string; h: string; tutar: string }[]
-  >([]);
 
+  const ozet = useMemo(() => ayOzeti(tumFisler), [tumFisler]);
+  const barGrafik = useMemo(() => haftalikGunler(tumFisler), [tumFisler]);
+  const segments = useMemo(
+    () => kategoriDagilimi(donemFisleri(tumFisler, aktifSekme), tumUrunler).map((k) => ({ ...k, color: kategoriStili(k.ad).renk })),
+    [tumFisler, tumUrunler, aktifSekme],
+  );
+  const toplamHarcama = segments.reduce((t, k) => t + k.tutar, 0);
+
+  // Halka yalnız sekme değişince yeniden açılır; arka plan güncellemelerinde oynamaz.
   useEffect(() => {
-    if (tumFisler.length === 0) return;
-
-    const bugun = new Date();
-    const buAy = bugun.getMonth();
-    const buYil = bugun.getFullYear();
-
-    const haftaninBasi = new Date(bugun);
-    const gunOffset = haftaninBasi.getDay() || 7;
-    haftaninBasi.setDate(haftaninBasi.getDate() - gunOffset + 1);
-    haftaninBasi.setHours(0, 0, 0, 0);
-
-    const buAyToplami = tumFisler
-      .filter((f) => {
-        const d = parseTarih(f.tarih);
-        return d.getMonth() === buAy && d.getFullYear() === buYil;
-      })
-      .reduce((acc, f) => acc + (Number(f.toplam_tutar) || 0), 0);
-
-    const gecenAyToplami = tumFisler
-      .filter((f) => {
-        const d = parseTarih(f.tarih);
-        const targetAy = buAy === 0 ? 11 : buAy - 1;
-        const targetYil = buAy === 0 ? buYil - 1 : buYil;
-        return d.getMonth() === targetAy && d.getFullYear() === targetYil;
-      })
-      .reduce((acc, f) => acc + (Number(f.toplam_tutar) || 0), 0);
-
-    if (gecenAyToplami === 0) {
-      setKupaData({ durum: "yok", yuzde: 0, fark: 0 });
-    } else {
-      const farkTutar = buAyToplami - gecenAyToplami;
-      const yuzde = Math.abs((farkTutar / gecenAyToplami) * 100);
-      if (farkTutar > 0)
-        setKupaData({
-          durum: "fazla",
-          yuzde: Math.round(yuzde),
-          fark: Math.abs(farkTutar),
-        });
-      else if (farkTutar < 0)
-        setKupaData({
-          durum: "az",
-          yuzde: Math.round(yuzde),
-          fark: Math.abs(farkTutar),
-        });
-      else setKupaData({ durum: "esit", yuzde: 0, fark: 0 });
-    }
-
-    const buHaftaFisleri = tumFisler.filter(
-      (f) => parseTarih(f.tarih) >= haftaninBasi,
-    );
-    const gunler = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
-    const gunlukToplamlar = [0, 0, 0, 0, 0, 0, 0];
-
-    buHaftaFisleri.forEach((f) => {
-      let g = parseTarih(f.tarih).getDay();
-      g = g === 0 ? 6 : g - 1;
-      gunlukToplamlar[g] += Number(f.toplam_tutar) || 0;
-    });
-
-    const maxValBar = Math.max(...gunlukToplamlar, 1);
-    const barVerileri = gunler.map((g, i) => ({
-      gun: g,
-      tutar: gunlukToplamlar[i].toLocaleString("tr-TR", {
-        minimumFractionDigits: 2,
-      }),
-      h: `${Math.max((gunlukToplamlar[i] / maxValBar) * 100, 10)}%`,
-    }));
-    setBarGrafik(barVerileri);
-
-    let seciliFisler: any[] = [];
-    if (aktifSekme === "BU HAFTA") {
-      seciliFisler = buHaftaFisleri;
-    } else if (aktifSekme === "BU AY") {
-      seciliFisler = tumFisler.filter((f) => {
-        const d = parseTarih(f.tarih);
-        return d.getMonth() === buAy && d.getFullYear() === buYil;
-      });
-    } else if (aktifSekme === "BU YIL") {
-      seciliFisler = tumFisler.filter(
-        (f) => parseTarih(f.tarih).getFullYear() === buYil,
-      );
-    }
-
-    const anaToplamHarcama = seciliFisler.reduce(
-      (acc, f) => acc + (Number(f.toplam_tutar) || 0),
-      0,
-    );
-    setToplamHarcama(anaToplamHarcama);
-
-    const gecerliFisIdler = seciliFisler.map((f) => f.id);
-    const seciliUrunler = tumUrunler.filter((u) =>
-      gecerliFisIdler.includes(u.fis_id),
-    );
-
-    let genelToplam = 0;
-    const kategoriToplami: any = {};
-
-    seciliUrunler.forEach((u) => {
-      const tutar = Number(u.fiyat) || 0;
-      const kategori = u.kategori || "Diğer";
-      genelToplam += tutar;
-      kategoriToplami[kategori] = (kategoriToplami[kategori] || 0) + tutar;
-    });
-
-    const dinamikSegments = Object.keys(kategoriToplami).map((katAd) => {
-      const tutar = kategoriToplami[katAd];
-      const percent = genelToplam > 0 ? tutar / genelToplam : 0;
-      return {
-        ad: katAd,
-        tutar: tutar.toLocaleString("tr-TR", {
-          minimumFractionDigits: 0,
-          maximumFractionDigits: 2,
-        }),
-        percent: percent,
-        color: KATEGORI_RENGI[katAd] || "#8B5CF6",
-      };
-    });
-
-    dinamikSegments.sort((a, b) => b.percent - a.percent);
-    setSegments(dinamikSegments);
-
     animValue.setValue(0);
-    Animated.timing(animValue, {
-      toValue: -circumference,
-      duration: 1200,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start();
-  }, [tumFisler, tumUrunler, aktifSekme]);
+    const anim = Animated.timing(animValue, { toValue: -CEVRE, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: false });
+    anim.start();
+    return () => anim.stop();
+  }, [aktifSekme, animValue]);
 
   useFocusEffect(
     useCallback(() => {
@@ -201,13 +78,13 @@ export default function AnalizScreen() {
     }, []),
   );
 
-  const sekmeDegistir = (sekme: "BU HAFTA" | "BU AY" | "BU YIL") => {
+  const sekmeDegistir = (sekme: Donem) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setAktifSekme(sekme);
     setSeciliBar(null);
   };
 
-  if (!isFislerLoaded) {
+  if (!isFislerLoaded && tumFisler.length === 0) {
     return (
       <View
         style={[
@@ -225,7 +102,7 @@ export default function AnalizScreen() {
       <ScrollView
         ref={scrollRef}
         style={styles.anaEkran}
-        contentContainerStyle={styles.scrollIcerikBos}
+        contentContainerStyle={[styles.scrollIcerikBos, { paddingTop: insets.top + 20 }]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.headerKapsayici}>
@@ -275,60 +152,31 @@ export default function AnalizScreen() {
     );
   }
 
-  let currentOffset = 0;
-  const pieData = segments.map((seg) => {
-    const length = (seg.percent || 0) * circumference;
-    const offset = currentOffset;
-    currentOffset += length;
-    return { ...seg, length, offset: -offset };
-  });
-
-  const KategoriBar = ({ color, title, amount, percent }: any) => (
-    <View style={styles.kategoriBarKapsayici}>
-      <View style={styles.kategoriBarUst}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <View
-            style={{
-              width: 8,
-              height: 8,
-              borderRadius: 2,
-              backgroundColor: color,
-            }}
-          />
-          <Text style={styles.kategoriBarIsim}>{title}</Text>
-        </View>
-        <Text style={styles.kategoriBarTutar}>{amount} TL</Text>
-      </View>
-      <View style={styles.kategoriBarZemin}>
-        <View
-          style={[
-            styles.kategoriBarDolgu,
-            { backgroundColor: color, width: percent },
-          ]}
-        />
-      </View>
-    </View>
-  );
+  const pieData = segments.map((seg, i) => ({
+    ...seg,
+    length: seg.oran * CEVRE,
+    offset: -segments.slice(0, i).reduce((t, x) => t + x.oran, 0) * CEVRE,
+  }));
 
   return (
     <ScrollView
       ref={scrollRef}
       style={styles.anaEkran}
-      contentContainerStyle={{ paddingTop: 60 }}
+      contentContainerStyle={{ paddingTop: insets.top + 20 }}
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.headerKapsayici}>
         <Text style={styles.ustBaslik}>ANALİZ</Text>
         <Text style={styles.sayfaBaslik}>
-          Harika Gidiyorsun,{"\n"}
-          <Text style={styles.isimVurgu}>{isim}! 🎉</Text>
+          {ozet.durum === "az" ? "Harika gidiyorsun," : "Harcamaların,"}{"\n"}
+          <Text style={styles.isimVurgu}>{isim}</Text>
         </Text>
       </View>
 
-      {kupaData.durum !== "yok" && (
+      {(ozet.durum === "az" || ozet.durum === "fazla") && (
         <LinearGradient
           colors={
-            kupaData.durum === "az"
+            ozet.durum === "az"
               ? ["rgba(29, 185, 84, 0.12)", "rgba(29, 185, 84, 0.06)"]
               : ["rgba(255, 107, 107, 0.12)", "rgba(255, 107, 107, 0.06)"]
           }
@@ -338,32 +186,27 @@ export default function AnalizScreen() {
             styles.kupaKarti,
             {
               borderColor:
-                kupaData.durum === "az"
+                ozet.durum === "az"
                   ? "rgba(29, 185, 84, 0.20)"
                   : "rgba(255, 107, 107, 0.20)",
             },
           ]}
         >
           <Text style={styles.kupaIkon}>
-            {kupaData.durum === "az" ? "🏆" : "⚠️"}
+            {ozet.durum === "az" ? "🏆" : "⚠️"}
           </Text>
           <View style={styles.kupaMetinAlani}>
             <Text style={styles.kupaBaslik}>
-              Geçen aya göre %{kupaData.yuzde} daha{" "}
-              {kupaData.durum === "az" ? "az" : "fazla"} harcadın!
+              Geçen ay bugüne göre %{ozet.yuzde} daha {ozet.durum === "az" ? "az" : "fazla"} harcadın
             </Text>
             <Text style={styles.kupaAltMetin}>
-              {kupaData.fark.toLocaleString("tr-TR", {
-                minimumFractionDigits: 2,
-              })}{" "}
-              TL{" "}
-              {kupaData.durum === "az" ? "tasarruf ettin" : "fazladan harcadın"}
+              {paraYaz(Math.abs(ozet.fark))} TL {ozet.durum === "az" ? "daha az" : "daha fazla"}
             </Text>
           </View>
           <Ionicons
-            name={kupaData.durum === "az" ? "trending-down" : "trending-up"}
+            name={ozet.durum === "az" ? "trending-down" : "trending-up"}
             size={18}
-            color={kupaData.durum === "az" ? "#1DB954" : "#FF6B6B"}
+            color={ozet.durum === "az" ? "#1DB954" : "#FF6B6B"}
           />
         </LinearGradient>
       )}
@@ -396,11 +239,7 @@ export default function AnalizScreen() {
           <View>
             <Text style={styles.kartUstBaslik}>TOPLAM HARCAMA</Text>
             <Text style={styles.kartBuyukTutar}>
-              {toplamHarcama.toLocaleString("tr-TR", {
-                minimumFractionDigits: 0,
-                maximumFractionDigits: 0,
-              })}{" "}
-              TL
+              {paraYaz(toplamHarcama)} TL
             </Text>
           </View>
         </View>
@@ -408,16 +247,16 @@ export default function AnalizScreen() {
         <View style={styles.grafikAlani}>
           <Svg width="200" height="200" viewBox="0 0 200 200">
             <G rotation="-90" origin="100, 100">
-              {pieData.map((seg, index) => (
+              {pieData.map((seg) => (
                 <Circle
-                  key={index}
+                  key={seg.ad}
                   cx="100"
                   cy="100"
                   r="70"
                   stroke={seg.color}
                   strokeWidth="28"
                   fill="none"
-                  strokeDasharray={`${seg.length} ${circumference}`}
+                  strokeDasharray={`${seg.length} ${CEVRE}`}
                   strokeDashoffset={seg.offset}
                 />
               ))}
@@ -428,7 +267,7 @@ export default function AnalizScreen() {
                 stroke="#18181B"
                 strokeWidth="30"
                 fill="none"
-                strokeDasharray={circumference}
+                strokeDasharray={CEVRE}
                 strokeDashoffset={animValue}
               />
             </G>
@@ -436,18 +275,18 @@ export default function AnalizScreen() {
           <View style={styles.pieMerkez}>
             <Text style={styles.pieMerkezUst}>TOPLAM</Text>
             <Text style={styles.pieMerkezMiktar}>
-              {Math.floor(toplamHarcama).toLocaleString("tr-TR")}
+              {paraYaz(toplamHarcama, 0)}
             </Text>
             <Text style={styles.pieMerkezTL}>TL</Text>
           </View>
         </View>
 
         <View style={styles.legendKapsayici}>
-          {segments.map((seg, i) => (
-            <View key={i} style={styles.legendOge}>
+          {segments.map((seg) => (
+            <View key={seg.ad} style={styles.legendOge}>
               <View style={[styles.nokta, { backgroundColor: seg.color }]} />
               <Text style={styles.legendMetin}>
-                {seg.ad} ({Math.round(seg.percent * 100)}%)
+                {seg.ad} (%{Math.round(seg.oran * 100)})
               </Text>
             </View>
           ))}
@@ -458,15 +297,7 @@ export default function AnalizScreen() {
         <Text style={styles.kartBaslikKucuk}>KATEGORİ DAĞILIMI</Text>
         <View style={{ marginTop: 12, gap: 12 }}>
           {segments.length > 0 ? (
-            segments.map((s, i) => (
-              <KategoriBar
-                key={i}
-                color={s.color}
-                title={s.ad}
-                amount={s.tutar}
-                percent={`${s.percent * 100 || 0}%`}
-              />
-            ))
+            segments.map((k) => <KategoriBar key={k.ad} color={k.color} title={k.ad} amount={paraYaz(k.tutar)} oran={k.oran} />)
           ) : (
             <Text
               style={{
@@ -482,13 +313,15 @@ export default function AnalizScreen() {
       </View>
 
       <View style={[styles.kartKapsayici, { marginBottom: 40 }]}>
-        <Text style={styles.kartBaslikKucuk}>GÜNLÜK HARCAMALAR</Text>
+        <Text style={styles.kartBaslikKucuk}>BU HAFTA GÜN GÜN</Text>
         <View style={styles.barChartKapsayici}>
           {barGrafik.map((item, index) => {
             const isSelected = seciliBar === index;
             return (
               <Pressable
-                key={index}
+                key={GUNLER[index]}
+                accessibilityRole="button"
+                accessibilityLabel={`${GUNLER[index]}: ${paraYaz(item.tutar)} TL`}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   setSeciliBar(isSelected ? null : index);
@@ -501,14 +334,14 @@ export default function AnalizScreen() {
               >
                 {isSelected && (
                   <View style={styles.tooltipKutu}>
-                    <Text style={styles.tooltipMetin}>{item.tutar} ₺</Text>
+                    <Text style={styles.tooltipMetin}>{paraYaz(item.tutar)} TL</Text>
                   </View>
                 )}
                 <View style={styles.barAlan}>
-                  <View style={[styles.barDolgu, { height: item.h as any }]} />
+                  <View style={[styles.barDolgu, { height: item.tutar > 0 ? `${Math.max(item.oran * 100, 4)}%` : 0 }]} />
                 </View>
                 <Text style={styles.barGun} numberOfLines={1}>
-                  {item.gun}
+                  {GUNLER[index]}
                 </Text>
               </Pressable>
             );
@@ -538,7 +371,7 @@ const styles = StyleSheet.create({
   },
   isimVurgu: { color: "#1DB954" },
 
-  scrollIcerikBos: { flexGrow: 1, paddingTop: 60, paddingBottom: 40 },
+  scrollIcerikBos: { flexGrow: 1, paddingBottom: 40 },
   ortaIcerikBos: { flex: 1, alignItems: "center", justifyContent: "center" },
 
   merkezGrafikKapsayici: {
@@ -671,17 +504,6 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     marginTop: 4,
   },
-  yuzdeRozeti: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 10,
-    gap: 4,
-    borderWidth: 1,
-    borderColor: "rgba(29, 185, 84, 0.20)",
-  },
-  yuzdeRozetMetni: { fontSize: 12, fontWeight: "600" },
   grafikAlani: {
     alignItems: "center",
     justifyContent: "center",

@@ -1,10 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import { StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context"; // Radarı ekledik
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function TabLayout() {
-  const insets = useSafeAreaInsets(); // Radarı çalıştırdık
+  const insets = useSafeAreaInsets();
 
   return (
     <Tabs
@@ -14,7 +14,6 @@ export default function TabLayout() {
           backgroundColor: "#1E1E1EF2",
           borderTopWidth: 1,
           borderTopColor: "#1A1A1A",
-          // MÜHENDİSLİK ÇÖZÜMÜ: Telefonun alt tuşları kadar yüksekliği ve boşluğu dinamik artırıyoruz
           height: 70 + insets.bottom,
           paddingBottom: insets.bottom > 0 ? insets.bottom : 10,
         },
@@ -98,7 +97,6 @@ export default function TabLayout() {
   );
 }
 
-// STİL DOSYASI
 const styles = StyleSheet.create({
   kapsul: {
     width: 56,

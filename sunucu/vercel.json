@@ -1,0 +1,5 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "functions": { "api/fis-oku.js": { "maxDuration": 60, "memory": 512 } }
+}

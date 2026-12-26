@@ -1,129 +1,103 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist, type PersistStorage } from "zustand/middleware";
 
-interface Harcama {
-  id: string;
-  ad: string;
-  tutar: number;
-  kategori: string;
-  tarih: string;
-}
-
-interface Fis {
+export interface Fis {
   id: string;
   magaza_adi: string;
   tarih: string;
   toplam_tutar: number | string;
   kategori: string;
-  olusturulma_tarihi?: any;
   kullanici_id?: string;
-  [key: string]: any;
+  eklenme?: number;
 }
 
-interface TempFis {
-  magazaAdi: string;
-  tarih: string;
-  toplamTutar: number;
+export interface Urun {
+  id: string;
+  fis_id: string;
+  urun_adi: string;
+  fiyat: number | string;
   kategori: string;
-  urunler: any[];
 }
 
-interface HafizaTipi {
-  uid: string | null;
-  isim: string;
-  butce: string;
-  harcamalar: Harcama[];
+export interface TaslakUrun { ad: string; fiyat: number; kategori: string }
+export interface Taslak { magazaAdi: string; tarih: string; toplamTutar: number; kategori: string; urunler: TaslakUrun[] }
+const BOS_TASLAK: Taslak = { magazaAdi: "", tarih: "", toplamTutar: 0, kategori: "Diğer", urunler: [] };
 
-  tumFisler: Fis[];
-  tumUrunler: any[];
+interface Kalici { uid: string | null; isim: string; butce: string; tumFisler: Fis[]; tumUrunler: Urun[] }
+interface Durum extends Kalici {
+  /** İlk kurulum tamamlandı mı (isim + bütçe girildi). */
+  kuruldu: boolean;
   isFislerLoaded: boolean;
-
-  tempFis: TempFis;
-
-  setUid: (yeniUid: string | null) => void;
-  setIsim: (yeniIsim: string) => void;
-  setButce: (yeniButce: string) => void;
-  setHarcamalar: (liste: Harcama[]) => void;
-
-  setTumFisler: (fisler: Fis[]) => void;
-  setTumUrunler: (urunler: any[]) => void;
-  setIsFislerLoaded: (durum: boolean) => void;
-
-  setTempFis: (veri: Partial<TempFis>) => void;
-  toplamHarcama: () => number;
-
-  sistemiSifirla: () => void;
+  baglantiNotu: string | null;
+  tempFis: Taslak;
+  profilYaz: (p: Partial<Pick<Kalici, "uid" | "isim" | "butce">>) => void;
+  listeleriYaz: (l: Partial<Pick<Kalici, "tumFisler" | "tumUrunler">>) => void;
+  yuklendi: () => void;
+  baglantiYaz: (not: string | null) => void;
+  setTempFis: (veri: Partial<Taslak>) => void;
+  taslagiTemizle: () => void;
+  sifirla: () => void;
 }
+const BOS: Kalici = { uid: null, isim: "", butce: "0", tumFisler: [], tumUrunler: [] };
 
-export const useStore = create<HafizaTipi>()(
+// Android'de AsyncStorage satırı ~2 MB'ı geçemez; çevrimdışı önbelleği son kayıtlarla sınırlarız.
+const SAKLANAN_FIS = 400;
+const SAKLANAN_URUN = 4000;
+
+/** Yalnız saklanan alanlar değişince diske yazar; taslak düzenlenirken bütün liste yeniden yazılmaz. */
+let sonYazilan: Kalici | null = null;
+const depo: PersistStorage<Kalici> = {
+  getItem: async (ad) => {
+    try {
+      const ham = await AsyncStorage.getItem(ad);
+      return ham ? JSON.parse(ham) : null;
+    } catch {
+      return null; // bozuk önbellek uygulamayı kilitlemesin; veri zaten bulutta
+    }
+  },
+  setItem: async (ad, deger) => {
+    const y = deger.state;
+    const e = sonYazilan;
+    if (e && e.uid === y.uid && e.isim === y.isim && e.butce === y.butce && e.tumFisler === y.tumFisler && e.tumUrunler === y.tumUrunler) return;
+    sonYazilan = y;
+    await AsyncStorage.setItem(ad, JSON.stringify({
+      ...deger,
+      state: { ...y, tumFisler: y.tumFisler.slice(0, SAKLANAN_FIS), tumUrunler: y.tumUrunler.slice(0, SAKLANAN_URUN) },
+    })).catch(() => {});
+  },
+  removeItem: (ad) => AsyncStorage.removeItem(ad),
+};
+
+const kurulumTamam = (isim: string) => isim.trim() !== "" && isim !== "Misafir";
+
+export const useStore = create<Durum>()(
   persist(
-    (set, get) => ({
-      uid: null,
-      isim: "Misafir",
-      butce: "0",
-      harcamalar: [],
-
-      tumFisler: [],
-      tumUrunler: [],
+    (set) => ({
+      ...BOS,
+      kuruldu: false,
       isFislerLoaded: false,
-
-      tempFis: {
-        magazaAdi: "",
-        tarih: "",
-        toplamTutar: 0,
-        kategori: "",
-        urunler: [],
-      },
-
-      setUid: (yeniUid) => set({ uid: yeniUid }),
-      setIsim: (yeniIsim) => set({ isim: yeniIsim }),
-      setButce: (yeniButce) => set({ butce: yeniButce }),
-      setHarcamalar: (liste) => set({ harcamalar: liste }),
-
-      setTumFisler: (fisler) => set({ tumFisler: fisler }),
-      setTumUrunler: (urunler) => set({ tumUrunler: urunler }),
-      setIsFislerLoaded: (durum) => set({ isFislerLoaded: durum }),
-
-      setTempFis: (veri) =>
-        set((state) => ({
-          tempFis: { ...state.tempFis, ...veri },
-        })),
-
-      toplamHarcama: () => {
-        const liste = get().harcamalar;
-        return liste.reduce((toplam, harcama) => toplam + harcama.tutar, 0);
-      },
-
-      sistemiSifirla: () =>
-        set({
-          uid: null,
-          isim: "Misafir",
-          butce: "0",
-          harcamalar: [],
-          tumFisler: [],
-          tumUrunler: [],
-          isFislerLoaded: false,
-          tempFis: {
-            magazaAdi: "",
-            tarih: "",
-            toplamTutar: 0,
-            kategori: "",
-            urunler: [],
-          },
-        }),
+      baglantiNotu: null,
+      tempFis: BOS_TASLAK,
+      profilYaz: (p) => set((s) => {
+        const degisen = (Object.keys(p) as (keyof typeof p)[]).some((k) => s[k] !== p[k]);
+        return degisen ? { ...p, kuruldu: kurulumTamam(p.isim ?? s.isim) } : s;
+      }),
+      listeleriYaz: (l) => set(l),
+      yuklendi: () => set((s) => (s.isFislerLoaded ? s : { isFislerLoaded: true })),
+      baglantiYaz: (baglantiNotu) => set((s) => (s.baglantiNotu === baglantiNotu ? s : { baglantiNotu })),
+      setTempFis: (veri) => set((s) => ({ tempFis: { ...s.tempFis, ...veri } })),
+      taslagiTemizle: () => set({ tempFis: BOS_TASLAK }),
+      sifirla: () => set({ ...BOS, kuruldu: false, tempFis: BOS_TASLAK, baglantiNotu: null }),
     }),
     {
       name: "fis-takip-deposu",
-      storage: createJSONStorage(() => AsyncStorage),
-      partialize: (state) => ({
-        uid: state.uid,
-        isim: state.isim,
-        butce: state.butce,
-        tumFisler: state.tumFisler,
-        tumUrunler: state.tumUrunler,
-        harcamalar: state.harcamalar,
-      }),
+      storage: depo,
+      partialize: ({ uid, isim, butce, tumFisler, tumUrunler }) => ({ uid, isim, butce, tumFisler, tumUrunler }),
+      merge: (kayitli, simdiki) => {
+        const k = { ...BOS, ...(kayitli as Partial<Kalici> | undefined) };
+        return { ...simdiki, ...k, kuruldu: kurulumTamam(k.isim) };
+      },
     },
   ),
 );

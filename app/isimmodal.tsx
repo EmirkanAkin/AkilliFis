@@ -13,44 +13,35 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { profilGuncelle } from "../lib/oturum";
 import { useStore } from "../store/useStore";
-
-import { doc, updateDoc } from "firebase/firestore";
-import { auth, db } from "../firebaseConfig";
 
 export default function IsimDuzenleModal() {
   const router = useRouter();
-  const insets = useSafeAreaInsets(); // Radarı çalıştırdık
+  const insets = useSafeAreaInsets();
   const mevcutIsim = useStore((state) => state.isim);
-  const setGlobalIsim = useStore((state) => state.setIsim);
 
-  const [isim, setIsim] = useState(mevcutIsim !== "Misafir" ? mevcutIsim : "");
+  const [isim, setIsim] = useState(mevcutIsim);
   const [kaydediliyor, setKaydediliyor] = useState(false);
+  const [hata, setHata] = useState("");
+  const gecerli = isim.trim() !== "";
 
   const onayla = async () => {
-    if (!isim.trim()) return;
-
+    if (!gecerli) return;
     setKaydediliyor(true);
-
+    setHata("");
     try {
-      const uid = auth.currentUser?.uid;
-      if (uid) {
-        // Çelik Kasa: Firebase'e yaz
-        await updateDoc(doc(db, "Kullanicilar", uid), { isim: isim.trim() });
-      }
-
-      // Hızlı Hafıza: Zustand'ı güncelle
-      setGlobalIsim(isim.trim());
+      await profilGuncelle({ isim: isim.trim() });
       router.back();
-    } catch (error) {
-      console.error("İsim güncellenirken hata:", error);
+    } catch {
+      setHata("Kaydedilemedi. Bağlantını kontrol edip yeniden dene.");
     } finally {
       setKaydediliyor(false);
     }
   };
 
   return (
-    // 🛡️ KURŞUN GEÇİRMEZ KLAVYE MİMARİSİ
+    //  KURŞUN GEÇİRMEZ KLAVYE MİMARİSİ
     <KeyboardAvoidingView
       style={{ flex: 1 }}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -88,19 +79,21 @@ export default function IsimDuzenleModal() {
                 onChangeText={setIsim}
                 autoFocus={true}
                 autoCapitalize="words"
+                maxLength={40}
                 cursorColor="#1DB954"
               />
             </View>
           </View>
 
+          {hata !== "" && <Text style={{ color: "#FF8A8A", marginBottom: 12 }}>{hata}</Text>}
           <TouchableOpacity
             style={[
               styles.onaylaButon,
-              isim.trim() === "" && styles.onaylaButonPasif,
+              !gecerli && styles.onaylaButonPasif,
             ]}
             activeOpacity={0.8}
             onPress={onayla}
-            disabled={isim.trim() === "" || kaydediliyor}
+            disabled={!gecerli || kaydediliyor}
           >
             {kaydediliyor ? (
               <ActivityIndicator size="small" color="white" />
@@ -108,7 +101,7 @@ export default function IsimDuzenleModal() {
               <Text
                 style={[
                   styles.onaylaButonMetin,
-                  isim.trim() === "" && styles.onaylaButonMetinPasif,
+                  !gecerli && styles.onaylaButonMetinPasif,
                 ]}
               >
                 Onayla

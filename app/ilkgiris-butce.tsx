@@ -1,8 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -14,10 +15,9 @@ import {
   View,
 } from "react-native";
 
-import { signInAnonymously } from "firebase/auth";
-import { doc, setDoc } from "firebase/firestore";
-import { auth, db } from "../firebaseConfig";
-import { useStore } from "../store/useStore";
+import { UyariModal } from "../components/UyariModal";
+import { hesapKur } from "../lib/oturum";
+import { paraGirdi, paraKisa, paraOku } from "../lib/para";
 
 export default function IlkGirisButceScreen() {
   const router = useRouter();
@@ -25,7 +25,10 @@ export default function IlkGirisButceScreen() {
   const scrollRef = useRef<ScrollView>(null);
 
   const [seciliButce, setSeciliButce] = useState("5.000");
-  const { isim, setButce, setUid } = useStore();
+  const { isim } = useLocalSearchParams<{ isim: string }>();
+  const [kaydediliyor, setKaydediliyor] = useState(false);
+  const [hata, setHata] = useState("");
+  const gecerli = (paraOku(seciliButce) ?? 0) > 0;
 
   useEffect(() => {
     const showEvent =
@@ -53,42 +56,16 @@ export default function IlkGirisButceScreen() {
     };
   }, []);
 
-  const butceDegisti = (metin: string) => {
-    const safRakam = metin.replace(/[^0-9]/g, "");
-
-    if (safRakam === "") {
-      setSeciliButce("");
-      return;
-    }
-
-    const formatli = safRakam.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-    setSeciliButce(formatli);
-  };
-
-  const hizliSecimYap = (deger: number) => {
-    const formatli = deger.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-    setSeciliButce(formatli);
-  };
-
   const devamEt = async () => {
+    setKaydediliyor(true);
     try {
-      const userCredential = await signInAnonymously(auth);
-      const user = userCredential.user;
-
-      setUid(user.uid);
-      setButce(seciliButce);
-
-      await setDoc(doc(db, "Kullanicilar", user.uid), {
-        id: user.uid,
-        isim: isim,
-        aylik_butce: seciliButce,
-        kayit_tarihi: new Date().toISOString(),
-      });
-
+      await hesapKur(isim?.trim() || "Kullanıcı", seciliButce);
+      router.dismissAll();
       router.replace("/(tabs)");
-    } catch (error: any) {
-      console.error("KAYIT HATASI:", error.message);
-      alert("Hata oluştu: " + error.message);
+    } catch {
+      setHata("Hesabın oluşturulamadı. İnternet bağlantını kontrol edip yeniden dene.");
+    } finally {
+      setKaydediliyor(false);
     }
   };
 
@@ -127,9 +104,7 @@ export default function IlkGirisButceScreen() {
         <View style={styles.ortaAlan}>
           <View style={styles.hizliSecimKapsayici}>
             {[3000, 5000, 10000].map((deger) => {
-              const formatliDeger = deger
-                .toString()
-                .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+              const formatliDeger = paraKisa(deger);
               const aktifMi = seciliButce === formatliDeger;
 
               return (
@@ -140,7 +115,7 @@ export default function IlkGirisButceScreen() {
                     aktifMi && styles.hizliSecimButonAktif,
                   ]}
                   activeOpacity={0.7}
-                  onPress={() => hizliSecimYap(deger)}
+                  onPress={() => setSeciliButce(formatliDeger)}
                 >
                   <Text
                     style={[
@@ -161,9 +136,9 @@ export default function IlkGirisButceScreen() {
               <TextInput
                 style={styles.devRakamInput}
                 value={seciliButce}
-                onChangeText={butceDegisti}
-                keyboardType="numeric"
-                maxLength={10}
+                onChangeText={(t) => setSeciliButce((eski) => paraGirdi(t, eski))}
+                keyboardType="decimal-pad"
+                maxLength={14}
                 cursorColor="#1DB954"
                 selectionColor="transparent"
               />
@@ -184,17 +159,18 @@ export default function IlkGirisButceScreen() {
       </ScrollView>
 
       <View style={styles.sabitAltButonAlani}>
-        <TouchableOpacity activeOpacity={0.8} onPress={devamEt}>
+        <TouchableOpacity activeOpacity={0.8} onPress={devamEt} disabled={!gecerli || kaydediliyor} style={!gecerli && { opacity: 0.4 }} accessibilityRole="button">
           <LinearGradient
             colors={["#1DB954", "#15A043"]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.anaButon}
           >
-            <Text style={styles.anaButonMetni}>Uygulamaya Başla</Text>
+            {kaydediliyor ? <ActivityIndicator color="white" /> : <Text style={styles.anaButonMetni}>Uygulamaya Başla</Text>}
           </LinearGradient>
         </TouchableOpacity>
       </View>
+      <UyariModal acik={hata !== ""} ikon="cloud-offline-outline" baslik="Bağlantı Yok" mesaj={hata} kapat={() => setHata("")} butonlar={[{ metin: "Tamam", bas: () => setHata("") }]} />
     </KeyboardAvoidingView>
   );
 }

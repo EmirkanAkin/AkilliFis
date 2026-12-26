@@ -1,0 +1,69 @@
+// Fotoğrafı küçültür ve fiş okuma sunucusuna yollar. Gemini anahtarı uygulamada değil, sunucudadır.
+import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
+
+import { auth } from "../firebaseConfig";
+import type { Taslak } from "../store/useStore";
+import { kategoriAdi } from "./kategoriler";
+import { paraOku } from "./para";
+import { tarihOku, tarihYaz } from "./tarih";
+
+const ADRES = process.env.EXPO_PUBLIC_API_URL;
+const UZUN_KENAR = 2000; // uzun fişte yazı okunaklı kalır, gönderim ~1 MB altında olur
+const SURE = 45_000;
+
+export class OkumaHatasi extends Error {}
+
+export async function gorseliHazirla(uri: string, en: number, boy: number): Promise<string> {
+  const islem = ImageManipulator.manipulate(uri);
+  if (Math.max(en, boy) > UZUN_KENAR) islem.resize(en >= boy ? { width: UZUN_KENAR } : { height: UZUN_KENAR });
+  const gorsel = await islem.renderAsync();
+  const { base64 } = await gorsel.saveAsync({ compress: 0.7, format: SaveFormat.JPEG, base64: true });
+  if (!base64) throw new OkumaHatasi("Fotoğraf işlenemedi. Yeniden dene.");
+  return base64;
+}
+
+const basHarfler = (metin: string) =>
+  metin.trim().toLocaleLowerCase("tr-TR").replace(/(^|\s)(\S)/g, (_, b, h) => b + h.toLocaleUpperCase("tr-TR"))
+    .replace(/(\d)l(?!\p{L})/gu, "$1L"); // "1l" rakam gibi okunuyor
+
+export async function fisiOku(gorsel: string, iptal: AbortSignal): Promise<Taslak> {
+  if (!ADRES) throw new OkumaHatasi("Bu kurulumda fiş okuma sunucusu tanımlı değil. Harcamayı elle ekleyebilirsin.");
+  const jeton = await auth.currentUser?.getIdToken();
+  if (!jeton) throw new OkumaHatasi("Oturum açılamadı. İnternet bağlantını kontrol edip yeniden dene.");
+
+  const denetim = new AbortController();
+  const durdur = () => denetim.abort();
+  iptal.addEventListener("abort", durdur);
+  const sayac = setTimeout(durdur, SURE);
+  let yanit: Response;
+  let veri: any;
+  try {
+    yanit = await fetch(`${ADRES}/api/fis-oku`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${jeton}` },
+      body: JSON.stringify({ gorsel }),
+      signal: denetim.signal,
+    });
+    veri = await yanit.json().catch(() => null);
+  } catch {
+    throw new OkumaHatasi(denetim.signal.aborted ? "Sunucu zamanında yanıt vermedi. Yeniden dene." : "Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.");
+  } finally {
+    clearTimeout(sayac);
+    iptal.removeEventListener("abort", durdur);
+  }
+  if (!yanit.ok || !veri) throw new OkumaHatasi(veri?.hata ?? "Fiş okunamadı. Biraz sonra yeniden dene.");
+
+  // Okunamayan ya da ileri tarihli fişte tarihi boş bırakırız; kullanıcı seçer.
+  const tarih = tarihOku(veri.tarih);
+  return {
+    magazaAdi: basHarfler(String(veri.magazaAdi ?? "")),
+    tarih: tarih && tarih <= new Date() ? tarihYaz(tarih) : "",
+    toplamTutar: paraOku(veri.toplamTutar) ?? 0,
+    kategori: kategoriAdi(veri.kategori),
+    urunler: (Array.isArray(veri.urunler) ? veri.urunler : []).map((u: any) => ({
+      ad: basHarfler(String(u?.ad ?? "")) || "Bilinmeyen Ürün",
+      fiyat: paraOku(u?.fiyat) ?? 0,
+      kategori: kategoriAdi(u?.kategori),
+    })),
+  };
+}
