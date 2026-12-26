@@ -48,7 +48,7 @@ test("servis yanıt vermezse ya da hesap tutmazsa ikinci model okur", async () =
       if (!yanitlar[model]) throw new Error("503");
       return yanitlar[model];
     };
-    return { ...(await fisiOkut("", { modeller: ["a", "b"], sor, sure: 30_000 })), sorulan: sorulan.join("") };
+    return { ...(await fisiOkut("", { modeller: ["a", "b", "c"], sor, sure: 30_000 })), sorulan: sorulan.join("") };
   };
   const ilkFiyat = (s) => s.fis?.urunler[0].fiyat;
   let s = await oku({ a: iyi, b: kotu });
@@ -56,6 +56,7 @@ test("servis yanıt vermezse ya da hesap tutmazsa ikinci model okur", async () =
   s = await oku({ a: kotu, b: iyi });
   assert.deepEqual([ilkFiyat(s), s.sorulan], [10, "ab"]);
   assert.equal(ilkFiyat(await oku({ b: iyi })), 10);
+  assert.equal((await oku({ a: kotu, b: kotu, c: iyi })).sorulan, "ab"); // kullanıcı üçüncü okumayı beklemez
   assert.equal(ilkFiyat(await oku({ a: kotu })), 4); // yedek ulaşılamazsa eldeki okuma kalır
   assert.deepEqual([(await oku({})).ulasildi, (await oku({ a: sar({ fisMi: false }), b: sar({ fisMi: false }) })).ulasildi], [false, true]);
 });

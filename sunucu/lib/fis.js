@@ -121,14 +121,14 @@ export async function fisiOkut(gorsel, { modeller, sor, sure }) {
   const bitis = Date.now() + sure;
   const govde = istekGovdesi(gorsel);
   let enIyi = null;
-  let ulasildi = false;
+  let okunan = 0;
   for (const model of modeller) {
     const kalan = bitis - Date.now();
-    if (kalan < EN_AZ_SURE) break;
+    if (kalan < EN_AZ_SURE || okunan === 2) break;
     try {
       // İlk okuma takılırsa ikincisine de süre kalsın.
-      const yanit = await sor(model, govde, model === modeller.at(-1) ? kalan : Math.min(kalan, 24_000));
-      ulasildi = true;
+      const yanit = await sor(model, govde, model === modeller.at(-1) ? kalan : Math.min(kalan, okunan ? 14_000 : 24_000));
+      okunan++;
       const s = yanitiCoz(yanit);
       if (s && (!enIyi || s.eksik < enIyi.eksik || (s.eksik === enIyi.eksik && s.fark < enIyi.fark))) enIyi = s;
     } catch (e) {
@@ -136,5 +136,5 @@ export async function fisiOkut(gorsel, { modeller, sor, sure }) {
     }
     if (enIyi && !enIyi.fark && !enIyi.eksik) break;
   }
-  return { fis: enIyi?.fis ?? null, ulasildi };
+  return { fis: enIyi?.fis ?? null, ulasildi: okunan > 0 };
 }
