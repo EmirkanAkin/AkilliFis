@@ -93,7 +93,7 @@ export default function Harcamalar() {
                 <Tutar deger={section.toplam} renk={RENK.vurgu} />
               </View>
             )}
-            ListHeaderComponent={<BaglantiNotu />}
+            ListHeaderComponent={<View style={s.not}><BaglantiNotu /></View>}
             ListEmptyComponent={<Yazi boy={16} renk={RENK.soluk} style={s.sonucYok}>Buna uyan harcama yok.</Yazi>}
             contentContainerStyle={{ paddingHorizontal: KENAR, paddingBottom: bottom + MENU_YERI }}
             showsVerticalScrollIndicator={false}
@@ -120,6 +120,7 @@ const s = StyleSheet.create({
   haplarIc: { gap: 8, paddingHorizontal: KENAR },
   hap: { height: 44, justifyContent: "center", paddingHorizontal: 16, borderRadius: 22, backgroundColor: RENK.panel },
   hapAktif: { backgroundColor: RENK.yazi },
-  ay: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 12, paddingTop: 18, paddingBottom: 6, backgroundColor: RENK.zemin },
+  ay: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 12, paddingTop: 8, paddingBottom: 6, backgroundColor: RENK.zemin },
+  not: { paddingTop: 12 },
   sonucYok: { paddingTop: 32, textAlign: "center" },
 });
