@@ -3,7 +3,7 @@
   "build": {
     "base": {
       "node": "24.12.0",
-      "env": { "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "akillifis", "EXPO_PUBLIC_API_URL": "https://akillifis-api.vercel.app" }
+      "env": { "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "akillifis", "EXPO_PUBLIC_API_URL": "https://akillifis-api.vercel.app", "EXPO_PUBLIC_GOOGLE_CLIENT_ID": "1062272519950-99alioljegq0rv990raa65ictv5bcg6k.apps.googleusercontent.com" }
     },
     "preview": { "extends": "base", "distribution": "internal", "environment": "preview", "channel": "main", "autoIncrement": true, "android": { "buildType": "apk" } },
     "production": { "extends": "base", "environment": "production", "autoIncrement": true }
