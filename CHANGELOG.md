@@ -6,7 +6,8 @@
 - Okunamayan fiyat 0 yazılmıyor, "Fiyatı gir" diye gösteriliyor.
 
 **Kayıtlar kaybolmuyor**
-- Google hesabı bağlanabiliyor: uygulama silinse ya da telefon değişse de fişler geri geliyor.
+- Google hesabı bağlanabiliyor: uygulama silinse ya da telefon değişse de fişler geri geliyor. Zorunlu değil; bağlamayana neyin
+  eksik kalacağı bir pencerede anlatılıyor.
 - Fişler önce telefona yazılıyor. İnternet yokken uygulama kapansa da bağlantı gelince gönderiliyor.
 
 **Hız**

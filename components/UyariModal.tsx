@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { ActivityIndicator, Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 export interface UyariButonu { metin: string; bas: () => void; tur?: "ana" | "sil" | "sade" }
@@ -12,11 +12,15 @@ interface Ozellikler {
   mesaj: string;
   butonlar: UyariButonu[];
   mesgul?: boolean;
+  /** İki düğmeyi yan yana değil alt alta dizer. */
+  altAlta?: boolean;
+  children?: ReactNode;
   kapat: () => void;
 }
 
 /** Onay, hata ve bilgi pencerelerinin tek görünümü. */
-export function UyariModal({ acik, ikon = "alert-circle", renk = "#FF6B6B", baslik, mesaj, butonlar, mesgul, kapat }: Ozellikler) {
+export function UyariModal({ acik, ikon = "alert-circle", renk = "#FF6B6B", baslik, mesaj, butonlar, mesgul, altAlta, children, kapat }: Ozellikler) {
+  const yanYana = butonlar.length === 2 && !altAlta;
   return (
     <Modal visible={acik} transparent animationType="fade" onRequestClose={() => !mesgul && kapat()}>
       <View style={s.zemin}>
@@ -26,11 +30,12 @@ export function UyariModal({ acik, ikon = "alert-circle", renk = "#FF6B6B", basl
           </View>
           <Text style={s.baslik}>{baslik}</Text>
           <Text style={s.mesaj}>{mesaj}</Text>
-          <View style={[s.butonlar, butonlar.length === 2 && { flexDirection: "row" }]}>
+          {children}
+          <View style={[s.butonlar, yanYana && { flexDirection: "row" }]}>
             {butonlar.map(({ metin, bas, tur = "sade" }) => (
               <TouchableOpacity
                 key={metin}
-                style={[s.buton, s[tur], butonlar.length === 2 && { flex: 1 }, mesgul && tur === "sade" && { opacity: 0.5 }]}
+                style={[s.buton, s[tur], yanYana && { flex: 1 }, mesgul && tur === "sade" && { opacity: 0.5 }]}
                 disabled={mesgul}
                 accessibilityRole="button"
                 onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); bas(); }}

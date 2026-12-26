@@ -11,7 +11,8 @@ export interface TaslakUrun extends FisUrunu { okunamadi?: boolean }
 export interface Taslak { magazaAdi: string; tarih: string; toplamTutar: number; kategori: string; urunler: TaslakUrun[] }
 const BOS_TASLAK: Taslak = { magazaAdi: "", tarih: "", toplamTutar: 0, kategori: "Diğer", urunler: [] };
 
-interface Profil { uid: string | null; isim: string; butce: string; profilBekliyor: boolean }
+/** `googlesizBilgi`: Google bağlamamanın sonuçları kullanıcıya bir kez gösterildi. */
+interface Profil { uid: string | null; isim: string; butce: string; profilBekliyor: boolean; googlesizBilgi: boolean }
 type Kalici = Profil & Defter;
 interface Durum extends Kalici {
   /** İlk kurulum tamamlandı mı (isim + bütçe girildi). */
@@ -28,7 +29,7 @@ interface Durum extends Kalici {
   taslagiTemizle: () => void;
   sifirla: () => void;
 }
-const BOS: Kalici = { uid: null, isim: "", butce: "0", profilBekliyor: false, ...BOS_DEFTER };
+const BOS: Kalici = { uid: null, isim: "", butce: "0", profilBekliyor: false, googlesizBilgi: false, ...BOS_DEFTER };
 
 // Android'de AsyncStorage'ın bir satırı 2 MB'ı, tamamı 6 MB'ı geçemez; fişleri parça parça saklarız.
 const PARCA = 400_000;
@@ -124,7 +125,7 @@ export const useStore = create<Durum>()(
     {
       name: "fis-takip-deposu",
       storage: depo,
-      partialize: ({ uid, isim, butce, profilBekliyor, tumFisler, bekleyen, imlec }) => ({ uid, isim, butce, profilBekliyor, tumFisler, bekleyen, imlec }),
+      partialize: ({ uid, isim, butce, profilBekliyor, googlesizBilgi, tumFisler, bekleyen, imlec }) => ({ uid, isim, butce, profilBekliyor, googlesizBilgi, tumFisler, bekleyen, imlec }),
       merge: (kayitli, simdiki) => {
         const { tumUrunler, ...eski } = (kayitli ?? {}) as Partial<Kalici> & { tumUrunler?: unknown[] };
         const k: Kalici = { ...BOS, ...eski };

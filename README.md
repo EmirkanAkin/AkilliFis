@@ -23,8 +23,8 @@
 - **Kategorilere ayırır:** Haftalık, aylık ve yıllık dağılım; bu haftanın gün gün harcaması.
 - **Elle de eklenir:** Fişi olmayan harcamayı kuruşuna kadar yazarsın.
 - **İnternetsiz çalışır:** Fiş önce telefona yazılır, bağlantı gelince buluta gönderilir.
-- **Kayıt istemez:** Adını ve bütçeni yazıp başlarsın. İstersen Google hesabını bağlarsın; telefon değişse de fişlerin
-  geri gelir.
+- **Kayıt istemez:** Adını ve bütçeni yazıp başlarsın. Google hesabı isteğe bağlıdır, bağlamazsan neyin
+  eksik kalacağını uygulama söyler. Bağlarsan telefon değişse de fişlerin geri gelir.
 
 ## Kurulum
 Android için [AkilliFis.apk](https://github.com/EmirkanAkin/AkilliFis/releases/latest/download/AkilliFis.apk) dosyasını

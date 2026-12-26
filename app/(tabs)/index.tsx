@@ -16,6 +16,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BaglantiNotu } from "../../components/BaglantiNotu";
 import { FisSilModal } from "../../components/FisSilModal";
+import { GooglesizModal } from "../../components/GooglesizModal";
+import { UyariModal } from "../../components/UyariModal";
+import { GOOGLE_VAR, googleIleGir } from "../../lib/google";
 import { ayOzeti } from "../../lib/istatistik";
 import { kategoriAdi } from "../../lib/kategoriler";
 import { magazaHarfi, magazaRengi } from "../../lib/magaza";
@@ -33,6 +36,23 @@ export default function HomeScreen() {
   const tumFisler = useStore((d) => d.tumFisler);
   const isFislerLoaded = useStore((d) => d.isFislerLoaded);
   const [silinecekFisId, setSilinecekFisId] = useState<string | null>(null);
+
+  // 2.2.0'dan önce kurulum yapanlar, Google bağlamamanın sonucunu bir kez burada görür.
+  const googleSor = useStore((d) => GOOGLE_VAR && d.uid !== null && !d.googleBagli && !d.googlesizBilgi);
+  const [baglaniyor, setBaglaniyor] = useState(false);
+  const [googleHata, setGoogleHata] = useState(false);
+  const googleGec = () => useStore.getState().profilYaz({ googlesizBilgi: true });
+  const googleBagla = async () => {
+    setBaglaniyor(true);
+    try {
+      if (await googleIleGir()) googleGec();
+    } catch {
+      googleGec();
+      setGoogleHata(true);
+    } finally {
+      setBaglaniyor(false);
+    }
+  };
 
   const ozet = ayOzeti(tumFisler);
   const butceSayi = paraOku(butce) ?? 0;
@@ -313,6 +333,8 @@ export default function HomeScreen() {
       </ScrollView>
 
       <FisSilModal fisId={silinecekFisId} kapat={() => setSilinecekFisId(null)} />
+      <GooglesizModal acik={googleSor} mesgul={baglaniyor} bagla={googleBagla} gec={googleGec} />
+      <UyariModal acik={googleHata} ikon="information-circle" renk="#F59E0B" baslik="Google ile giriş" mesaj="Google hesabına bağlanılamadı. Profil sayfasından yeniden deneyebilirsin." kapat={() => setGoogleHata(false)} butonlar={[{ metin: "Tamam", bas: () => setGoogleHata(false) }]} />
     </View>
   );
 }

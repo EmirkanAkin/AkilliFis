@@ -15,9 +15,11 @@ import {
   View,
 } from "react-native";
 
+import { GooglesizModal } from "../components/GooglesizModal";
 import { UyariModal } from "../components/UyariModal";
 import { GOOGLE_VAR, googleIleGir } from "../lib/google";
 import { profiliGetir } from "../lib/oturum";
+import { useStore } from "../store/useStore";
 
 export default function OnboardingScreen() {
   const router = useRouter();
@@ -54,13 +56,37 @@ export default function OnboardingScreen() {
   const [odaklandiMi, setOdaklandiMi] = useState(false);
   const inputRef = useRef<TextInput>(null);
 
+  const googleBagli = useStore((d) => d.googleBagli);
+  const [googlesizAcik, setGooglesizAcik] = useState(false);
   const devamEt = () => {
     if (!isim.trim()) return;
+    Keyboard.dismiss();
+    if (GOOGLE_VAR && !googleBagli) setGooglesizAcik(true);
+    else butceyeGec();
+  };
+  const butceyeGec = () => {
+    setGooglesizAcik(false);
+    useStore.getState().profilYaz({ googlesizBilgi: true });
     router.push({ pathname: "/ilkgiris-butce", params: { isim: isim.trim() } });
   };
 
   const [giriyor, setGiriyor] = useState(false);
   const [bilgi, setBilgi] = useState("");
+  const googleBagla = async () => {
+    setGiriyor(true);
+    try {
+      if (!(await googleIleGir())) return;
+      setGooglesizAcik(false);
+      // Hesapta eski kayıt varsa kuruluma gerek yok, doğrudan onlar açılır.
+      if (await profiliGetir()) router.replace("/(tabs)");
+      else butceyeGec();
+    } catch {
+      setGooglesizAcik(false);
+      setBilgi("Google hesabına bağlanılamadı. Yeniden deneyebilir ya da Google'sız devam edebilirsin.");
+    } finally {
+      setGiriyor(false);
+    }
+  };
   const kayitlariGetir = async () => {
     setGiriyor(true);
     try {
@@ -169,6 +195,7 @@ export default function OnboardingScreen() {
           </TouchableOpacity>
         )}
       </View>
+      <GooglesizModal acik={googlesizAcik} mesgul={giriyor} bagla={googleBagla} gec={butceyeGec} kapat={() => setGooglesizAcik(false)} />
       <UyariModal acik={bilgi !== ""} ikon="information-circle" renk="#F59E0B" baslik="Google ile giriş" mesaj={bilgi} kapat={() => setBilgi("")} butonlar={[{ metin: "Tamam", bas: () => setBilgi("") }]} />
     </KeyboardAvoidingView>
   );
