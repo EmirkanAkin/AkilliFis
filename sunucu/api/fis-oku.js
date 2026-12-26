@@ -1,10 +1,12 @@
 // POST /api/fis-oku  { gorsel: "<JPEG base64>" }  Authorization: Bearer <Firebase kimlik jetonu>
 // Fişi Gemini'ye okutur. Anahtar, model ve istem burada durur; istemci yalnız fotoğraf yollayabilir.
 import { createRemoteJWKSet, jwtVerify } from "jose";
-import { istekGovdesi, sonucuTemizle } from "../lib/fis.js";
+import { duzelt } from "../lib/duzelt.js";
+import { fisiOkut } from "../lib/fis.js";
 
 const PROJE = process.env.FIREBASE_PROJECT_ID;
-const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const MODELLER = [process.env.GEMINI_MODEL || "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"];
+const TOPLAM_SURE = 38_000; // telefondaki uygulama 45 saniye bekler
 const EN_BUYUK = 4_000_000; // base64 karakter
 const GUN = 86_400_000;
 const anahtarlar = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
@@ -64,22 +66,14 @@ async function hakKullan({ uid, jeton }) {
   throw new Hata(429, "Okuma hakkı alınamadı. Biraz sonra yeniden dene.");
 }
 
-async function geminiyeSor(gorsel) {
-  let yanit;
-  try {
-    yanit = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
-      body: JSON.stringify(istekGovdesi(gorsel)),
-      signal: AbortSignal.timeout(40_000),
-    });
-  } catch {
-    throw new Hata(504, "Fiş okuma uzun sürdü. Yeniden dene.");
-  }
-  if (!yanit.ok) {
-    console.error("gemini", yanit.status, (await yanit.text()).slice(0, 300));
-    throw new Hata(yanit.status === 429 || yanit.status === 503 ? 503 : 502, "Fiş okuma servisi şu an yoğun. Biraz sonra yeniden dene ya da harcamayı elle ekle.");
-  }
+async function geminiyeSor(model, govde, sure) {
+  const yanit = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
+    body: JSON.stringify(govde),
+    signal: AbortSignal.timeout(sure),
+  });
+  if (!yanit.ok) throw new Error(`${model} ${yanit.status} ${(await yanit.text()).slice(0, 200)}`);
   return yanit.json();
 }
 
@@ -93,9 +87,10 @@ export default async function handler(req, res) {
     if (typeof gorsel !== "string" || gorsel.length > EN_BUYUK) throw new Hata(413, "Fotoğraf çok büyük.");
     if (!/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(gorsel)) throw new Hata(400, "Fotoğraf JPEG olmalı.");
     await hakKullan(kisi);
-    const sonuc = sonucuTemizle(await geminiyeSor(gorsel));
-    if (!sonuc) throw new Hata(422, "Görselde okunabilir bir fiş bulunamadı. Daha yakından ve düz çekmeyi dene.");
-    res.status(200).json(sonuc);
+    const { fis, ulasildi } = await fisiOkut(await duzelt(gorsel), { modeller: MODELLER, sor: geminiyeSor, sure: TOPLAM_SURE });
+    if (!ulasildi) throw new Hata(503, "Fiş okuma servisi şu an yoğun. Biraz sonra yeniden dene ya da harcamayı elle ekle.");
+    if (!fis) throw new Hata(422, "Görselde okunabilir bir fiş bulunamadı. Daha yakından ve düz çekmeyi dene.");
+    res.status(200).json(fis);
   } catch (e) {
     if (!(e instanceof Hata)) console.error(e);
     res.status(e.kod ?? 500).json({ hata: e.kod ? e.message : "Beklenmeyen bir hata oldu." });
