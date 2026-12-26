@@ -1,7 +1,6 @@
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
-  ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -22,22 +21,12 @@ export default function IsimDuzenleModal() {
   const mevcutIsim = useStore((state) => state.isim);
 
   const [isim, setIsim] = useState(mevcutIsim);
-  const [kaydediliyor, setKaydediliyor] = useState(false);
-  const [hata, setHata] = useState("");
   const gecerli = isim.trim() !== "";
 
-  const onayla = async () => {
+  const onayla = () => {
     if (!gecerli) return;
-    setKaydediliyor(true);
-    setHata("");
-    try {
-      await profilGuncelle({ isim: isim.trim() });
-      router.back();
-    } catch {
-      setHata("Kaydedilemedi. Bağlantını kontrol edip yeniden dene.");
-    } finally {
-      setKaydediliyor(false);
-    }
+    profilGuncelle({ isim: isim.trim() });
+    router.back();
   };
 
   return (
@@ -85,7 +74,6 @@ export default function IsimDuzenleModal() {
             </View>
           </View>
 
-          {hata !== "" && <Text style={{ color: "#FF8A8A", marginBottom: 12 }}>{hata}</Text>}
           <TouchableOpacity
             style={[
               styles.onaylaButon,
@@ -93,20 +81,16 @@ export default function IsimDuzenleModal() {
             ]}
             activeOpacity={0.8}
             onPress={onayla}
-            disabled={!gecerli || kaydediliyor}
+            disabled={!gecerli}
           >
-            {kaydediliyor ? (
-              <ActivityIndicator size="small" color="white" />
-            ) : (
-              <Text
-                style={[
-                  styles.onaylaButonMetin,
-                  !gecerli && styles.onaylaButonMetinPasif,
-                ]}
-              >
-                Onayla
-              </Text>
-            )}
+            <Text
+              style={[
+                styles.onaylaButonMetin,
+                !gecerli && styles.onaylaButonMetinPasif,
+              ]}
+            >
+              Onayla
+            </Text>
           </TouchableOpacity>
         </View>
       </View>

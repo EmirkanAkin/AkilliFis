@@ -3,7 +3,6 @@ import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import React, { useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -34,7 +33,6 @@ export default function ManuelEkleScreen() {
   const magazaRef = useRef<TextInput>(null);
   const miktarRef = useRef<TextInput>(null);
 
-  const [yukleniyor, setYukleniyor] = useState(false);
   const [magaza, setMagaza] = useState("");
   const [miktar, setMiktar] = useState("");
   const [odaklananKutu, setOdaklananKutu] = useState<
@@ -43,7 +41,7 @@ export default function ManuelEkleScreen() {
 
   const [takvimAcik, setTakvimAcik] = useState(false);
   const [tarih, setTarih] = useState(() => tarihYaz(new Date()));
-  const [uyari, setUyari] = useState<"mukerrer" | "hata" | "sirada" | null>(null);
+  const [uyari, setUyari] = useState<"mukerrer" | null>(null);
 
   const [kategori, setKategori] = useState("");
   const [aktifKategoriSecimi, setAktifKategoriSecimi] = useState<
@@ -94,30 +92,20 @@ export default function ManuelEkleScreen() {
   const toplam = paraOku(miktar) ?? 0;
   const formDolu = magaza.trim() !== "" && toplam > 0 && tarih !== "" && kategori !== "";
 
-  const kaydet = async (mukerrereRagmen = false) => {
-    if (!formDolu || yukleniyor) return;
+  const kaydet = (mukerrereRagmen = false) => {
+    if (!formDolu) return;
     if (!mukerrereRagmen && mukerrerBul(useStore.getState().tumFisler, { magaza, tarih, toplam })) {
       setUyari("mukerrer");
       return;
     }
     setUyari(null);
-    setYukleniyor(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    try {
-      const sonuc = await fisKaydet(
-        { magaza, tarih, kategori, toplam: kurusla(toplam) },
-        // Artıya basılmadan yazılı kalan ürün de kaybolmasın.
-        (urunEklenir ? yaziliUrunuKat() : urunler).map((u) => ({ ad: u.isim, fiyat: u.fiyat, kategori: u.kategori })),
-      );
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      if (sonuc === "sirada") setUyari("sirada");
-      else router.dismissTo("/(tabs)");
-    } catch {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setUyari("hata");
-    } finally {
-      setYukleniyor(false);
-    }
+    fisKaydet(
+      { magaza, tarih, kategori, toplam: kurusla(toplam) },
+      // Artıya basılmadan yazılı kalan ürün de kaybolmasın.
+      (urunEklenir ? yaziliUrunuKat() : urunler).map((u) => ({ ad: u.isim, fiyat: u.fiyat, kategori: u.kategori })),
+    );
+    router.dismissTo("/(tabs)");
   };
 
   return (
@@ -130,8 +118,7 @@ export default function ManuelEkleScreen() {
           <View style={styles.ikonBosluk} />
           <Text style={styles.sayfaBaslik}>Harcama Ekle</Text>
           <TouchableOpacity
-            style={[styles.ikonButon, yukleniyor && { opacity: 0.4 }]}
-            disabled={yukleniyor}
+            style={styles.ikonButon}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               router.back();
@@ -438,20 +425,16 @@ export default function ManuelEkleScreen() {
             style={[styles.kaydetButon, !formDolu && styles.kaydetButonPasif]}
             activeOpacity={0.8}
             onPress={() => kaydet()}
-            disabled={!formDolu || yukleniyor}
+            disabled={!formDolu}
           >
-            {yukleniyor ? (
-              <ActivityIndicator color="white" />
-            ) : (
-              <Text
-                style={[
-                  styles.kaydetButonMetin,
-                  !formDolu && styles.kaydetButonMetinPasif,
-                ]}
-              >
-                Harcamayı Kaydet
-              </Text>
-            )}
+            <Text
+              style={[
+                styles.kaydetButonMetin,
+                !formDolu && styles.kaydetButonMetinPasif,
+              ]}
+            >
+              Harcamayı Kaydet
+            </Text>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
@@ -472,22 +455,6 @@ export default function ManuelEkleScreen() {
         mesaj="Aynı mağaza, tarih ve tutarda bir fişin var. Yine de eklensin mi?"
         kapat={() => setUyari(null)}
         butonlar={[{ metin: "Vazgeç", bas: () => setUyari(null) }, { metin: "Yine de Ekle", bas: () => kaydet(true), tur: "ana" }]}
-      />
-      <UyariModal
-        acik={uyari === "hata"}
-        baslik="Kaydedilemedi"
-        mesaj="Harcama kaydedilemedi; yazdıkların duruyor. Bağlantını kontrol edip yeniden dene."
-        kapat={() => setUyari(null)}
-        butonlar={[{ metin: "Tamam", bas: () => setUyari(null) }]}
-      />
-      <UyariModal
-        acik={uyari === "sirada"}
-        ikon="cloud-offline-outline"
-        renk="#F59E0B"
-        baslik="Bağlantı bekleniyor"
-        mesaj="Harcama internet gelince gönderilecek. O zamana kadar uygulamayı kapatma."
-        kapat={() => router.dismissTo("/(tabs)")}
-        butonlar={[{ metin: "Tamam", bas: () => router.dismissTo("/(tabs)"), tur: "ana" }]}
       />
     </View>
   );

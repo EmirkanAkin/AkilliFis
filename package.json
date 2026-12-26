@@ -1,7 +1,7 @@
 {
   "name": "akillifis",
   "main": "expo-router/entry",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",
@@ -9,8 +9,8 @@
     "web": "expo start --web",
     "lint": "tsc --noEmit && expo lint --max-warnings 0",
     "guncelle": "node scripts/guncelle.mjs",
-    "test": "node scripts/apk-imza.mjs && node --test test/hesap.test.ts test/izinler.test.mjs && npm --prefix sunucu test",
-    "test:kurallar": "npx --yes firebase-tools@16 emulators:exec --only firestore,auth --project demo-akillifis \"node --test test/kurallar.test.mjs\""
+    "test": "node scripts/apk-imza.mjs && node --test test/hesap.test.ts test/kayit.test.ts test/izinler.test.mjs && npm --prefix sunucu test",
+    "test:kurallar": "npx --yes firebase-tools@16 emulators:exec --only firestore,auth --project demo-akillifis \"node --test --test-concurrency=1 test/kurallar.test.mjs test/esitle.test.mjs\""
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",

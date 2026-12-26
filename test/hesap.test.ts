@@ -62,8 +62,7 @@ test("dönem ve haftalık günler", () => {
 
 test("kategori dağılımı fiş toplamına eşittir", () => {
   const d = kategoriDagilimi(
-    [f("indirim", "", 90), f("eksik", "", 100), f("urunsuz", "", "30,50", "Kafe")],
-    [{ fis_id: "indirim", fiyat: 100, kategori: "Temizlik" }, { fis_id: "eksik", fiyat: 60, kategori: "Giyim" }, { fis_id: "baska", fiyat: 999 }],
+    [{ ...f("indirim", "", 90), urunler: [{ fiyat: 100, kategori: "Temizlik" }] }, { ...f("eksik", "", 100), urunler: [{ fiyat: 60, kategori: "Giyim" }] }, f("urunsuz", "", "30,50", "Kafe")],
   );
   assert.equal(d.reduce((t, k) => t + k.tutar, 0), 220.5);
   assert.deepEqual(Object.fromEntries(d.map((k) => [k.ad, k.tutar])), { Temizlik: 90, Giyim: 60, Market: 40, Kafe: 30.5 });

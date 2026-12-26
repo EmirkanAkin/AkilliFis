@@ -3,8 +3,7 @@ import { kurusla, paraOku } from "./para.ts";
 import { haftaBasi, tarihOku } from "./tarih.ts";
 
 export type Donem = "BU HAFTA" | "BU AY" | "BU YIL";
-export interface FisOzeti { id: string; tarih: string; toplam_tutar: number | string; kategori?: string }
-export interface UrunOzeti { fis_id: string; fiyat: number | string; kategori?: string }
+export interface FisOzeti { id: string; tarih: string; toplam_tutar: number | string; kategori?: string; urunler?: { fiyat: number | string; kategori?: string }[] }
 
 const tutar = (f: FisOzeti) => paraOku(f.toplam_tutar) ?? 0;
 const topla = (liste: FisOzeti[]) => kurusla(liste.reduce((t, f) => t + tutar(f), 0));
@@ -55,15 +54,13 @@ export function haftalikGunler(fisler: FisOzeti[], bugun = new Date()) {
  * Kategori dağılımı. Toplamı her zaman fişlerin toplamına eşittir:
  * indirimli fişte ürünler oranla küçültülür, okunmamış ürün farkı fişin kategorisine yazılır.
  */
-export function kategoriDagilimi(fisler: FisOzeti[], urunler: UrunOzeti[]) {
-  const fiseGore = new Map<string, UrunOzeti[]>(fisler.map((f) => [f.id, []]));
-  for (const u of urunler) fiseGore.get(u.fis_id)?.push(u);
+export function kategoriDagilimi(fisler: FisOzeti[]) {
   const toplamlar = new Map<string, number>();
   const ekle = (kategori: string | undefined, t: number) => {
     if (t) toplamlar.set(kategori || "Diğer", (toplamlar.get(kategori || "Diğer") ?? 0) + t);
   };
   for (const f of fisler) {
-    const liste = fiseGore.get(f.id)!;
+    const liste = f.urunler ?? [];
     const urunToplami = liste.reduce((t, u) => t + (paraOku(u.fiyat) ?? 0), 0);
     const oran = urunToplami > tutar(f) ? tutar(f) / urunToplami : 1;
     for (const u of liste) ekle(u.kategori, (paraOku(u.fiyat) ?? 0) * oran);

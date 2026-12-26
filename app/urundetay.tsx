@@ -4,7 +4,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -21,7 +20,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FisSilModal } from "../components/FisSilModal";
 import { KategoriSecici } from "../components/KategoriSecici";
 import { MagazaModal } from "../components/MagazaModal";
-import { UyariModal } from "../components/UyariModal";
 import { magazaAdiGuncelle, urunleriGuncelle } from "../lib/fisler";
 import { kategoriAdi, kategoriStili } from "../lib/kategoriler";
 import { magazaHarfi, magazaRengi } from "../lib/magaza";
@@ -35,18 +33,14 @@ export default function UrunDetayiScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
-  // Fiş ve ürünler canlı dinleyiciden gelir; ekran için ayrıca sorgu yapılmaz.
   const fis = useStore((d) => d.tumFisler.find((f) => f.id === id));
-  const tumUrunler = useStore((d) => d.tumUrunler);
-  const urunler = useMemo(() => tumUrunler.filter((u) => u.fis_id === id), [tumUrunler, id]);
+  const urunler = useMemo(() => (fis?.urunler ?? []).map((u, i) => ({ ...u, id: String(i) })), [fis]);
 
   const [duzenlenenUrunler, setDuzenlenenUrunler] = useState<Satir[]>([]);
   const [duzenleModalAcik, setDuzenleModalAcik] = useState(false);
   const [kategoriSatiri, setKategoriSatiri] = useState<string | null>(null);
   const [magazaModalAcik, setMagazaModalAcik] = useState(false);
   const [silinecek, setSilinecek] = useState<string | null>(null);
-  const [kaydediliyor, setKaydediliyor] = useState(false);
-  const [uyari, setUyari] = useState("");
 
   const gruplar = useMemo(() => {
     const harita = new Map<string, { ad: string; urunler: typeof urunler; toplam: number }>();
@@ -66,7 +60,7 @@ export default function UrunDetayiScreen() {
 
   const duzenlemeyiAc = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setDuzenlenenUrunler(urunler.map((u) => ({ id: u.id, isim: u.urun_adi, fiyat: paraYaz(u.fiyat), kategori: kategoriAdi(u.kategori) })));
+    setDuzenlenenUrunler(urunler.map((u) => ({ id: u.id, isim: u.ad, fiyat: paraYaz(u.fiyat), kategori: kategoriAdi(u.kategori) })));
     setDuzenleModalAcik(true);
   };
   const satirYaz = (satirId: string, degisen: Partial<Satir>) =>
@@ -85,25 +79,11 @@ export default function UrunDetayiScreen() {
   // Fişte indirim varsa (toplam, ürünlerden farklıysa) o fark korunur.
   const yeniToplam = Math.max(0, kurusla(yeniUrunToplami + fark));
 
-  const degisiklikleriKaydet = async () => {
+  const degisiklikleriKaydet = () => {
     if (!formDolu || !id) return;
-    setKaydediliyor(true);
-    try {
-      const sonuc = await urunleriGuncelle(id, urunler, duzenlenenUrunler.map((u) => ({ id: u.id, ad: u.isim, fiyat: paraOku(u.fiyat) ?? 0, kategori: u.kategori })), yeniToplam);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setDuzenleModalAcik(false);
-      if (sonuc === "sirada") setUyari("Değişiklikler internet gelince gönderilecek. O zamana kadar uygulamayı kapatma.");
-    } catch {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setDuzenleModalAcik(false);
-      setUyari("Değişiklikler kaydedilemedi, fiş eski haliyle duruyor. Bağlantını kontrol edip yeniden dene.");
-    } finally {
-      setKaydediliyor(false);
-    }
-  };
-
-  const magazaKaydet = (ad: string) => {
-    if (id) magazaAdiGuncelle(id, ad).catch(() => setUyari("Mağaza adı kaydedilemedi. Bağlantını kontrol edip yeniden dene."));
+    urunleriGuncelle(id, duzenlenenUrunler.map((u) => ({ ad: u.isim, fiyat: paraOku(u.fiyat) ?? 0, kategori: u.kategori })), yeniToplam);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setDuzenleModalAcik(false);
   };
 
   if (!fis) {
@@ -263,7 +243,7 @@ export default function UrunDetayiScreen() {
                       •
                     </Text>
                     <Text style={styles.urunAd} numberOfLines={1}>
-                      {urun.urun_adi}
+                      {urun.ad}
                     </Text>
                     <Text style={styles.urunFiyatiSag}>{paraYaz(urun.fiyat)} TL</Text>
                   </View>
@@ -426,17 +406,17 @@ export default function UrunDetayiScreen() {
                   ]}
                   activeOpacity={0.8}
                   onPress={degisiklikleriKaydet}
-                  disabled={!formDolu || kaydediliyor}
+                  disabled={!formDolu}
                   accessibilityRole="button"
                 >
-                  {kaydediliyor ? <ActivityIndicator color="white" /> : <Text
+                  <Text
                     style={[
                       styles.degisiklikleriKaydetMetni,
                       !formDolu && styles.degisiklikleriKaydetMetinPasif,
                     ]}
                   >
                     Kaydet · {paraYaz(yeniToplam)} TL
-                  </Text>}
+                  </Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -450,9 +430,8 @@ export default function UrunDetayiScreen() {
           sec={(kategori) => kategoriSatiri && satirYaz(kategoriSatiri, { kategori })}
           kapat={() => setKategoriSatiri(null)}
         />
-        {magazaModalAcik && <MagazaModal ad={fis.magaza_adi} kaydet={magazaKaydet} kapat={() => setMagazaModalAcik(false)} />}
+        {magazaModalAcik && <MagazaModal ad={fis.magaza_adi} kaydet={(ad) => id && magazaAdiGuncelle(id, ad)} kapat={() => setMagazaModalAcik(false)} />}
         <FisSilModal fisId={silinecek} kapat={() => setSilinecek(null)} silindi={() => router.dismissTo("/(tabs)")} />
-        <UyariModal acik={uyari !== ""} baslik="Bilgi" ikon="cloud-offline-outline" renk="#F59E0B" mesaj={uyari} kapat={() => setUyari("")} butonlar={[{ metin: "Tamam", bas: () => setUyari("") }]} />
       </View>
     </View>
   );

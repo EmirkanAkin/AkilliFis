@@ -16,7 +16,7 @@ calistir("npx expo export --platform android --output-dir dist --clear");
 // Yanlış ayarla (deneme sunucusu, eksik adres) çıkan paket telefonlara gitmesin.
 const klasor = "dist/_expo/static/js/android";
 const paket = readFileSync(join(klasor, readdirSync(klasor).find((ad) => ad.endsWith(".hbc"))), "latin1");
-for (const metin of ["https://akillifis-api.vercel.app", "akillifis.firebaseapp.com"]) if (!paket.includes(metin)) throw new Error(`Pakette "${metin}" yok; .env dosyasını denetle.`);
+for (const metin of ["https://akillifis-api.vercel.app", "akillifis.firebaseapp.com", ".apps.googleusercontent.com"]) if (!paket.includes(metin)) throw new Error(`Pakette "${metin}" yok; .env dosyasını denetle.`);
 for (const metin of ["demo-akillifis", "AQ.Ab"]) if (paket.includes(metin)) throw new Error(`Pakette "${metin}" var; deneme ayarı açık kalmış.`);
 
 // eas doğrudan çalıştırılır; açıklama kabuktan geçmez.

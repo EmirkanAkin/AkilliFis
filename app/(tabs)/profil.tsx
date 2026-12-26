@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { UyariModal } from "../../components/UyariModal";
 import { herSeyiSil } from "../../lib/fisler";
+import { GOOGLE_VAR, googleIleGir } from "../../lib/google";
 import { ayOzeti } from "../../lib/istatistik";
 import { geriBildirimGonder, hesabiKapat } from "../../lib/oturum";
 import { paraKisa, paraYaz } from "../../lib/para";
@@ -33,6 +34,8 @@ export default function ProfilScreen() {
   const isim = useStore((d) => d.isim);
   const butce = useStore((d) => d.butce);
   const tumFisler = useStore((d) => d.tumFisler);
+  const googleBagli = useStore((d) => d.googleBagli);
+  const [baglaniyor, setBaglaniyor] = useState(false);
   const ozet = ayOzeti(tumFisler);
 
   const [sifirlaniyor, setSifirlaniyor] = useState(false);
@@ -57,6 +60,18 @@ export default function ProfilScreen() {
       setBilgi({ baslik: "Silinemedi", mesaj: "Verilerin tamamı silinemedi. Bağlantını kontrol edip yeniden dene." });
     } finally {
       setSifirlaniyor(false);
+    }
+  };
+
+  const googleBagla = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setBaglaniyor(true);
+    try {
+      if (await googleIleGir()) setBilgi({ baslik: "Hesabın bağlandı", mesaj: "Uygulamayı silsen ya da telefon değiştirsen de aynı Google hesabıyla girince fişlerin geri gelir.", iyi: true });
+    } catch {
+      setBilgi({ baslik: "Bağlanamadı", mesaj: "Google hesabına bağlanılamadı. İnternet bağlantını kontrol edip yeniden dene." });
+    } finally {
+      setBaglaniyor(false);
     }
   };
 
@@ -152,6 +167,26 @@ export default function ProfilScreen() {
           <View style={styles.menuKapsayici}>
             <Text style={styles.menuBaslik}>AYARLAR</Text>
             <View style={styles.menuListeKutu}>
+              {GOOGLE_VAR && (
+                <TouchableOpacity
+                  style={[styles.menuOgesi, { borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.05)" }]}
+                  activeOpacity={0.7}
+                  disabled={googleBagli || baglaniyor}
+                  accessibilityRole="button"
+                  onPress={googleBagla}
+                >
+                  <View style={[styles.menuIkonZemin, { backgroundColor: "rgba(59, 130, 246, 0.12)", borderColor: "rgba(59, 130, 246, 0.20)" }]}>
+                    <Ionicons name="logo-google" size={16} color="#3B82F6" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.menuOgeMetin}>{googleBagli ? "Google hesabına bağlı" : "Google hesabına bağla"}</Text>
+                    <Text style={{ color: "rgba(255,255,255,0.5)", fontSize: 12, marginTop: 2 }}>
+                      {googleBagli ? "Telefon değiştirsen de fişlerin geri gelir." : "Bağlamazsan uygulamayı silince fişlerin de gider."}
+                    </Text>
+                  </View>
+                  {baglaniyor ? <ActivityIndicator color="#3B82F6" /> : <Ionicons name={googleBagli ? "checkmark" : "chevron-forward"} size={16} color={googleBagli ? "#1DB954" : "rgba(255,255,255,0.3)"} />}
+                </TouchableOpacity>
+              )}
               <TouchableOpacity
                 style={[
                   styles.menuOgesi,

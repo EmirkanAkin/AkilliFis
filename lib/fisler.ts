@@ -1,106 +1,76 @@
-// Fiş ve ürün yazımları. Fiş ile ürünleri hep aynı pakette (batch) yazılır: ya hepsi olur ya hiçbiri.
-import { collection, doc, getDocs, query, serverTimestamp, where, writeBatch, type DocumentReference, type WriteBatch } from "firebase/firestore";
+// Fişleri telefondaki deftere yazar; buluta gönderme işi esitle.ts'tedir. Bu yüzden internet yokken de anında biter.
+import { collection, doc, getDocsFromServer, query, waitForPendingWrites, where, writeBatch, type DocumentReference } from "firebase/firestore";
 
 import { auth, db } from "../firebaseConfig";
+import { useStore } from "../store/useStore";
+import { fisKaldir, fisYaz, type Fis, type FisUrunu } from "./kayit";
+import { simdiGonder } from "./oturum";
 import { kurusla } from "./para";
 
 export interface YeniFis { magaza: string; tarih: string; kategori: string; toplam: number }
-export interface YeniUrun { id?: string; ad: string; fiyat: number; kategori: string }
 
 const PAKET = 450; // Firestore sınırı 500
+const EN_COK_URUN = 400;
 const BEKLEME = 12_000;
 
 /** Bağlantı yokken Firestore yazımı sonsuza kadar bekler; ekran kilitlenmesin diye süre koyarız. */
-export type YazimSonucu = "kaydedildi" | "sirada";
-export async function bekle(yazim: Promise<unknown>): Promise<YazimSonucu> {
+export async function bekle(yazim: Promise<unknown>): Promise<void> {
   let sayac: ReturnType<typeof setTimeout> | undefined;
-  const sure = new Promise<YazimSonucu>((coz) => { sayac = setTimeout(() => coz("sirada"), BEKLEME); });
+  const sure = new Promise((_, birak) => { sayac = setTimeout(() => birak(new Error("baglanti-yok")), BEKLEME); });
   try {
-    return await Promise.race([yazim.then((): YazimSonucu => "kaydedildi"), sure]);
+    await Promise.race([yazim, sure]);
   } finally {
     clearTimeout(sayac);
   }
 }
 
-function kimlik(): string {
-  const uid = auth.currentUser?.uid;
-  if (!uid) throw new Error("oturum-yok");
-  return uid;
-}
+export const fisKimligi = () => doc(collection(db, "Fisler")).id;
+const temizUrunler = (liste: FisUrunu[]): FisUrunu[] =>
+  liste.slice(0, EN_COK_URUN).map((u) => ({ ad: u.ad.trim().slice(0, 120), fiyat: kurusla(u.fiyat), kategori: u.kategori }));
 
-const urunVerisi = (uid: string, fisId: string, u: YeniUrun) => ({
-  fis_id: fisId,
-  urun_adi: u.ad.trim().slice(0, 120),
-  fiyat: kurusla(u.fiyat),
-  kategori: u.kategori,
-  kullanici_id: uid,
-});
-
-async function fisinUrunleri(uid: string, fisId: string): Promise<DocumentReference[]> {
-  const s = await getDocs(query(collection(db, "Urunler"), where("kullanici_id", "==", uid), where("fis_id", "==", fisId)));
-  return s.docs.map((d) => d.ref);
-}
-
-export async function fisKaydet(fis: YeniFis, urunler: YeniUrun[]): Promise<YazimSonucu> {
-  const uid = kimlik();
-  const ref = doc(collection(db, "Fisler"));
-  const paket = writeBatch(db);
-  paket.set(ref, {
-    kullanici_id: uid,
+export function fisKaydet(fis: YeniFis, urunler: FisUrunu[]) {
+  const { defteriYaz } = useStore.getState();
+  defteriYaz((d) => fisYaz(d, {
+    id: fisKimligi(),
     magaza_adi: fis.magaza.trim().slice(0, 80),
     tarih: fis.tarih,
     kategori: fis.kategori,
     toplam_tutar: kurusla(fis.toplam),
-    olusturulma_tarihi: serverTimestamp(),
-  });
-  const liste = urunler.length ? urunler : [{ ad: "Genel Harcama", fiyat: fis.toplam, kategori: fis.kategori }];
-  for (const u of liste.slice(0, PAKET)) paket.set(doc(collection(db, "Urunler")), urunVerisi(uid, ref.id, u));
-  return bekle(paket.commit());
+    eklenme: Date.now(),
+    urunler: temizUrunler(urunler.length ? urunler : [{ ad: "Genel Harcama", fiyat: fis.toplam, kategori: fis.kategori }]),
+  }));
+  simdiGonder();
 }
 
-/** Değişenleri günceller, çıkarılanları siler, yenileri ekler: hepsi tek pakette. */
-export async function urunleriGuncelle(fisId: string, eski: { id: string }[], yeni: YeniUrun[], toplam: number) {
-  const uid = kimlik();
-  const paket = writeBatch(db);
-  const eskiIdler = new Set(eski.map((u) => u.id));
-  const kalan = new Set(yeni.map((u) => u.id));
-  paket.update(doc(db, "Fisler", fisId), { toplam_tutar: kurusla(toplam) });
-  for (const u of eski) if (!kalan.has(u.id)) paket.delete(doc(db, "Urunler", u.id));
-  for (const u of yeni) {
-    const ref = u.id && eskiIdler.has(u.id) ? doc(db, "Urunler", u.id) : doc(collection(db, "Urunler"));
-    paket.set(ref, urunVerisi(uid, fisId, u));
-  }
-  return bekle(paket.commit());
+function degistir(fisId: string, degisen: Partial<Fis>) {
+  const { tumFisler, defteriYaz } = useStore.getState();
+  const fis = tumFisler.find((f) => f.id === fisId);
+  if (!fis) return;
+  defteriYaz((d) => fisYaz(d, { ...fis, ...degisen }));
+  simdiGonder();
+}
+export const urunleriGuncelle = (fisId: string, urunler: FisUrunu[], toplam: number) => degistir(fisId, { urunler: temizUrunler(urunler), toplam_tutar: kurusla(toplam) });
+export const magazaAdiGuncelle = (fisId: string, ad: string) => degistir(fisId, { magaza_adi: ad.trim().slice(0, 80) });
+
+export function fisSil(fisId: string) {
+  useStore.getState().defteriYaz((d) => fisKaldir(d, fisId));
+  simdiGonder();
 }
 
-export async function magazaAdiGuncelle(fisId: string, ad: string) {
-  kimlik();
-  const paket = writeBatch(db);
-  paket.update(doc(db, "Fisler", fisId), { magaza_adi: ad.trim().slice(0, 80) });
-  return bekle(paket.commit());
-}
-
-export async function fisSil(fisId: string) {
-  const uid = kimlik();
-  const urunler = await fisinUrunleri(uid, fisId);
-  const paket = writeBatch(db);
-  paket.delete(doc(db, "Fisler", fisId));
-  urunler.slice(0, PAKET).forEach((r) => paket.delete(r));
-  return bekle(paket.commit());
-}
-
-/** Kullanıcının bütün verisini siler. Profil en son gider ki yarıda kalırsa yeniden denenebilsin. */
+/** Kullanıcının buluttaki bütün verisini siler. Profil en son gider ki yarıda kalırsa yeniden denenebilsin. */
 export async function herSeyiSil() {
-  const uid = kimlik();
+  const uid = auth.currentUser?.uid;
+  if (!uid) throw new Error("oturum-yok");
+  await bekle(waitForPendingWrites(db)); // yoldaki fiş, silmeden sonra geri gelmesin
   const hepsi: DocumentReference[] = [];
   for (const ad of ["Urunler", "Fisler"]) {
-    const s = await getDocs(query(collection(db, ad), where("kullanici_id", "==", uid)));
+    const s = await getDocsFromServer(query(collection(db, ad), where("kullanici_id", "==", uid)));
     hepsi.push(...s.docs.map((d) => d.ref));
   }
   hepsi.push(doc(db, "Kullanicilar", uid));
   for (let i = 0; i < hepsi.length; i += PAKET) {
-    const paket: WriteBatch = writeBatch(db);
+    const paket = writeBatch(db);
     hepsi.slice(i, i + PAKET).forEach((r) => paket.delete(r));
-    if ((await bekle(paket.commit())) === "sirada") throw new Error("baglanti-yok");
+    await bekle(paket.commit());
   }
 }

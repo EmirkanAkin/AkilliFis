@@ -1,7 +1,6 @@
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
-  ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -23,22 +22,12 @@ export default function ButceBelirleModal() {
   const mevcutButce = useStore((state) => state.butce);
 
   const [butce, setButce] = useState(mevcutButce !== "0" ? mevcutButce : "");
-  const [kaydediliyor, setKaydediliyor] = useState(false);
-  const [hata, setHata] = useState("");
   const gecerli = (paraOku(butce) ?? 0) > 0;
 
-  const onayla = async () => {
+  const onayla = () => {
     if (!gecerli) return;
-    setKaydediliyor(true);
-    setHata("");
-    try {
-      await profilGuncelle({ aylik_butce: butce });
-      router.back();
-    } catch {
-      setHata("Kaydedilemedi. Bağlantını kontrol edip yeniden dene.");
-    } finally {
-      setKaydediliyor(false);
-    }
+    profilGuncelle({ butce });
+    router.back();
   };
 
   return (
@@ -86,7 +75,6 @@ export default function ButceBelirleModal() {
             </View>
           </View>
 
-          {hata !== "" && <Text style={{ color: "#FF8A8A", marginBottom: 12 }}>{hata}</Text>}
           <TouchableOpacity
             style={[
               styles.onaylaButon,
@@ -94,20 +82,16 @@ export default function ButceBelirleModal() {
             ]}
             activeOpacity={0.8}
             onPress={onayla}
-            disabled={!gecerli || kaydediliyor}
+            disabled={!gecerli}
           >
-            {kaydediliyor ? (
-              <ActivityIndicator size="small" color="white" />
-            ) : (
-              <Text
-                style={[
-                  styles.onaylaButonMetin,
-                  !gecerli && styles.onaylaButonMetinPasif,
-                ]}
-              >
-                Onayla
-              </Text>
-            )}
+            <Text
+              style={[
+                styles.onaylaButonMetin,
+                !gecerli && styles.onaylaButonMetinPasif,
+              ]}
+            >
+              Onayla
+            </Text>
           </TouchableOpacity>
         </View>
       </View>

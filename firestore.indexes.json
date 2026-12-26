@@ -1,0 +1,13 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "Fisler",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "kullanici_id", "order": "ASCENDING" },
+        { "fieldPath": "degisim", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

@@ -1,0 +1,87 @@
+// Telefondaki kayıt defteri: saf işlevler. Her değişiklik önce buraya yazılır, sonra buluta gönderilir.
+import { fisSirala } from "./istatistik.ts";
+import { paraOku } from "./para.ts";
+
+export interface FisUrunu { ad: string; fiyat: number; kategori: string }
+export interface Fis {
+  id: string;
+  magaza_adi: string;
+  tarih: string;
+  toplam_tutar: number | string;
+  kategori: string;
+  /** Eklendiği an (ms). */
+  eklenme: number;
+  urunler: FisUrunu[];
+}
+/** Buluta gitmeyi bekleyen değişiklik. `kopya`: başka hesaptan taşındı, aynısı bulutta olabilir. */
+export interface Bekleyen { surum: number; silindi?: true; kopya?: true }
+export interface Defter {
+  tumFisler: Fis[];
+  bekleyen: Record<string, Bekleyen>;
+  /** Buluttan bu ana kadarki değişiklikler alındı (ms). null: bütün kayıtlar bir kez okunacak. */
+  imlec: number | null;
+}
+export const BOS_DEFTER: Defter = { tumFisler: [], bekleyen: {}, imlec: null };
+
+const isaretle = (d: Defter, id: string, ek: Partial<Bekleyen> = {}) => ({ ...d.bekleyen, [id]: { surum: (d.bekleyen[id]?.surum ?? 0) + 1, ...ek } });
+const haric = <T>(kayit: Record<string, T>, id: string) => Object.fromEntries(Object.entries(kayit).filter(([k]) => k !== id));
+
+export const fisYaz = (d: Defter, fis: Fis): Defter => ({
+  ...d,
+  tumFisler: fisSirala([...d.tumFisler.filter((f) => f.id !== fis.id), fis]),
+  bekleyen: isaretle(d, fis.id),
+});
+
+export const fisKaldir = (d: Defter, id: string): Defter => ({
+  ...d,
+  tumFisler: d.tumFisler.filter((f) => f.id !== id),
+  bekleyen: isaretle(d, id, { silindi: true }),
+});
+
+/** Gönderim bitti. Bu arada yeniden değiştiyse (sürüm ilerlediyse) beklemeye devam eder. */
+export const gonderildi = (d: Defter, id: string, surum: number): Defter =>
+  d.bekleyen[id]?.surum === surum ? { ...d, bekleyen: haric(d.bekleyen, id) } : d;
+
+/** Buluttan gelen değişiklikler. Telefonda gönderilmeyi bekleyen kaydın üstüne yazmaz. */
+export function uzaktanAl(d: Defter, gelen: Fis[], silinen: string[], imlec: number): Defter {
+  const yeni = new Map(gelen.filter((f) => !d.bekleyen[f.id]).map((f) => [f.id, f]));
+  const giden = new Set(silinen.filter((id) => !d.bekleyen[id]));
+  if (!yeni.size && !d.tumFisler.some((f) => giden.has(f.id))) return { ...d, imlec };
+  return { ...d, imlec, tumFisler: fisSirala([...d.tumFisler.filter((f) => !yeni.has(f.id) && !giden.has(f.id)), ...yeni.values()]) };
+}
+
+const parmakIzi = (f: Fis) => `${f.eklenme}|${f.magaza_adi}|${f.tarih}|${paraOku(f.toplam_tutar)}|${f.urunler.length}`;
+
+/** Buluttaki listenin tamamı geldi. Yalnız henüz gönderilmemiş yerel değişiklikler korunur. */
+export function tamListe(d: Defter, buluttaki: Fis[], imlec: number): Defter {
+  const izler = new Set(buluttaki.filter((f) => f.eklenme).map(parmakIzi));
+  const bekleyen = { ...d.bekleyen };
+  // Hesap değişince taşınan fiş yeni hesapta zaten varsa ikinci kez eklenmez.
+  for (const f of d.tumFisler) if (bekleyen[f.id]?.kopya && izler.has(parmakIzi(f))) delete bekleyen[f.id];
+  return {
+    bekleyen,
+    imlec,
+    tumFisler: fisSirala([...buluttaki.filter((f) => !bekleyen[f.id]), ...d.tumFisler.filter((f) => bekleyen[f.id] && !bekleyen[f.id].silindi)]),
+  };
+}
+
+/** Hesap değişti: eldeki fişler yeni kimliklerle yeni hesaba gönderilmek üzere sıraya girer. */
+export function hesabaTasi(d: Defter, yeniId: () => string): Defter {
+  const tumFisler = d.tumFisler.map((f) => ({ ...f, id: yeniId() }));
+  return { tumFisler, imlec: null, bekleyen: Object.fromEntries(tumFisler.map((f) => [f.id, { surum: 1, kopya: true }])) };
+}
+
+/** 2.1.0 ve öncesinde ürünler ayrı listedeydi; telefondaki eski kaydı yeni biçime çevirir. */
+export function eskidenCevir(fisler: any[], urunler: any[]): Fis[] {
+  const fiseGore = new Map<string, FisUrunu[]>();
+  for (const u of urunler) fiseGore.set(u.fis_id, [...(fiseGore.get(u.fis_id) ?? []), { ad: String(u.urun_adi ?? ""), fiyat: paraOku(u.fiyat) ?? 0, kategori: String(u.kategori ?? "Diğer") }]);
+  return fisler.map((f) => ({
+    id: f.id,
+    magaza_adi: String(f.magaza_adi ?? ""),
+    tarih: String(f.tarih ?? ""),
+    toplam_tutar: f.toplam_tutar ?? 0,
+    kategori: String(f.kategori ?? "Diğer"),
+    eklenme: f.eklenme ?? 0,
+    urunler: f.urunler ?? fiseGore.get(f.id) ?? [],
+  }));
+}

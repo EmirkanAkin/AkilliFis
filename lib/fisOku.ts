@@ -63,6 +63,7 @@ export async function fisiOku(gorsel: string, iptal: AbortSignal): Promise<Tasla
     urunler: (Array.isArray(veri.urunler) ? veri.urunler : []).map((u: any) => ({
       ad: basHarfler(String(u?.ad ?? "")) || "Bilinmeyen Ürün",
       fiyat: paraOku(u?.fiyat) ?? 0,
+      ...(u?.okunamadi ? { okunamadi: true } : {}),
       kategori: kategoriAdi(u?.kategori),
     })),
   };

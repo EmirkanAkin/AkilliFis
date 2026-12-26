@@ -2,6 +2,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -13,6 +14,10 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+
+import { UyariModal } from "../components/UyariModal";
+import { GOOGLE_VAR, googleIleGir } from "../lib/google";
+import { profiliGetir } from "../lib/oturum";
 
 export default function OnboardingScreen() {
   const router = useRouter();
@@ -52,6 +57,21 @@ export default function OnboardingScreen() {
   const devamEt = () => {
     if (!isim.trim()) return;
     router.push({ pathname: "/ilkgiris-butce", params: { isim: isim.trim() } });
+  };
+
+  const [giriyor, setGiriyor] = useState(false);
+  const [bilgi, setBilgi] = useState("");
+  const kayitlariGetir = async () => {
+    setGiriyor(true);
+    try {
+      if (!(await googleIleGir())) return;
+      if (await profiliGetir()) router.replace("/(tabs)");
+      else setBilgi("Bu Google hesabında kayıt bulunamadı. İsmini yazıp devam edersen yeni kayıtların bu hesaba eklenir.");
+    } catch {
+      setBilgi("Google hesabına girilemedi. İnternet bağlantını kontrol edip yeniden dene.");
+    } finally {
+      setGiriyor(false);
+    }
   };
 
   return (
@@ -143,12 +163,20 @@ export default function OnboardingScreen() {
             Devam Et
           </Text>
         </TouchableOpacity>
+        {GOOGLE_VAR && (
+          <TouchableOpacity style={styles.geriGetir} onPress={kayitlariGetir} disabled={giriyor} accessibilityRole="button">
+            {giriyor ? <ActivityIndicator color="#1DB954" /> : <Text style={styles.geriGetirMetin}>Kayıtlarım var, Google ile gir</Text>}
+          </TouchableOpacity>
+        )}
       </View>
+      <UyariModal acik={bilgi !== ""} ikon="information-circle" renk="#F59E0B" baslik="Google ile giriş" mesaj={bilgi} kapat={() => setBilgi("")} butonlar={[{ metin: "Tamam", bas: () => setBilgi("") }]} />
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
+  geriGetir: { minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 8 },
+  geriGetirMetin: { color: "#1DB954", fontSize: 14, fontWeight: "600" },
   anaEkran: {
     flex: 1,
     backgroundColor: "#121212",

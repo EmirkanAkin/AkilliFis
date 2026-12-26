@@ -1,3 +1,17 @@
+## 2.2.0
+
+**Fiş okuma**
+- Uzun ve eğik fişlerde fiyatlar yanındaki ürüne kaymıyor. Fotoğraftaki eğim düzeltiliyor, fiş satır satır okunuyor.
+- Ürünlerin toplamı fişin toplamını tutmazsa fiş ikinci kez okunuyor.
+- Okunamayan fiyat 0 yazılmıyor, "Fiyatı gir" diye gösteriliyor.
+
+**Kayıtlar kaybolmuyor**
+- Google hesabı bağlanabiliyor: uygulama silinse ya da telefon değişse de fişler geri geliyor.
+- Fişler önce telefona yazılıyor. İnternet yokken uygulama kapansa da bağlantı gelince gönderiliyor.
+
+**Hız**
+- Açılışta bütün fişler değil, yalnız son açılıştan beri değişenler indiriliyor.
+
 ## 2.1.0
 
 - Uygulama artık kendini günceller. Yenilik arka planda iner, "Güncelle" deyince uygulama yeniden açılır; APK indirmek gerekmez.

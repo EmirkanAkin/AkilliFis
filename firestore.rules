@@ -18,11 +18,14 @@ service cloud.firestore {
       allow create: if benim(request.resource.data) && gecerliFis(request.resource.data);
       allow update: if benim(resource.data) && benim(request.resource.data) && gecerliFis(request.resource.data);
       function gecerliFis(d) {
-        return d.keys().hasOnly(['kullanici_id', 'magaza_adi', 'tarih', 'kategori', 'toplam_tutar', 'olusturulma_tarihi'])
-          && metin(d.magaza_adi, 120) && metin(d.tarih, 20) && metin(d.kategori, 40) && tutar(d.toplam_tutar);
+        return d.keys().hasOnly(['kullanici_id', 'magaza_adi', 'tarih', 'kategori', 'toplam_tutar', 'olusturulma_tarihi', 'urunler', 'degisim', 'silindi'])
+          && metin(d.magaza_adi, 120) && metin(d.tarih, 20) && metin(d.kategori, 40) && tutar(d.toplam_tutar)
+          && d.get('urunler', []) is list && d.get('urunler', []).size() <= 450
+          && d.get('degisim', request.time) is timestamp && d.get('silindi', false) is bool;
       }
     }
 
+    // Eski sürümlerin biçimi: ürünler ayrı belgedeydi. Yeni sürüm ilk açılışta fişin içine taşır.
     match /Urunler/{id} {
       allow read, delete: if benim(resource.data);
       allow create: if benim(request.resource.data) && gecerliUrun(request.resource.data);

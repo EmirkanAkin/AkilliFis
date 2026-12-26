@@ -15,13 +15,16 @@
 </div>
 
 ## Neler yapar?
-- **Fişi okur:** Fotoğraf çek ya da galeriden seç; mağaza, tarih, ürünler, fiyatlar ve kategoriler doldurulur.
+- **Fişi okur:** Fotoğraf çek ya da galeriden seç; mağaza, tarih, ürünler, fiyatlar ve kategoriler doldurulur. Eğik ve
+  uzun fişler de okunur.
 - **Kaydetmeden önce sorar:** Okunan her satırı düzeltebilirsin. Fişteki toplam ile ürünlerin toplamı tutmuyorsa söyler,
   hangisinin yazılacağını sen seçersin.
 - **Bütçeyi izler:** Aylık bütçenin ne kadarını harcadığını ve geçen ayın aynı gününe göre farkı gösterir.
 - **Kategorilere ayırır:** Haftalık, aylık ve yıllık dağılım; bu haftanın gün gün harcaması.
 - **Elle de eklenir:** Fişi olmayan harcamayı kuruşuna kadar yazarsın.
-- **Kayıt istemez:** E-posta ya da parola yok; adını ve bütçeni yazıp başlarsın.
+- **İnternetsiz çalışır:** Fiş önce telefona yazılır, bağlantı gelince buluta gönderilir.
+- **Kayıt istemez:** Adını ve bütçeni yazıp başlarsın. İstersen Google hesabını bağlarsın; telefon değişse de fişlerin
+  geri gelir.
 
 ## Kurulum
 Android için [AkilliFis.apk](https://github.com/EmirkanAkin/AkilliFis/releases/latest/download/AkilliFis.apk) dosyasını
@@ -35,15 +38,16 @@ Sonraki yenilikler uygulamanın içinden gelir: "Güncelleme hazır" çıkınca 
 
 ## Nasıl çalışır?
 1. Fotoğraf telefonda küçültülür ve oturum jetonuyla birlikte fiş okuma sunucusuna gider.
-2. Sunucu jetonu doğrular, günlük hakkı düşer ve görseli Gemini 2.5 Flash'a okutur.
-3. Yanıt temizlenip uygulamaya döner. Sen onaylayınca fiş ve ürünleri Firestore'a tek seferde yazılır.
+2. Sunucu jetonu doğrular, günlük hakkı düşer, fotoğraftaki eğimi düzeltir ve fişi Gemini'ye satır satır okutur.
+3. Ürünleri, indirimleri ve toplamı model değil kod hesaplar. Toplam tutmazsa fiş yeniden okunur.
+4. Sen onaylayınca fiş telefona yazılır ve Firestore'a gönderilir. Açılışta yalnız değişen fişler indirilir.
 
 | Klasör | İçeriği |
 | --- | --- |
 | [`app`](app) | Ekranlar (Expo Router, React Native 0.81) |
 | [`components`](components) | Ortak pencereler: kategori, takvim, uyarı |
-| [`lib`](lib) | Para, tarih ve istatistik hesapları; fiş yazma ve okuma |
-| [`store`](store) | Zustand durumu ve çevrimdışı önbellek |
+| [`lib`](lib) | Para, tarih ve istatistik hesapları; kayıt defteri ([`kayit.ts`](lib/kayit.ts)) ve eşitleme ([`esitle.ts`](lib/esitle.ts)) |
+| [`store`](store) | Zustand durumu ve telefondaki kayıt |
 | [`sunucu`](sunucu) | Vercel'de çalışan fiş okuma işlevi |
 | [`firestore.rules`](firestore.rules) | Kimin neyi okuyup yazabileceği |
 
@@ -53,7 +57,8 @@ Sonraki yenilikler uygulamanın içinden gelir: "Güncelleme hazır" çıkınca 
 - Fotoğraf sunucuda saklanmaz, ancak okunmak üzere Google Gemini'ye gönderilir. Bunu istemiyorsan harcamayı elle ekle.
 - Günde 40 fiş okutulabilir.
 - **Tüm Verileri Sıfırla** fişlerini, ürünlerini, profilini ve hesabını siler.
-- Hesap telefona bağlıdır: uygulamayı silersen kayıtlarına yeniden ulaşamayabilirsin.
+- Google hesabı bağlamadıysan uygulamayı silince kayıtlarına yeniden ulaşamazsın. Bağlarsan Firebase hesabında Google
+  adın ve e-postan da durur.
 
 ## Geliştirme
 Node.js 24+ (npm 11+) gerekir. Yerelde Firebase hesabı gerekmez, emülatörle çalışır; emülatör Java 25+ ister.
@@ -75,7 +80,7 @@ EXPO_PUBLIC_EMULATOR=127.0.0.1 EXPO_PUBLIC_FIREBASE_API_KEY=demo EXPO_PUBLIC_FIR
 | --- | --- |
 | `npm run lint` | Tip denetimi ve ESLint |
 | `npm test` | Hesap ve sunucu testleri, güncelleme denetimi |
-| `npm run test:kurallar` | Firestore kuralları, emülatörde |
+| `npm run test:kurallar` | Firestore kuralları ve iki telefonlu eşitleme, emülatörde |
 
 <details>
 <summary>Yeni sürüm yayınlama</summary>
@@ -88,7 +93,8 @@ EXPO_PUBLIC_EMULATOR=127.0.0.1 EXPO_PUBLIC_FIREBASE_API_KEY=demo EXPO_PUBLIC_FIR
 </details>
 
 Kendi sunucunu kurmak için `sunucu` klasörünü Vercel'e kök dizin olarak ekle, `GEMINI_API_KEY` ve `FIREBASE_PROJECT_ID`
-değişkenlerini gir, adresini uygulamada `EXPO_PUBLIC_API_URL` yap. Anahtarı asla `EXPO_PUBLIC_` ile başlatma; o
+değişkenlerini gir, adresini uygulamada `EXPO_PUBLIC_API_URL` yap. Firestore dizinini `firebase deploy --only firestore`
+ile yükle. Google düğmesi `EXPO_PUBLIC_GOOGLE_CLIENT_ID` yazılınca görünür. Gemini anahtarını asla `EXPO_PUBLIC_` ile başlatma; o
 değişkenler APK'nın içinden okunabilir.
 
 ## Lisans

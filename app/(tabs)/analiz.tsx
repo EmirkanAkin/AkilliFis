@@ -50,7 +50,6 @@ export default function AnalizScreen() {
 
   const isim = useStore((d) => d.isim);
   const tumFisler = useStore((d) => d.tumFisler);
-  const tumUrunler = useStore((d) => d.tumUrunler);
   const isFislerLoaded = useStore((d) => d.isFislerLoaded);
 
   const [aktifSekme, setAktifSekme] = useState<Donem>("BU AY");
@@ -59,8 +58,8 @@ export default function AnalizScreen() {
   const ozet = useMemo(() => ayOzeti(tumFisler), [tumFisler]);
   const barGrafik = useMemo(() => haftalikGunler(tumFisler), [tumFisler]);
   const segments = useMemo(
-    () => kategoriDagilimi(donemFisleri(tumFisler, aktifSekme), tumUrunler).map((k) => ({ ...k, color: kategoriStili(k.ad).renk })),
-    [tumFisler, tumUrunler, aktifSekme],
+    () => kategoriDagilimi(donemFisleri(tumFisler, aktifSekme)).map((k) => ({ ...k, color: kategoriStili(k.ad).renk })),
+    [tumFisler, aktifSekme],
   );
   const toplamHarcama = segments.reduce((t, k) => t + k.tutar, 0);
 

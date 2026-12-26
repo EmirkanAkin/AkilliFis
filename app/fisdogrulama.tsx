@@ -4,7 +4,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -33,11 +32,10 @@ export default function FisDogrulamaScreen() {
   const tempFis = useStore((d) => d.tempFis);
   const setTempFis = useStore((d) => d.setTempFis);
 
-  const [yukleniyor, setYukleniyor] = useState(false);
   const [tarihModalAcik, setTarihModalAcik] = useState(false);
   const [magazaModalAcik, setMagazaModalAcik] = useState(false);
   const [kategoriHedefi, setKategoriHedefi] = useState<"fis" | "urun" | null>(null);
-  const [uyari, setUyari] = useState<"mukerrer" | "hata" | "sirada" | "cik" | null>(null);
+  const [uyari, setUyari] = useState<"mukerrer" | "cik" | null>(null);
 
   const [urunModalAcik, setUrunModalAcik] = useState(false);
   const [secilenUrunIndex, setSecilenUrunIndex] = useState<number | null>(null);
@@ -53,6 +51,7 @@ export default function FisDogrulamaScreen() {
   const toplamlarFarkli = tempFis.toplamTutar > 0 && tempFis.toplamTutar !== urunToplami;
   const toplam = toplamlarFarkli && fistekiniKullan ? tempFis.toplamTutar : urunToplami;
 
+  const fiyatsiz = tempFis.urunler.filter((u) => u.okunamadi).length;
   const eksikler = [!tempFis.magazaAdi && "mağaza adı", !tempFis.tarih && "tarih", toplam <= 0 && "tutar"].filter(Boolean);
   const kategori = kategoriAdi(tempFis.kategori);
 
@@ -61,7 +60,7 @@ export default function FisDogrulamaScreen() {
     const u = index === null ? null : tempFis.urunler[index];
     setSecilenUrunIndex(index);
     setGeciciAd(u?.ad ?? "");
-    setGeciciFiyat(u ? paraYaz(u.fiyat) : "");
+    setGeciciFiyat(u && !u.okunamadi ? paraYaz(u.fiyat) : "");
     setGeciciKategori(kategoriAdi(u?.kategori));
     setUrunModalAcik(true);
   };
@@ -87,34 +86,24 @@ export default function FisDogrulamaScreen() {
     router.dismissTo("/(tabs)");
   };
 
-  const kaydet = async (mukerrereRagmen = false) => {
-    if (yukleniyor || eksikler.length) return;
+  const kaydet = (mukerrereRagmen = false) => {
+    if (eksikler.length) return;
     if (!mukerrereRagmen && mukerrerBul(useStore.getState().tumFisler, { magaza: tempFis.magazaAdi, tarih: tempFis.tarih, toplam })) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       setUyari("mukerrer");
       return;
     }
     setUyari(null);
-    setYukleniyor(true);
-    try {
-      const sonuc = await fisKaydet({ magaza: tempFis.magazaAdi, tarih: tempFis.tarih, kategori, toplam }, tempFis.urunler);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      if (sonuc === "sirada") setUyari("sirada");
-      else bitir();
-    } catch {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setUyari("hata");
-    } finally {
-      setYukleniyor(false);
-    }
+    fisKaydet({ magaza: tempFis.magazaAdi, tarih: tempFis.tarih, kategori, toplam }, tempFis.urunler);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    bitir();
   };
 
   return (
     <View style={styles.anaEkran}>
       <View style={[styles.ustBar, { paddingTop: insets.top + 16 }]}>
         <TouchableOpacity
-          style={[styles.geriButon, yukleniyor && { opacity: 0.4 }]}
-          disabled={yukleniyor}
+          style={styles.geriButon}
           onPress={() => {
             setUyari("cik");
           }}
@@ -136,7 +125,7 @@ export default function FisDogrulamaScreen() {
           <View style={styles.basariMetinKutu}>
             <Text style={styles.basariBaslik}>Fiş okundu, kaydetmeden önce kontrol et</Text>
             <Text style={styles.basariAciklama}>
-              Yanlış okunan satırı düzeltmek için üzerine dokun.
+              {fiyatsiz ? `${fiyatsiz} ürünün fiyatı okunamadı. Üzerine dokunup fiyatını gir.` : "Yanlış okunan satırı düzeltmek için üzerine dokun."}
             </Text>
           </View>
         </View>
@@ -271,8 +260,8 @@ export default function FisDogrulamaScreen() {
                       </Text>
                     </View>
                     <View style={styles.urunSag}>
-                      <Text style={styles.urunFiyat}>
-                        {paraYaz(item.fiyat)} TL
+                      <Text style={[styles.urunFiyat, item.okunamadi && { color: "#F59E0B" }]}>
+                        {item.okunamadi ? "Fiyatı gir" : `${paraYaz(item.fiyat)} TL`}
                       </Text>
                       <Ionicons
                         name="chevron-forward"
@@ -328,17 +317,13 @@ export default function FisDogrulamaScreen() {
         </View>
 
         <TouchableOpacity
-          style={[styles.kaydetButon, (yukleniyor || eksikler.length > 0) && styles.kaydetButonPasif]}
+          style={[styles.kaydetButon, eksikler.length > 0 && styles.kaydetButonPasif]}
           activeOpacity={0.8}
           onPress={() => kaydet()}
-          disabled={yukleniyor || eksikler.length > 0}
+          disabled={eksikler.length > 0}
           accessibilityRole="button"
         >
-          {yukleniyor ? (
-            <ActivityIndicator color="white" />
-          ) : (
-            <Text style={styles.kaydetButonMetin}>{eksikler.length ? `Eksik: ${eksikler.join(", ")}` : "Harcamayı Onayla ve Kaydet"}</Text>
-          )}
+          <Text style={styles.kaydetButonMetin}>{eksikler.length ? `Eksik: ${eksikler.join(", ")}` : "Harcamayı Onayla ve Kaydet"}</Text>
         </TouchableOpacity>
       </ScrollView>
 
@@ -477,22 +462,6 @@ export default function FisDogrulamaScreen() {
         mesaj="Aynı mağaza, tarih ve tutarda bir fişin var. Yine de eklensin mi?"
         kapat={() => setUyari(null)}
         butonlar={[{ metin: "Vazgeç", bas: () => setUyari(null) }, { metin: "Yine de Ekle", bas: () => kaydet(true), tur: "ana" }]}
-      />
-      <UyariModal
-        acik={uyari === "hata"}
-        baslik="Kaydedilemedi"
-        mesaj="Fiş kaydedilemedi; düzenlemelerin duruyor. Bağlantını kontrol edip yeniden dene."
-        kapat={() => setUyari(null)}
-        butonlar={[{ metin: "Tamam", bas: () => setUyari(null) }]}
-      />
-      <UyariModal
-        acik={uyari === "sirada"}
-        ikon="cloud-offline-outline"
-        renk="#F59E0B"
-        baslik="Bağlantı bekleniyor"
-        mesaj="Fiş internet gelince gönderilecek. O zamana kadar uygulamayı kapatma."
-        kapat={bitir}
-        butonlar={[{ metin: "Tamam", bas: bitir, tur: "ana" }]}
       />
       <UyariModal
         acik={uyari === "cik"}
