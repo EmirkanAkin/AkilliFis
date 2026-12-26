@@ -15,6 +15,16 @@
 - Mağaza adına göre arama eklendi.
 - "Son yedi gün" çubuklarına dokununca o günün tutarı görünüyor.
 
+**Düzeltmeler**
+- Fotoğraf çekilirken durdurunca ya da ekrandan çıkınca okuma gerçekten duruyor, hakkın gitmiyor.
+- Okunamayan fiş günlük haktan düşmüyor.
+- Buluta gitmeyen kayıt, sen bir şey yapmasan da kendiliğinden yeniden deneniyor.
+- "Bütün verilerimi sil" bize yazdıklarını, Google bağlantını ve telefondaki kalıntıları da siliyor.
+- Var olan bir Google hesabına geçince fişlerin eski, isimsiz hesapta kopyası kalmıyor.
+- Yanlış okunan çok eski tarihler yazılmıyor; tarihi sen seçiyorsun.
+- Hazır bütçe seçenekleri 10.000, 20.000 ve 40.000 TL oldu.
+- Kullanılmayan üç parça çıkarıldı; yeni APK daha küçük.
+
 ## 2.2.0
 
 **Fiş okuma**

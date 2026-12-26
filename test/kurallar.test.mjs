@@ -59,11 +59,17 @@ test("bozuk veri reddedilir", async () => {
   await assertFails(setDoc(doc(db, "Baska/k"), { kullanici_id: "ali" }));
 });
 
-test("geri bildirim yalnız gönderilir", async () => {
+test("geri bildirimi yalnız sahibi görür ve siler", async () => {
   const db = ben("ali");
   const g = { kullanici_id: "ali", kullanici_ismi: "Ali", baslik: "b", mesaj: "m", tarih: serverTimestamp(), durum: "Okunmadı" };
   await assertSucceeds(setDoc(doc(db, "GeriBildirimler/g"), g));
-  await assertFails(getDoc(doc(db, "GeriBildirimler/g")));
+  const benimkiler = (d, uid) => getDocs(query(collection(d, "GeriBildirimler"), where("kullanici_id", "==", uid)));
+  await assertFails(updateDoc(doc(db, "GeriBildirimler/g"), { mesaj: "değişti" }));
+  await assertFails(getDoc(doc(ben("veli"), "GeriBildirimler/g")));
+  await assertFails(benimkiler(ben("veli"), "ali"));
+  await assertFails(deleteDoc(doc(ben("veli"), "GeriBildirimler/g")));
+  await assertSucceeds(benimkiler(db, "ali"));
+  await assertSucceeds(deleteDoc(doc(db, "GeriBildirimler/g")));
   await assertFails(setDoc(doc(db, "GeriBildirimler/h"), { ...g, mesaj: "x".repeat(3000) }));
 });
 
@@ -80,5 +86,38 @@ test("okuma sayacı yalnız birer artar, 40'ta durur, geriye alınamaz", async (
   for (let i = 2; i <= 40; i++) await assertSucceeds(setDoc(ref, { gun: bugun(), adet: i }));
   await assertFails(setDoc(ref, { gun: bugun(), adet: 41 }));
   await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "Kullanim/ali"), { gun: bugun() - GUN, adet: 40 }));
+  await assertSucceeds(deleteDoc(ref)); // dünün sayacı silinebilir
   await assertSucceeds(setDoc(ref, { gun: bugun(), adet: 1 })); // yeni gün
+});
+
+test("okunamayan fişin hakkı geri verilir, günde en çok 20 kez", async () => {
+  const db = ben("ali");
+  const ref = doc(db, "Kullanim/ali");
+  await assertFails(setDoc(ref, { gun: bugun(), adet: 0, iade: 1 }));
+  for (let i = 1; i <= 20; i++) {
+    await assertSucceeds(setDoc(ref, { gun: bugun(), adet: 1, iade: i - 1 }));
+    await assertFails(setDoc(ref, { gun: bugun(), adet: 0, iade: i - 1 }));
+    await assertSucceeds(setDoc(ref, { gun: bugun(), adet: 0, iade: i }));
+  }
+  await assertFails(setDoc(ref, { gun: bugun(), adet: 1, iade: 0 }));
+  await assertSucceeds(setDoc(ref, { gun: bugun(), adet: 1, iade: 20 }));
+  await assertFails(setDoc(ref, { gun: bugun(), adet: 0, iade: 21 }));
+});
+
+test("herkesin toplamı yalnız kişinin sayacıyla birlikte artar, 500'de durur", async () => {
+  const birlikte = (uid, kisi, toplam) => {
+    const db = ben(uid);
+    return writeBatch(db).set(doc(db, `Kullanim/${uid}`), { gun: bugun(), adet: kisi, iade: 0 }).set(doc(db, "GunlukToplam/okuma"), { gun: bugun(), adet: toplam }).commit();
+  };
+  await assertFails(setDoc(doc(ben("ali"), "GunlukToplam/okuma"), { gun: bugun(), adet: 1 }));
+  await assertSucceeds(birlikte("ali", 1, 1));
+  await assertFails(setDoc(doc(ben("ali"), "GunlukToplam/okuma"), { gun: bugun(), adet: 2 }));
+  await assertFails(birlikte("ali", 2, 3));
+  await assertSucceeds(birlikte("veli", 1, 2));
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "GunlukToplam/okuma"), { gun: bugun(), adet: 499 }));
+  await assertSucceeds(birlikte("ali", 2, 500));
+  await assertFails(birlikte("ali", 3, 501));
+  await assertFails(deleteDoc(doc(ben("ali"), "GunlukToplam/okuma")));
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "GunlukToplam/okuma"), { gun: bugun() - GUN, adet: 500 }));
+  await assertSucceeds(birlikte("ali", 3, 1)); // yeni gün
 });

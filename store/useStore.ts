@@ -1,7 +1,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
-import { persist, type PersistStorage } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 
+import { defterDeposu } from "../lib/depo";
 import { BOS_DEFTER, eskidenCevir, type Defter, type Fis, type FisUrunu } from "../lib/kayit";
 
 export type { Fis };
@@ -11,8 +12,8 @@ export interface TaslakUrun extends FisUrunu { okunamadi?: boolean }
 export interface Taslak { magazaAdi: string; tarih: string; toplamTutar: number; kategori: string; urunler: TaslakUrun[] }
 const BOS_TASLAK: Taslak = { magazaAdi: "", tarih: "", toplamTutar: 0, kategori: "Diğer", urunler: [] };
 
-/** `googlesizBilgi`: Google bağlamamanın sonuçları kullanıcıya bir kez gösterildi. */
-interface Profil { uid: string | null; isim: string; butce: string; profilBekliyor: boolean; googlesizBilgi: boolean }
+/** `googlesizBilgi`: Google bağlamamanın sonuçları kullanıcıya bir kez gösterildi. `eskiHesap`: başka hesaba geçildi, öncekinin buluttaki kopyası silinecek. */
+interface Profil { uid: string | null; isim: string; butce: string; profilBekliyor: boolean; googlesizBilgi: boolean; eskiHesap: boolean }
 type Kalici = Profil & Defter;
 interface Durum extends Kalici {
   /** İlk kurulum tamamlandı mı (isim + bütçe girildi). */
@@ -29,73 +30,9 @@ interface Durum extends Kalici {
   taslagiTemizle: () => void;
   sifirla: () => void;
 }
-const BOS: Kalici = { uid: null, isim: "", butce: "0", profilBekliyor: false, googlesizBilgi: false, ...BOS_DEFTER };
+const BOS: Kalici = { uid: null, isim: "", butce: "0", profilBekliyor: false, googlesizBilgi: false, eskiHesap: false, ...BOS_DEFTER };
 
-// Android'de AsyncStorage'ın bir satırı 2 MB'ı, tamamı 6 MB'ı geçemez; fişleri parça parça saklarız.
-const PARCA = 400_000;
-const EN_COK = 4_000_000;
-const parcaAdi = (ad: string, i: number) => `${ad}:${i}`;
-
-function parcala(d: Defter): { parcalar: string[]; eksik: boolean } {
-  const parcalar: string[] = [];
-  let satirlar: string[] = [];
-  let boy = 0;
-  let toplam = 0;
-  let eksik = false;
-  const kapat = () => { parcalar.push(`[${satirlar.join(",")}]`); satirlar = []; boy = 0; };
-  for (const f of d.tumFisler) {
-    const satir = JSON.stringify(f);
-    // Yer biterse yalnız bulutta da olanlar atılır; onlar açılışta yeniden okunur.
-    if (toplam + satir.length > EN_COK && !d.bekleyen[f.id]) { eksik = true; continue; }
-    if (boy + satir.length > PARCA && satirlar.length) kapat();
-    satirlar.push(satir);
-    boy += satir.length;
-    toplam += satir.length;
-  }
-  if (satirlar.length) kapat();
-  return { parcalar, eksik };
-}
-
-/** Yalnız saklanan alanlar değişince diske yazar; taslak düzenlenirken bütün liste yeniden yazılmaz. */
-let sonYazilan: Kalici | null = null;
-const depo: PersistStorage<Kalici> = {
-  getItem: async (ad) => {
-    try {
-      const ham = await AsyncStorage.getItem(ad);
-      if (!ham) return null;
-      const kayit = JSON.parse(ham);
-      const { parca, ...durum } = kayit.state;
-      if (parca === undefined) return kayit; // 2.1.0 ve öncesi
-      try {
-        const satirlar = await AsyncStorage.multiGet(Array.from({ length: parca }, (_, i) => parcaAdi(ad, i)));
-        return { ...kayit, state: { ...durum, tumFisler: satirlar.flatMap(([, v]) => JSON.parse(v!)) } };
-      } catch {
-        return { ...kayit, state: { ...durum, ...BOS_DEFTER } }; // liste bozuksa buluttan yeniden alınır
-      }
-    } catch {
-      return null;
-    }
-  },
-  setItem: async (ad, deger) => {
-    const y = deger.state;
-    const e = sonYazilan;
-    if (e && (Object.keys(y) as (keyof Kalici)[]).every((k) => e[k] === y[k])) return;
-    sonYazilan = y;
-    const { tumFisler, ...durum } = y;
-    const { parcalar, eksik } = parcala(y);
-    try {
-      // Tek işlemde yazılır: ya hepsi ya hiçbiri.
-      await AsyncStorage.multiSet([
-        ...parcalar.map((p, i) => [parcaAdi(ad, i), p] as [string, string]),
-        [ad, JSON.stringify({ ...deger, state: { ...durum, imlec: eksik ? null : durum.imlec, parca: parcalar.length } })],
-      ]);
-    } catch {
-      sonYazilan = null;
-      useStore.getState().baglantiYaz("Telefona kaydedilemedi. Depolama alanı dolmuş olabilir.");
-    }
-  },
-  removeItem: (ad) => AsyncStorage.removeItem(ad),
-};
+const depo = defterDeposu<Kalici>(AsyncStorage, () => useStore.getState().baglantiYaz("Telefona kaydedilemedi. Depolama alanı dolmuş olabilir."));
 
 const kurulumTamam = (isim: string) => isim.trim() !== "" && isim !== "Misafir";
 
@@ -125,7 +62,7 @@ export const useStore = create<Durum>()(
     {
       name: "fis-takip-deposu",
       storage: depo,
-      partialize: ({ uid, isim, butce, profilBekliyor, googlesizBilgi, tumFisler, bekleyen, imlec }) => ({ uid, isim, butce, profilBekliyor, googlesizBilgi, tumFisler, bekleyen, imlec }),
+      partialize: ({ uid, isim, butce, profilBekliyor, googlesizBilgi, eskiHesap, tumFisler, bekleyen, imlec }) => ({ uid, isim, butce, profilBekliyor, googlesizBilgi, eskiHesap, tumFisler, bekleyen, imlec }),
       merge: (kayitli, simdiki) => {
         const { tumUrunler, ...eski } = (kayitli ?? {}) as Partial<Kalici> & { tumUrunler?: unknown[] };
         const k: Kalici = { ...BOS, ...eski };

@@ -40,9 +40,19 @@ export default function Kamera() {
   // Ekrandan çıkılırsa süren okumayı bırak.
   useEffect(() => () => iptal.current?.abort(), []);
 
-  const isle = async (uri: string, en: number, boy: number) => {
-    const denetim = new AbortController();
-    iptal.current = denetim;
+  /** Çekim ya da seçimle başlar. Vazgeçilirse ya da ekrandan çıkılırsa fotoğraf sunucuya hiç gitmez. */
+  const baslat = () => {
+    iptal.current?.abort();
+    return (iptal.current = new AbortController());
+  };
+  const bitir = (denetim: AbortController) => {
+    if (iptal.current !== denetim) return;
+    iptal.current = null;
+    setDurum("");
+  };
+
+  const isle = async (denetim: AbortController, uri: string, en: number, boy: number) => {
+    if (denetim.signal.aborted) return;
     try {
       setDurum("Fotoğraf hazırlanıyor");
       const gorsel = await gorseliHazirla(uri, en, boy);
@@ -57,11 +67,6 @@ export default function Kamera() {
       if (denetim.signal.aborted) return;
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       setHata(e instanceof OkumaHatasi ? e.message : "Fotoğraf işlenemedi. Yeniden dene.");
-    } finally {
-      if (iptal.current === denetim) {
-        iptal.current = null;
-        setDurum("");
-      }
     }
   };
 
@@ -72,21 +77,30 @@ export default function Kamera() {
   };
 
   const galeridenSec = async () => {
-    // Kırpma istemeyiz: uzun fişin üstü altı kesilmesin.
-    const sonuc = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 1 });
-    const secilen = sonuc.assets?.[0];
-    if (secilen) await isle(secilen.uri, secilen.width, secilen.height);
+    const denetim = baslat();
+    try {
+      // Kırpma istemeyiz: uzun fişin üstü altı kesilmesin.
+      const sonuc = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 1 });
+      const secilen = sonuc.assets?.[0];
+      if (secilen) await isle(denetim, secilen.uri, secilen.width, secilen.height);
+    } catch {
+      if (!denetim.signal.aborted) setHata("Fotoğraf açılamadı. Başka bir fotoğraf dene.");
+    } finally {
+      bitir(denetim);
+    }
   };
 
   const fotografCek = async () => {
     if (!kamera.current || mesgul) return;
+    const denetim = baslat();
     setDurum("Fotoğraf çekiliyor");
     try {
       const foto = await kamera.current.takePictureAsync({ quality: 0.9, shutterSound: false });
-      await isle(foto.uri, foto.width, foto.height);
+      await isle(denetim, foto.uri, foto.width, foto.height);
     } catch {
-      setDurum("");
-      setHata("Fotoğraf çekilemedi. Yeniden dene.");
+      if (!denetim.signal.aborted) setHata("Fotoğraf çekilemedi. Yeniden dene.");
+    } finally {
+      bitir(denetim);
     }
   };
 

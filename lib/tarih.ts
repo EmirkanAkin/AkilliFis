@@ -14,6 +14,9 @@ export function tarihOku(metin: unknown): Date | null {
   return d.getDate() === g && d.getMonth() === a - 1 && d.getFullYear() === y ? d : null;
 }
 
+/** Fişten okunan tarih inandırıcı mı? İleri tarihli ya da üç yıldan eski fiş çoğu zaman yanlış okunmuştur. */
+export const fisTarihiOlur = (d: Date, bugun = new Date()) => d <= bugun && d >= new Date(bugun.getFullYear() - 3, bugun.getMonth(), bugun.getDate());
+
 export const tarihYaz = (d: Date) => `${iki(d.getDate())}.${iki(d.getMonth() + 1)}.${d.getFullYear()}`;
 
 /** Takvim bileşeninin kullandığı YYYY-AA-GG biçimi. */

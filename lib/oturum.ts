@@ -1,11 +1,12 @@
-import { deleteUser, onAuthStateChanged, signInAnonymously, signOut } from "firebase/auth";
-import { collection, doc, getDocFromServer, onSnapshot, serverTimestamp, setDoc, type FirestoreError } from "firebase/firestore";
+import { deleteUser, onAuthStateChanged, signInAnonymously, signOut, type User } from "firebase/auth";
+import { collection, doc, getDocFromServer, onSnapshot, serverTimestamp, setDoc, waitForPendingWrites, type FirestoreError } from "firebase/firestore";
 
-import { auth, db } from "../firebaseConfig";
+import { auth, db, eskiBaglanti } from "../firebaseConfig";
 import { useStore } from "../store/useStore";
 import { esitle } from "./esitle";
-import { bekle, fisKimligi } from "./fisler";
+import { fisKimligi } from "./fisler";
 import { hesabaTasi } from "./kayit";
+import { bekle, bulutuSil } from "./silme";
 
 const INTERNET_YOK = "İnternet yok. Kayıtların telefonda duruyor, bağlantı gelince gönderilecek.";
 const profilBelgesi = (uid: string) => doc(db, "Kullanicilar", uid);
@@ -56,13 +57,63 @@ export async function geriBildirimGonder(baslik: string, mesaj: string) {
   }));
 }
 
-/** Hesabı kapatır; sıradaki açılış yepyeni bir anonim hesapla başlar. */
-export async function hesabiKapat() {
+/**
+ * Buluttaki ve telefondaki her şeyi, sonra hesabı siler; sıradaki açılış yepyeni bir anonim hesapla başlar.
+ * `false`: veriler silindi ama Google bağlantısı silinemedi. Google hesabı bağlıysa önce googleIleOnayla çağrılır.
+ */
+export async function herSeyiSil(): Promise<boolean> {
   const user = auth.currentUser;
+  if (!user) throw new Error("oturum-yok");
+  durdur(); // bekleyen fiş, silmeden sonra yeniden gönderilmesin
+  try {
+    await bekle(waitForPendingWrites(db));
+    await eskiHesabiSil(true);
+    await bulutuSil(db, user.uid);
+  } catch (e) {
+    useStore.getState().defteriYaz((d) => ({ ...d, imlec: null })); // yarıda kaldıysa liste bulutta kalanı göstersin
+    esitlemeyiBaslat(user);
+    throw e;
+  }
   // Önce yerel profil: oturum kapanınca dinleyici "kurulmuş ama oturumsuz" sanıp yeni hesap açmasın.
-  durdur();
+  const google = googleBagliMi();
   useStore.getState().sifirla();
-  if (user) await deleteUser(user).catch(() => signOut(auth));
+  try {
+    await deleteUser(user);
+    return true;
+  } catch {
+    await signOut(auth);
+    return !google; // isimsiz hesapta geriye kişisel bilgi kalmaz
+  }
+}
+
+let eskiSiliniyor = false;
+/** Google hesabına geçilince eskide kalan fişleri siler. Yeni hesaba hepsi gitmeden dokunmaz. */
+async function eskiHesabiSil(hemen = false) {
+  const { uid, eskiHesap, bekleyen, imlec, profilYaz } = useStore.getState();
+  // Telefondaki liste daha yeni hesaba geçmediyse taşıma başlamamıştır.
+  if (!eskiHesap || eskiSiliniyor || uid !== auth.currentUser?.uid || (!hemen && (imlec === null || Object.keys(bekleyen).length))) return;
+  eskiSiliniyor = true;
+  try {
+    const eski = eskiBaglanti();
+    await eski.auth.authStateReady();
+    const user = eski.auth.currentUser;
+    if (user?.uid === uid) return; // hesap değişimi henüz bitmedi
+    if (user) {
+      await bulutuSil(eski.db, user.uid);
+      await deleteUser(user).catch(() => signOut(eski.auth));
+    }
+    profilYaz({ eskiHesap: false });
+  } finally {
+    eskiSiliniyor = false;
+  }
+}
+
+/** Buluttaki fişlerin hepsi telefona inene kadar bekler; 15 saniyede inmezse hata atar. */
+export async function listeninTamaminiBekle() {
+  for (let i = 0; useStore.getState().imlec === null; i++) {
+    if (i === 60) throw new Error("liste-eksik");
+    await new Promise((c) => setTimeout(c, 250));
+  }
 }
 
 let esitleyici: ReturnType<typeof esitle> | undefined;
@@ -85,11 +136,30 @@ export function simdiGonder() {
   esitleyici?.gonder();
 }
 
+const hata = (e: FirestoreError) => useStore.getState().baglantiYaz(e.code === "unavailable" ? INTERNET_YOK : "Buluta ulaşılamadı. Kayıtların telefonda duruyor, yeniden denenecek.");
+
+function esitlemeyiBaslat(user: User) {
+  const s = useStore.getState;
+  profilDinleyici = onSnapshot(profilBelgesi(user.uid), (d) => {
+    const v = d.data();
+    if (v && !s().profilBekliyor) s().profilYaz({ ...(v.isim ? { isim: String(v.isim) } : {}), ...(v.aylik_butce ? { butce: String(v.aylik_butce) } : {}) });
+  }, () => {});
+  profiliGonder();
+  esitleyici = esitle({
+    db,
+    uid: user.uid,
+    oku: s,
+    yaz: (d) => s().defteriYaz(() => d),
+    hazir: () => { s().yuklendi(); eskiHesabiSil().catch(() => {}); },
+    hata,
+    tamam: () => { s().baglantiYaz(null); eskiHesabiSil().catch(() => {}); },
+  });
+  if (Object.keys(s().bekleyen).length) simdiGonder();
+}
+
 /** Oturumu izler ve eşitlemeyi başlatır. Kök düzende bir kez çağrılır. */
 export function dinle() {
   const s = useStore.getState;
-  const hata = (e: FirestoreError) => s().baglantiYaz(e.code === "unavailable" ? INTERNET_YOK : "Buluta ulaşılamadı. Kayıtların telefonda duruyor, yeniden denenecek.");
-
   const kapat = onAuthStateChanged(auth, (user) => {
     durdur();
     s().profilYaz({ googleBagli: googleBagliMi() });
@@ -105,21 +175,7 @@ export function dinle() {
       s().profilYaz({ profilBekliyor: false });
     }
     s().profilYaz({ uid: user.uid });
-    profilDinleyici = onSnapshot(profilBelgesi(user.uid), (d) => {
-      const v = d.data();
-      if (v && !s().profilBekliyor) s().profilYaz({ ...(v.isim ? { isim: String(v.isim) } : {}), ...(v.aylik_butce ? { butce: String(v.aylik_butce) } : {}) });
-    }, () => {});
-    profiliGonder();
-    esitleyici = esitle({
-      db,
-      uid: user.uid,
-      oku: s,
-      yaz: (d) => s().defteriYaz(() => d),
-      hazir: () => s().yuklendi(),
-      hata,
-      tamam: () => s().baglantiYaz(null),
-    });
-    if (Object.keys(s().bekleyen).length) simdiGonder();
+    esitlemeyiBaslat(user);
   });
   return () => { kapat(); durdur(); };
 }

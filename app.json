@@ -59,13 +59,7 @@
           "microphonePermission": false
         }
       ],
-      "expo-quick-actions",
-      [
-        "react-native-document-scanner-plugin",
-        {
-          "cameraPermission": "Fişlerini okutmak için kamera kullanılır."
-        }
-      ]
+      "expo-quick-actions"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -5,7 +5,7 @@ import { auth } from "../firebaseConfig";
 import type { Taslak } from "../store/useStore";
 import { kategoriAdi } from "./kategoriler";
 import { paraOku } from "./para";
-import { tarihOku, tarihYaz } from "./tarih";
+import { fisTarihiOlur, tarihOku, tarihYaz } from "./tarih";
 
 const ADRES = process.env.EXPO_PUBLIC_API_URL;
 const UZUN_KENAR = 2000; // uzun fişte yazı okunaklı kalır, gönderim ~1 MB altında olur
@@ -54,11 +54,11 @@ export async function fisiOku(gorsel: string, iptal: AbortSignal): Promise<Tasla
   }
   if (!yanit.ok || !veri) throw new OkumaHatasi(veri?.hata ?? "Fiş okunamadı. Biraz sonra yeniden dene.");
 
-  // Okunamayan ya da ileri tarihli fişte tarihi boş bırakırız; kullanıcı seçer.
+  // Okunamayan, ileri tarihli ya da çok eski çıkan fişte tarihi boş bırakırız; kullanıcı seçer.
   const tarih = tarihOku(veri.tarih);
   return {
     magazaAdi: basHarfler(String(veri.magazaAdi ?? "")),
-    tarih: tarih && tarih <= new Date() ? tarihYaz(tarih) : "",
+    tarih: tarih && fisTarihiOlur(tarih) ? tarihYaz(tarih) : "",
     toplamTutar: paraOku(veri.toplamTutar) ?? 0,
     kategori: kategoriAdi(veri.kategori),
     urunler: (Array.isArray(veri.urunler) ? veri.urunler : []).map((u: any) => ({

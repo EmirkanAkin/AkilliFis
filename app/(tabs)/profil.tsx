@@ -9,11 +9,10 @@ import { AltPencere } from "../../components/AltPencere";
 import { Dugme, Girdi, Yazi, titret } from "../../components/arayuz";
 import { Ikon } from "../../components/Ikon";
 import { UyariModal } from "../../components/UyariModal";
-import { herSeyiSil } from "../../lib/fisler";
-import { GOOGLE_VAR, googleIleGir } from "../../lib/google";
+import { GOOGLE_VAR, googleIleGir, googleIleOnayla, googleIzniniBirak } from "../../lib/google";
 import type { IkonAdi } from "../../lib/ikonlar";
 import { ayOzeti } from "../../lib/istatistik";
-import { geriBildirimGonder, hesabiKapat } from "../../lib/oturum";
+import { geriBildirimGonder, herSeyiSil } from "../../lib/oturum";
 import { paraKisa } from "../../lib/para";
 import { KENAR, MENU_YERI, RENK } from "../../lib/tema";
 import { useStore } from "../../store/useStore";
@@ -36,11 +35,21 @@ export default function Profil() {
   const sifirla = async () => {
     setSiliniyor(true);
     try {
-      await herSeyiSil();
-      await hesabiKapat();
+      if (googleBagli) {
+        try {
+          if (!(await googleIleOnayla())) return;
+        } catch (e: any) {
+          titresim(false);
+          setSilmeAcik(false);
+          setBilgi({ baslik: "Silinmedi", mesaj: e?.code === "auth/user-mismatch" ? "Başka bir Google hesabı seçtin. Uygulamaya bağlı olan hesabı seç." : "Google hesabın doğrulanamadı. Bağlantını kontrol edip yeniden dene." });
+          return;
+        }
+      }
+      const tamam = await herSeyiSil();
+      if (googleBagli) await googleIzniniBirak();
       titresim(true);
       setSilmeAcik(false);
-      router.replace("/ilkgiris");
+      router.replace({ pathname: "/ilkgiris", params: tamam ? {} : { kaldi: "1" } });
     } catch {
       titresim(false);
       setSilmeAcik(false);
@@ -95,7 +104,7 @@ export default function Profil() {
       <UyariModal
         acik={silmeAcik}
         baslik="Her şey silinsin mi?"
-        mesaj="Bütün fişlerin, ürünlerin ve profilin silinir. Geri getirilemez."
+        mesaj={`Bütün fişlerin, bize yazdıkların, profilin ve hesabın silinir. Geri getirilemez.${googleBagli ? " Senin olduğundan emin olmak için Google hesabını bir kez daha seçmen istenecek." : ""}`}
         mesgul={siliniyor}
         kapat={() => setSilmeAcik(false)}
         butonlar={[{ metin: "Vazgeç", bas: () => setSilmeAcik(false) }, { metin: "Hepsini sil", bas: sifirla, ana: true, sil: true }]}

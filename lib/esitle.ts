@@ -10,6 +10,7 @@ import { eskidenCevir, gonderildi, tamListe, uzaktanAl, type Defter, type Fis } 
 const ORTUSME = 60_000; // aynı anda yazılan iki kayıttan geç işlenen atlanmasın
 const PAKET = 450; // Firestore sınırı 500
 const YENIDEN = 15_000;
+const EN_UZUN_ARA = 10 * 60_000;
 
 export interface EsitlemeAyari {
   db: Firestore;
@@ -21,6 +22,8 @@ export interface EsitlemeAyari {
   hata: (e: FirestoreError) => void;
   /** Bekleyen bütün kayıtlar gönderildi. */
   tamam: () => void;
+  /** İlk yeniden deneme arası (ms). Her başarısızlıkta iki katına çıkar. */
+  ara?: number;
 }
 
 const an = (v: any): number => v?.toMillis?.() ?? 0;
@@ -39,24 +42,29 @@ const belge = (uid: string, f: Fis) => ({
 /** Silinen fişin yerinde iz kalır; öbür telefon da silindiğini öğrenir. */
 const iz = (uid: string) => ({ kullanici_id: uid, magaza_adi: "", tarih: "", kategori: "", toplam_tutar: 0, silindi: true, degisim: serverTimestamp() });
 
-export function esitle({ db, uid, oku, yaz, hazir, hata, tamam }: EsitlemeAyari) {
+export function esitle({ db, uid, oku, yaz, hazir, hata, tamam, ara = YENIDEN }: EsitlemeAyari) {
   const fisler = collection(db, "Fisler");
   const yolda = new Map<string, number>();
   let durdu = false;
   let dinleyici: (() => void) | undefined;
   let sayac: ReturnType<typeof setTimeout> | undefined;
+  let gonderSayaci: ReturnType<typeof setTimeout> | undefined;
+  let sonrakiAra = ara;
 
-  const birini = async (id: string) => {
+  /** `false`: sunucu kaydı almadı, yeniden denenmeli. */
+  const birini = async (id: string): Promise<boolean> => {
     const { bekleyen, tumFisler } = oku();
     const b = bekleyen[id];
     const fis = tumFisler.find((f) => f.id === id);
-    if (yolda.get(id) === b.surum || (!fis && !b.silindi)) return;
+    if (yolda.get(id) === b.surum || (!fis && !b.silindi)) return true;
     yolda.set(id, b.surum);
     try {
       await setDoc(doc(fisler, id), fis && !b.silindi ? belge(uid, fis) : iz(uid));
       if (!durdu) yaz(gonderildi(oku(), id, b.surum));
+      return true;
     } catch (e) {
       if (!durdu) hata(e as FirestoreError);
+      return false;
     } finally {
       if (yolda.get(id) === b.surum) yolda.delete(id);
     }
@@ -67,8 +75,16 @@ export function esitle({ db, uid, oku, yaz, hazir, hata, tamam }: EsitlemeAyari)
     if (durdu || oku().imlec === null) return;
     const idler = Object.keys(oku().bekleyen);
     if (!idler.length) return;
-    await Promise.all(idler.map(birini));
-    if (!durdu && !Object.keys(oku().bekleyen).length) tamam();
+    const sonuc = await Promise.all(idler.map(birini));
+    if (durdu) return;
+    if (sonuc.includes(false)) {
+      clearTimeout(gonderSayaci);
+      gonderSayaci = setTimeout(gonder, sonrakiAra);
+      sonrakiAra = Math.min(sonrakiAra * 2, EN_UZUN_ARA);
+      return;
+    }
+    sonrakiAra = ara;
+    if (!Object.keys(oku().bekleyen).length) tamam();
   };
 
   const hepsiniOku = async () => {
@@ -128,7 +144,7 @@ export function esitle({ db, uid, oku, yaz, hazir, hata, tamam }: EsitlemeAyari)
     }
     hazir();
   };
-  const yenidenDene = () => { if (!durdu) sayac = setTimeout(basla, YENIDEN); };
+  const yenidenDene = () => { if (!durdu) sayac = setTimeout(basla, ara); };
 
   basla();
   return {
@@ -136,6 +152,7 @@ export function esitle({ db, uid, oku, yaz, hazir, hata, tamam }: EsitlemeAyari)
     durdur() {
       durdu = true;
       clearTimeout(sayac);
+      clearTimeout(gonderSayaci);
       dinleyici?.();
     },
   };

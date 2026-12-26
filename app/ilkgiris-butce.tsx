@@ -8,7 +8,7 @@ import { UyariModal } from "../components/UyariModal";
 import { hesapKur } from "../lib/oturum";
 import { paraGirdi, paraKisa, paraOku } from "../lib/para";
 
-const HAZIR = [3000, 5000, 10_000].map(paraKisa);
+const HAZIR = [10_000, 20_000, 40_000].map(paraKisa);
 
 export default function IlkGirisButce() {
   const router = useRouter();

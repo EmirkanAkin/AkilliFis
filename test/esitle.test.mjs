@@ -7,6 +7,7 @@ import { collection, disableNetwork, doc, enableNetwork, getDocs, setDoc, setLog
 
 import { esitle } from "../lib/esitle.ts";
 import { BOS_DEFTER, fisKaldir, fisYaz, hesabaTasi } from "../lib/kayit.ts";
+import { bulutuSil } from "../lib/silme.ts";
 
 let env;
 before(async () => {
@@ -22,7 +23,7 @@ function telefon(uid, defter = BOS_DEFTER, { internet = true } = {}) {
   const db = env.authenticatedContext(uid).firestore();
   const t = { db, defter, hatalar: [], hazir: false };
   t.acildi = (internet ? Promise.resolve() : disableNetwork(db)).then(() => {
-    t.e = esitle({ db, uid, oku: () => t.defter, yaz: (d) => { t.defter = d; }, hazir: () => { t.hazir = true; }, hata: (e) => t.hatalar.push(e.code), tamam: () => {} });
+    t.e = esitle({ db, uid, oku: () => t.defter, yaz: (d) => { t.defter = d; }, hazir: () => { t.hazir = true; }, hata: (e) => t.hatalar.push(e.code), tamam: () => {}, ara: 100 });
   });
   t.degistir = (islem) => { t.defter = islem(t.defter); t.e.gonder(); };
   t.kapat = () => { t.e.durdur(); return t.defter; };
@@ -120,4 +121,34 @@ test("bağlantı uygulama açıkken gelirse kendiliğinden gönderilir", async (
   await bosta(t);
   assert.equal((await bulut())[0].toplam_tutar, 77);
   t.kapat();
+});
+
+test("sunucunun almadığı kayıt, yeni değişiklik olmadan yeniden denenir", async () => {
+  const t = telefon("ali");
+  await bosta(t);
+  // Kural önce reddeder, sonra düzelir: geçici sunucu hatasının yerine geçer.
+  const kural = await readFile("firestore.rules", "utf8");
+  const yukle = (rules) => fetch("http://127.0.0.1:8080/emulator/v1/projects/demo-akillifis-esitle:securityRules", { method: "PUT", body: JSON.stringify({ rules: { files: [{ name: "r", content: rules }] } }) });
+  await yukle(kural.replace("allow create: if benim(request.resource.data) && gecerliFis", "allow create: if false && gecerliFis"));
+  t.degistir((d) => fisYaz(d, f("a")));
+  await olana(() => t.hatalar.length > 0, "ret");
+  assert.deepEqual(await bulut(), []);
+  await yukle(kural);
+  await bosta(t);
+  assert.deepEqual((await bulut()).map((x) => x.id), ["a"]);
+  t.kapat();
+});
+
+test("bütün veriler silinir: fiş, eski ürün, geri bildirim ve profil; başkasınınkine dokunulmaz", async () => {
+  await env.withSecurityRulesDisabled(async (c) => {
+    const db = c.firestore();
+    for (const uid of ["ali", "veli"]) {
+      await setDoc(doc(db, `Kullanicilar/${uid}`), { id: uid, isim: uid });
+      await setDoc(doc(db, `GeriBildirimler/${uid}`), { kullanici_id: uid, kullanici_ismi: uid, mesaj: "m" });
+      await setDoc(doc(db, `Urunler/${uid}`), { kullanici_id: uid, fis_id: "x" });
+      await Promise.all(Array.from({ length: uid === "ali" ? 460 : 1 }, (_, i) => setDoc(doc(db, `Fisler/${uid}${i}`), { kullanici_id: uid })));
+    }
+  });
+  await bulutuSil(env.authenticatedContext("ali").firestore(), "ali");
+  for (const ad of ["Fisler", "Urunler", "GeriBildirimler", "Kullanicilar"]) assert.deepEqual((await bulut(ad)).map((x) => x.id), [ad === "Fisler" ? "veli0" : "veli"], ad);
 });

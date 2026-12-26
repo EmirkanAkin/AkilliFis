@@ -36,26 +36,58 @@ service cloud.firestore {
       }
     }
 
-    // Yalnız gönderilir; içeriği konsoldan okunur.
+    // Yanıtlar konsoldan okunur. Sahibi, hesabını silerken yazdıklarını da bulup siler.
     match /GeriBildirimler/{id} {
+      allow read, delete: if benim(resource.data);
       allow create: if benim(request.resource.data)
         && request.resource.data.keys().hasOnly(['kullanici_id', 'kullanici_ismi', 'baslik', 'mesaj', 'tarih', 'durum'])
         && metin(request.resource.data.baslik, 60) && metin(request.resource.data.mesaj, 2000)
         && metin(request.resource.data.kullanici_ismi, 60) && metin(request.resource.data.durum, 20);
     }
 
-    // Günlük fiş okuma sayacı. Sunucu, kullanıcının kendi jetonuyla artırır; kural yalnız +1'e ve günde 40'a izin verir.
-    // gun: UTC gün başlangıcı (ms). Silinemez, yani sayaç sıfırlanamaz.
+    // Günlük fiş okuma sayaçları. Sunucu ikisini tek işlemde, kullanıcının kendi jetonuyla artırır.
+    // gun: UTC gün başlangıcı (ms). Bugünün sayacı silinemez, yani sıfırlanamaz.
+    function bugun(d) {
+      return d.gun is int && d.gun % 86400000 == 0
+        && d.gun <= request.time.toMillis() && request.time.toMillis() - d.gun < 86400000;
+    }
+
+    // Kişi başı günde 40 okuma. Okunamayan fişin hakkı geri verilir (iade), ama günde en çok 20 kez.
     match /Kullanim/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;
+      allow delete: if request.auth != null && request.auth.uid == uid && !bugun(resource.data);
       allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['gun', 'adet', 'iade'])
+        && bugun(request.resource.data)
+        && (artti(request.resource.data) || iadeEdildi(request.resource.data));
+      function ayniGun(d) { return resource != null && resource.data.gun == d.gun; }
+      function artti(d) {
+        return d.adet == (ayniGun(d) ? resource.data.adet + 1 : 1)
+          && d.get('iade', 0) == (ayniGun(d) ? resource.data.get('iade', 0) : 0)
+          && d.adet <= 40;
+      }
+      function iadeEdildi(d) {
+        return ayniGun(d) && d.adet == resource.data.adet - 1 && d.adet >= 0
+          && d.iade == resource.data.get('iade', 0) + 1 && d.iade <= 20;
+      }
+    }
+
+    // Herkesin toplamı günde 500 okuma: çok sayıda hesap açan biri kotayı ve faturayı bitiremez.
+    // Yalnız kişinin kendi sayacıyla aynı işlemde, birer birer artar.
+    match /GunlukToplam/okuma {
+      allow get: if request.auth != null;
+      allow create, update: if request.auth != null
         && request.resource.data.keys().hasOnly(['gun', 'adet'])
-        && request.resource.data.gun is int
-        && request.resource.data.gun % 86400000 == 0
-        && request.resource.data.gun <= request.time.toMillis()
-        && request.time.toMillis() - request.resource.data.gun < 86400000
+        && bugun(request.resource.data)
         && request.resource.data.adet == (resource != null && resource.data.gun == request.resource.data.gun ? resource.data.adet + 1 : 1)
-        && request.resource.data.adet <= 40;
+        && request.resource.data.adet <= 500
+        && kisiSayaciArtti(request.resource.data.gun);
+      function kisiSayaciArtti(gun) {
+        let yol = /databases/$(database)/documents/Kullanim/$(request.auth.uid);
+        let yeni = getAfter(yol).data;
+        return yeni.gun == gun
+          && (!exists(yol) || get(yol).data.gun != gun || yeni.adet == get(yol).data.adet + 1);
+      }
     }
   }
 }

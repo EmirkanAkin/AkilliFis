@@ -29,6 +29,7 @@ if (process.argv.includes("--yaz")) {
     ...eski.parcalar.filter((p) => !parcalar.includes(p)).map((p) => `  - ${p}`),
     ...(eski.ayar === imza.ayar ? [] : ["  app.json içindeki uygulama ayarları"]),
     "app.json'daki runtimeVersion'ı bir artır, `node scripts/apk-imza.mjs --yaz` çalıştır, APK derle.",
+    "Yalnız kullanılmayan bir parça çıktıysa (- satırları) runtimeVersion aynı kalır: eldeki APK yeni paketi de çalıştırır.",
   ].join("\n"));
   process.exit(1);
 }

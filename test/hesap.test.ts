@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { ayOzeti, birikim, donemFisleri, fisSirala, fiyatOnerisi, duzenlenmisToplam, kategoriDagilimi, mukerrerBul, sonYediGun } from "../lib/istatistik.ts";
 import { paraGirdi, paraOku, paraYaz } from "../lib/para.ts";
-import { ayBasligi, gunAy, haftaBasi, tarihOku, tarihYaz } from "../lib/tarih.ts";
+import { ayBasligi, fisTarihiOlur, gunAy, haftaBasi, tarihOku, tarihYaz } from "../lib/tarih.ts";
 
 test("para okuma: kuruş ve binlik kaybolmaz", () => {
   for (const [m, n] of [["45,90", 45.9], ["45.90", 45.9], ["1.250,50", 1250.5], ["1,250.50", 1250.5], ["1.250", 1250], ["18.000", 18000],
@@ -40,6 +40,11 @@ test("tarih: geçersiz tarih bugün sayılmaz", () => {
   assert.equal(gunAy("bozuk"), "Tarih yok");
   assert.equal(ayBasligi("01.04.2026"), "Nisan 2026");
   assert.equal(haftaBasi(new Date(2026, 11, 27)).getDate(), 21); // pazar → aynı haftanın pazartesisi
+});
+
+test("fişten okunan tarih: ileri ve çok eski tarih yazılmaz", () => {
+  const bugun = new Date(2026, 11, 27, 15);
+  for (const [t, olur] of [["27.12.2026", true], ["28.12.2026", false], ["27.12.2023", true], ["26.12.2023", false], ["14.11.2006", false]] as const) assert.equal(fisTarihiOlur(tarihOku(t)!, bugun), olur, t);
 });
 
 const f = (id: string, tarih: string, toplam_tutar: number | string, kategori = "Market") => ({ id, tarih, toplam_tutar, kategori, magaza_adi: "Bim" });

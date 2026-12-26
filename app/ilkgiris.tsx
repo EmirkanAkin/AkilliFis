@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Keyboard } from "react-native";
 
@@ -16,7 +16,9 @@ export default function IlkGiris() {
   const googleBagli = useStore((d) => d.googleBagli);
   const [googlesizAcik, setGooglesizAcik] = useState(false);
   const [giriyor, setGiriyor] = useState(false);
-  const [bilgi, setBilgi] = useState("");
+  // Bütün veriler silindi ama Google bağlantısı silinemediyse kullanıcı bunu burada öğrenir.
+  const { kaldi } = useLocalSearchParams<{ kaldi?: string }>();
+  const [bilgi, setBilgi] = useState(kaldi ? "Fişlerin ve profilin silindi ama Google bağlantın silinemedi. Tamamen kaldırmak için aynı hesapla girip Profil'den bir kez daha sil." : "");
 
   const butceyeGec = () => {
     setGooglesizAcik(false);

@@ -55,8 +55,10 @@ Sonraki yenilikler uygulamanın içinden gelir: "Güncelleme hazır" çıkınca 
 - Kayıtlarını yalnız sen görürsün; bunu arayüz değil, sunucudaki kurallar sağlar.
 - Gemini anahtarı uygulamada bulunmaz. İstem ve model sunucudadır; uygulama yalnız fotoğraf yollayabilir.
 - Fotoğraf sunucuda saklanmaz, ancak okunmak üzere Google Gemini'ye gönderilir. Bunu istemiyorsan harcamayı elle ekle.
-- Günde 40 fiş okutulabilir.
-- **Bütün verilerimi sil** fişlerini, ürünlerini, profilini ve hesabını siler.
+- Günde 40 fiş okutulabilir; okunamayan fişin hakkı geri verilir. Kötüye kullanıma karşı bütün kullanıcıların toplamı da
+  günde 500 ile sınırlıdır.
+- **Bütün verilerimi sil** fişlerini, ürünlerini, profilini, bize yazdıklarını ve hesabını hem telefondan hem buluttan siler.
+  Google bağlıysa önce hesabını seçmeni ister. Geriye yalnız adsız bir okuma sayısı kalır.
 - Google hesabı bağlamadıysan uygulamayı silince kayıtlarına yeniden ulaşamazsın. Bağlarsan Firebase hesabında Google
   adın ve e-postan da durur.
 
@@ -79,8 +81,8 @@ EXPO_PUBLIC_EMULATOR=127.0.0.1 EXPO_PUBLIC_FIREBASE_API_KEY=demo EXPO_PUBLIC_FIR
 | Komut | İşi |
 | --- | --- |
 | `npm run lint` | Tip denetimi ve ESLint |
-| `npm test` | Hesap ve sunucu testleri, güncelleme denetimi |
-| `npm run test:kurallar` | Firestore kuralları ve iki telefonlu eşitleme, emülatörde |
+| `npm test` | Hesap, telefondaki kayıt ve sunucu testleri, güncelleme denetimi |
+| `npm run test:kurallar` | Firestore kuralları, okuma hakkı ve iki telefonlu eşitleme, emülatörde |
 
 <details>
 <summary>Yeni sürüm yayınlama</summary>
@@ -93,8 +95,8 @@ EXPO_PUBLIC_EMULATOR=127.0.0.1 EXPO_PUBLIC_FIREBASE_API_KEY=demo EXPO_PUBLIC_FIR
 </details>
 
 Kendi sunucunu kurmak için `sunucu` klasörünü Vercel'e kök dizin olarak ekle, `GEMINI_API_KEY` ve `FIREBASE_PROJECT_ID`
-değişkenlerini gir, adresini uygulamada `EXPO_PUBLIC_API_URL` yap. Firestore dizinini `firebase deploy --only firestore`
-ile yükle. Google düğmesi `EXPO_PUBLIC_GOOGLE_CLIENT_ID` yazılınca görünür. Gemini anahtarını asla `EXPO_PUBLIC_` ile başlatma; o
+değişkenlerini gir, adresini uygulamada `EXPO_PUBLIC_API_URL` yap. Firestore kurallarını ve dizinini
+`firebase deploy --only firestore` ile yükle. Google düğmesi `EXPO_PUBLIC_GOOGLE_CLIENT_ID` yazılınca görünür. Gemini anahtarını asla `EXPO_PUBLIC_` ile başlatma; o
 değişkenler APK'nın içinden okunabilir.
 
 ## Lisans
