@@ -197,7 +197,7 @@ export default function AnalizScreen() {
           </Text>
           <View style={styles.kupaMetinAlani}>
             <Text style={styles.kupaBaslik}>
-              Geçen ay bugüne göre %{ozet.yuzde} daha {ozet.durum === "az" ? "az" : "fazla"} harcadın
+              Geçen ayın aynı gününe göre %{ozet.yuzde} daha {ozet.durum === "az" ? "az" : "fazla"} harcadın
             </Text>
             <Text style={styles.kupaAltMetin}>
               {paraYaz(Math.abs(ozet.fark))} TL {ozet.durum === "az" ? "daha az" : "daha fazla"}

@@ -43,8 +43,8 @@ export default function HomeScreen() {
   const [harcamaFarkiMetni, harcamaFarkiIkon, harcamaFarkiRenk] = (
     {
       yok: ["Geçen ay bu tarihte kayıt yok", "remove-outline", "rgba(255, 255, 255, 0.50)"],
-      fazla: [`Geçen ay bugüne göre ${paraYaz(ozet.fark)} TL fazla`, "trending-up", "#FF6B6B"],
-      az: [`Geçen ay bugüne göre ${paraYaz(-ozet.fark)} TL az`, "trending-down", "#1DB954"],
+      fazla: [`Geçen ayın aynı gününe göre ${paraYaz(ozet.fark)} TL fazla`, "trending-up", "#FF6B6B"],
+      az: [`Geçen ayın aynı gününe göre ${paraYaz(-ozet.fark)} TL az`, "trending-down", "#1DB954"],
       esit: ["Geçen ay bugünle aynı", "remove-outline", "#1DB954"],
     } as const
   )[ozet.durum];
@@ -379,12 +379,13 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   cubukDolgu: { height: "100%", borderRadius: 3 },
-  istatistikKutusu: { flexDirection: "row", marginTop: 16, gap: 16 },
-  istatistikOgesi: { flexDirection: "row", alignItems: "center", gap: 6 },
+  istatistikKutusu: { flexDirection: "row", flexWrap: "wrap", marginTop: 16, columnGap: 16, rowGap: 8 },
+  istatistikOgesi: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 },
   istatistikYazisi: {
     color: "rgba(255, 255, 255, 0.50)",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "500",
+    flexShrink: 1,
   },
 
   butonlarSatiri: {
