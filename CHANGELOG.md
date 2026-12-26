@@ -1,0 +1,27 @@
+## 2.0.0
+
+**Güvenlik**
+- Gemini anahtarı uygulamadan çıktı. Fişler artık oturumu doğrulayan, günlük sınırı olan bir sunucu üzerinden okunuyor.
+- Kayıtlara yalnız sahibi erişebiliyor. Önceki kurallar, oturum açmış herkese bütün kayıtları açıyordu.
+
+**Tutarlar ve tarihler**
+- Kuruş kaybolmuyor: elle girilen "45,90" artık 4.590 değil. "1.250,50" doğru okunuyor.
+- Fişteki toplam ile ürünlerin toplamı farklıysa hangisinin yazılacağı soruluyor.
+- Tarihi okunamayan fiş bugüne yazılmıyor; tarih seçilmesi isteniyor.
+- Ay karşılaştırması geçen ayın aynı gününe göre yapılıyor. Harcama olmayan günler grafikte boş.
+
+**Kayıt**
+- Fiş ve ürünleri birlikte yazılıyor, birlikte siliniyor; yarım kayıt kalmıyor.
+- Kaydedilemeyen fiş artık sessizce kaybolmuyor, neyin olduğu söyleniyor ve düzenlemelerin duruyor.
+- Aynı fiş uyarısında "Yine de Ekle" seçeneği var.
+
+**Tarama**
+- Fotoğraf gönderilmeden küçültülüyor; okuma durdurulabiliyor ve 45 saniyede zaman aşımına uğruyor.
+- Kamera izni verilmediğinde galeri ve elle ekleme kullanılabiliyor.
+
+**Diğer**
+- Aramada "BİM" ile "bim" aynı. Uzun tutarlar ekrandan taşmıyor.
+- Profildeki sahte veri yükleyen düğme ve ürün ayrıntısındaki uydurma konum kaldırıldı.
+- Kullanılmayan paketler ve dev görseller çıkarıldı.
+
+> 1.x sürümleri yeni sunucu kurallarıyla tam çalışmaz. Bu sürümü eskisini silmeden üzerine kur; kayıtların yerinde kalır.

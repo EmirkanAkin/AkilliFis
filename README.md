@@ -1,154 +1,83 @@
 <div align="center">
 
-# 🧾 Akıllı Fiş
+<img src="assets/images/splash.png" width="96" alt="AkıllıFiş simgesi">
 
-### Yapay Zeka Destekli Kişisel Harcama Takip Uygulaması
+# AkıllıFiş
 
-[![React Native](https://img.shields.io/badge/React%20Native-0.81-61DAFB?style=for-the-badge&logo=react&logoColor=white)](https://reactnative.dev/)
-[![Expo](https://img.shields.io/badge/Expo-54-000020?style=for-the-badge&logo=expo&logoColor=white)](https://expo.dev/)
-[![Firebase](https://img.shields.io/badge/Firebase-12-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)](https://firebase.google.com/)
-[![Gemini AI](https://img.shields.io/badge/Gemini-2.5%20Flash-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+**Fişini çek, harcaman kendiliğinden yazılsın.**
 
-*Fişini tara, harcamalarını anında analiz et.*
+[![İndir](https://img.shields.io/github/v/release/EmirkanAkin/AkilliFis?label=indir&color=1DB954)](https://github.com/EmirkanAkin/AkilliFis/releases/latest)
+[![Testler](https://github.com/EmirkanAkin/AkilliFis/actions/workflows/ci.yml/badge.svg)](https://github.com/EmirkanAkin/AkilliFis/actions/workflows/ci.yml)
+[![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-1DB954)](LICENSE)
 
-<br />
-<img src="./assets/images/demo.gif" width="250" alt="Akıllı Fiş Demo" />
-<br />
-<i>Uygulama İçi Deneyim (Demo)</i>
-<br /><br />
+<img src="docs/media/ekranlar.webp" width="860" alt="Ana sayfa, okunan fişin kontrolü, analiz ve harcama listesi">
 
 </div>
 
----
+## Neler yapar?
+- **Fişi okur:** Fotoğraf çek ya da galeriden seç; mağaza, tarih, ürünler, fiyatlar ve kategoriler doldurulur.
+- **Kaydetmeden önce sorar:** Okunan her satırı düzeltebilirsin. Fişteki toplam ile ürünlerin toplamı tutmuyorsa söyler,
+  hangisinin yazılacağını sen seçersin.
+- **Bütçeyi izler:** Aylık bütçenin ne kadarını harcadığını ve geçen ayın aynı gününe göre farkı gösterir.
+- **Kategorilere ayırır:** Haftalık, aylık ve yıllık dağılım; bu haftanın gün gün harcaması.
+- **Elle de eklenir:** Fişi olmayan harcamayı kuruşuna kadar yazarsın.
+- **Kayıt istemez:** E-posta ya da parola yok; adını ve bütçeni yazıp başlarsın.
 
-## 📱 Uygulama Hakkında
+## Kurulum
+Android için [AkilliFis.apk](https://github.com/EmirkanAkin/AkilliFis/releases/latest/download/AkilliFis.apk) dosyasını
+indir ve aç. Telefon "bilinmeyen kaynak" izni ister. Dosyayı
+[SHA256SUMS.txt](https://github.com/EmirkanAkin/AkilliFis/releases/latest/download/SHA256SUMS.txt) ile doğrulayabilirsin.
 
-**Akıllı Fiş**, market ve mağaza fişlerini yapay zeka ile otomatik olarak okuyup analiz eden, kişisel bütçe yönetimini kolaylaştıran bir mobil uygulamadır. Google Gemini 2.5 Flash modeli sayesinde fiş görseli saniyeler içinde işlenir; ürünler, fiyatlar ve kategoriler otomatik olarak çıkarılır.
+> **1.x kullananlar:** Eski sürüm yeni sunucu kurallarıyla tam çalışmaz. Yeni APK'yı eskisini silmeden üzerine kur;
+> kayıtların yerinde kalır.
 
----
+## Nasıl çalışır?
+1. Fotoğraf telefonda küçültülür ve oturum jetonuyla birlikte fiş okuma sunucusuna gider.
+2. Sunucu jetonu doğrular, günlük hakkı düşer ve görseli Gemini 2.5 Flash'a okutur.
+3. Yanıt temizlenip uygulamaya döner. Sen onaylayınca fiş ve ürünleri Firestore'a tek seferde yazılır.
 
-## ✨ Özellikler
+| Klasör | İçeriği |
+| --- | --- |
+| [`app`](app) | Ekranlar (Expo Router, React Native 0.81) |
+| [`components`](components) | Ortak pencereler: kategori, takvim, uyarı |
+| [`lib`](lib) | Para, tarih ve istatistik hesapları; fiş yazma ve okuma |
+| [`store`](store) | Zustand durumu ve çevrimdışı önbellek |
+| [`sunucu`](sunucu) | Vercel'de çalışan fiş okuma işlevi |
+| [`firestore.rules`](firestore.rules) | Kimin neyi okuyup yazabileceği |
 
-| Özellik | Açıklama |
-|---|---|
-| 📷 **Akıllı Fiş Tarama** | Kamera veya galeriden fiş fotoğrafı çek, AI tüm detayları otomatik okusun |
-| 🤖 **Gemini AI Entegrasyonu** | Google'ın en güncel vision modeli ile %95+ doğruluk oranı |
-| ✏️ **Manuel Fiş Girişi** | AI olmadan da kolayca harcama ekle |
-| 📊 **Harcama Analizi** | Kategorilere göre detaylı raporlar ve grafikler |
-| 💰 **Bütçe Yönetimi** | Aylık bütçe belirle, limitlere yaklaştığında uyarı al |
-| 🔐 **Güvenli Hesap** | Firebase Authentication ile kişisel veri güvenliği |
-| ☁️ **Bulut Senkronizasyon** | Firestore ile tüm veriler anlık senkronize |
+## Güvenlik ve gizlilik
+- Kayıtlarını yalnız sen görürsün; bunu arayüz değil, sunucudaki kurallar sağlar.
+- Gemini anahtarı uygulamada bulunmaz. İstem ve model sunucudadır; uygulama yalnız fotoğraf yollayabilir.
+- Fotoğraf sunucuda saklanmaz, ancak okunmak üzere Google Gemini'ye gönderilir. Bunu istemiyorsan harcamayı elle ekle.
+- Günde 40 fiş okutulabilir.
+- **Tüm Verileri Sıfırla** fişlerini, ürünlerini, profilini ve hesabını siler.
+- Hesap telefona bağlıdır: uygulamayı silersen kayıtlarına yeniden ulaşamayabilirsin.
 
----
-
-## 🛠️ Teknoloji Yığını
-
-```
-📱 Frontend       →  React Native 0.81 + Expo 54
-🔷 Dil            →  TypeScript
-🧭 Navigasyon     →  Expo Router (File-based routing)
-🤖 Yapay Zeka     →  Google Gemini 2.5 Flash (Vision)
-🔥 Backend        →  Firebase (Auth + Firestore)
-🗄️ State          →  Zustand
-🎨 UI             →  Custom Components + Expo Linear Gradient
-📸 Kamera         →  Expo Camera + Image Manipulator
-```
-
----
-
-## 🚀 Kurulum
-
-### Gereksinimler
-
-- Node.js 18+
-- npm veya yarn
-- Expo Go uygulaması (test için) veya Android/iOS emülatör
-
-### Adımlar
+## Geliştirme
+Node.js 24+ (npm 11+) gerekir. Yerelde Firebase hesabı gerekmez, emülatörle çalışır; emülatör Java 25+ ister.
 
 ```bash
-# 1. Repoyu klonla
-git clone https://github.com/kullaniciadi/akillifis.git
-cd akillifis
-
-# 2. Bağımlılıkları yükle
-npm install
-
-# 3. Ortam değişkenlerini ayarla
-cp .env.example .env
-# .env dosyasını düzenle (aşağıya bak)
-
-# 4. Uygulamayı başlat
-npx expo start
+git clone https://github.com/EmirkanAkin/AkilliFis.git
+cd AkilliFis
+npm install && npm install --prefix sunucu
+npx firebase-tools emulators:start --only firestore,auth --project demo-akillifis
 ```
 
-### Ortam Değişkenleri
+Ayrı bir pencerede:
 
-`.env` dosyasını oluşturup aşağıdaki değerleri doldur:
-
-```env
-EXPO_PUBLIC_GEMINI_API_KEY=your_gemini_api_key
-EXPO_PUBLIC_FIREBASE_API_KEY=your_firebase_api_key
-EXPO_PUBLIC_FIREBASE_PROJECT_ID=your_project_id
+```bash
+EXPO_PUBLIC_EMULATOR=127.0.0.1 EXPO_PUBLIC_FIREBASE_API_KEY=demo EXPO_PUBLIC_FIREBASE_PROJECT_ID=demo-akillifis npx expo start --web
 ```
 
-> ⚠️ **Güvenlik:** `.env` dosyasını asla Git'e commit etme. `.gitignore` dosyasına eklenmiştir.
+| Komut | İşi |
+| --- | --- |
+| `npm run lint` | Tip denetimi ve ESLint |
+| `npm test` | Hesap ve sunucu testleri |
+| `npm run test:kurallar` | Firestore kuralları, emülatörde |
 
----
+Kendi sunucunu kurmak için `sunucu` klasörünü Vercel'e kök dizin olarak ekle, `GEMINI_API_KEY` ve `FIREBASE_PROJECT_ID`
+değişkenlerini gir, adresini uygulamada `EXPO_PUBLIC_API_URL` yap. Anahtarı asla `EXPO_PUBLIC_` ile başlatma; o
+değişkenler APK'nın içinden okunabilir.
 
-## 🤖 Gemini API Kurulumu
-
-1. [Google AI Studio](https://aistudio.google.com/app/apikey) adresine git
-2. **"Create API Key"** butonuna tıkla
-3. Oluşturulan key'i `.env` dosyasına yapıştır
-
-> API kimlik doğrulaması `x-goog-api-key` header yöntemiyle yapılmaktadır.
-
----
-
-## 📂 Proje Yapısı
-
-```
-akillifis/
-├── app/
-│   ├── (tabs)/          # Ana sekmeler (Ana Sayfa, Raporlar, Ayarlar)
-│   ├── kamera.tsx       # Fiş tarama ekranı (AI entegrasyonu)
-│   ├── fisdogrulama.tsx # AI çıktısını düzenleme ekranı
-│   ├── manuelfis.tsx    # Manuel fiş girişi
-│   ├── urundetay.tsx    # Ürün detay görünümü
-│   └── _layout.tsx      # Uygulama layout & navigasyon
-├── components/          # Yeniden kullanılabilir UI bileşenleri
-├── store/
-│   └── useStore.ts      # Zustand global state yönetimi
-├── constants/           # Renkler, sabitler
-├── firebaseConfig.ts    # Firebase yapılandırması
-└── .env                 # Ortam değişkenleri (git'e eklenmez)
-```
-
----
-
-## 📸 Nasıl Çalışır?
-
-```
-1. Kullanıcı fişi kameraya tutar veya galeriden seçer
-        ↓
-2. Görsel sıkıştırılır ve Base64'e çevrilir
-        ↓
-3. Gemini 2.5 Flash'a gönderilir (x-goog-api-key header)
-        ↓
-4. AI fişi analiz eder → JSON formatında döner
-        ↓
-5. Ürünler, fiyatlar ve kategoriler otomatik doldurulur
-        ↓
-6. Kullanıcı onaylar → Firebase Firestore'a kaydedilir
-```
-
-
-<div align="center">
-
-**Akıllı Fiş** · Emirkan Akın · 2025
-
-*Google Gemini AI & Firebase ile güçlendirilmiştir*
-
-</div>
+## Lisans
+[MIT](LICENSE) · Emirkan Akın
