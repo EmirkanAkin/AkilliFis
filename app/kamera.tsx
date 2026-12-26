@@ -134,7 +134,7 @@ export default function Kamera() {
   return (
     <View style={s.ekran}>
       <CameraView style={StyleSheet.absoluteFill} facing="back" enableTorch={isik} ref={kamera} />
-      <LinearGradient colors={["rgba(8,13,24,0.85)", "rgba(8,13,24,0)"]} style={[s.ust, { paddingTop: top + 12 }]}>
+      <LinearGradient colors={["rgba(10,11,10,0.85)", "rgba(10,11,10,0)"]} style={[s.ust, { paddingTop: top + 12 }]}>
         <IkonDugme ad="kapat" etiket="Kapat" bas={() => router.back()} zemin={KAPLAMA} />
         <Yazi boy={16} kalin="kalin" style={s.yonerge}>Fişin tamamı görünsün</Yazi>
         <IkonDugme ad="isik" etiket={isik ? "Işığı kapat" : "Işığı aç"} bas={() => setIsik((x) => !x)} pasif={mesgul} renk={isik ? RENK.vurguUstu : RENK.yazi} zemin={isik ? RENK.vurgu : KAPLAMA} />
@@ -150,7 +150,7 @@ export default function Kamera() {
         </View>
       </View>
 
-      <LinearGradient colors={["rgba(8,13,24,0)", "rgba(8,13,24,0.92)"]} style={[s.alt, { paddingBottom: bottom + 22 }]}>
+      <LinearGradient colors={["rgba(10,11,10,0)", "rgba(10,11,10,0.92)"]} style={[s.alt, { paddingBottom: bottom + 22 }]}>
         <AltDugme ad="galeri" metin="Galeri" bas={galeridenSec} pasif={mesgul} />
         <Pressable accessibilityRole="button" accessibilityLabel={mesgul ? "Okumayı durdur" : "Fotoğraf çek"} onPress={() => { titret(); if (mesgul) vazgec(); else fotografCek(); }} style={({ pressed }) => [s.deklansor, pressed && s.basili]}>
           <View style={s.deklansorIc}>{mesgul && <Ikon ad="dur" boy={34} renk={RENK.vurguUstu} kalinlik={2.4} />}</View>
@@ -169,7 +169,7 @@ const AltDugme = ({ ad, metin, bas, pasif }: { ad: "galeri" | "kalem"; metin: st
   </View>
 );
 
-const KAPLAMA = "rgba(14,22,38,0.7)";
+const KAPLAMA = "rgba(16,17,16,0.7)";
 const KALIN = 5;
 const YAY = 26;
 const KOSELER = [

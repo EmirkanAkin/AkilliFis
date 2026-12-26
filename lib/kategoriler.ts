@@ -15,7 +15,7 @@ export const KATEGORILER: Record<string, { renk: string; ikon: IkonAdi }> = {
   Giyim: { renk: "#ff938a", ikon: "gomlek" },
   Sağlık: { renk: "#6fd3d6", ikon: "saglik" },
   Eğlence: { renk: "#d59cf0", ikon: "oyun" },
-  Diğer: { renk: "#a6b3cd", ikon: "etiket" },
+  Diğer: { renk: "#a7aba6", ikon: "etiket" },
 };
 
 /** Bilinmeyen kategori de "Diğer" görünümüyle çizilir. */

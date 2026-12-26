@@ -1,9 +1,9 @@
 // Uygulamanın renkleri ve yazı tipleri. Ekranlarda başka renk kodu yazılmaz.
 export const RENK = {
-  zemin: "#0e1626", panel: "#18233a", cizgi: "#2a3858", yazi: "#eff3fb", soluk: "#a6b3cd",
-  vurgu: "#ffc65c", vurguUstu: "#211603", cubuk: "#4a5f8f", gecen: "#7f8fb3", hata: "#ff9d94",
+  zemin: "#101110", panel: "#1b1d1b", cizgi: "#2d302d", yazi: "#f3f4f1", soluk: "#a7aba6",
+  vurgu: "#5fcf86", vurguUstu: "#06180d", cubuk: "#4a514b", gecen: "#858d86", hata: "#ff9d94",
   // Fiş kâğıdının üstündekiler
-  kagit: "#f7f8fb", murekkep: "#14203a", murekkepSoluk: "#55617c", kagitCizgi: "#c6cddd", kagitDugme: "#e4e8f1", kagitDolu: "#2f62c9",
+  kagit: "#f7f7f5", murekkep: "#161616", murekkepSoluk: "#5f5f5c", kagitCizgi: "#cfcfca", kagitDugme: "#e9e9e5", kagitDolu: "#1f7a45",
   uyari: "#ffe3a6", uyariCizgi: "#8a6516", kagitHata: "#b3261e",
 };
 /** `app/_layout.tsx` içinde yüklenir. */

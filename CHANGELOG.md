@@ -1,7 +1,7 @@
 ## 2.3.0
 
 **Yeni görünüm**
-- Bütün ekranlar baştan tasarlandı: lacivert zemin, sarı vurgu, fişler gerçek kâğıt gibi.
+- Bütün ekranlar baştan tasarlandı: koyu zemin, yumuşak yeşil, fişler gerçek kâğıt gibi.
 - Alttaki menü arayüzden ayrıldı; kamera düğmesi ortada ve her sekmeden açılıyor.
 - Analiz, harcamanı geçen haftanın, ayın ya da yılın aynı gününe kadar olan kısmıyla karşılaştırıyor.
 

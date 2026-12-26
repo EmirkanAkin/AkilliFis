@@ -49,7 +49,7 @@ export function TakvimModal({ acik, tarih, sec, kapat }: { acik: boolean; tarih:
 }
 
 const s = StyleSheet.create({
-  zemin: { flex: 1, justifyContent: "center", paddingHorizontal: 20, backgroundColor: "rgba(4,8,16,0.78)" },
+  zemin: { flex: 1, justifyContent: "center", paddingHorizontal: 20, backgroundColor: "rgba(6,7,6,0.78)" },
   kutu: { borderRadius: 24, borderWidth: 1, borderColor: RENK.cizgi, padding: 16, backgroundColor: RENK.panel },
   ust: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingLeft: 6 },
   kapat: { marginRight: -6 },
