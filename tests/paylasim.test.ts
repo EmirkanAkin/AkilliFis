@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { paylasimSec } from "../lib/paylasim.ts";
+import { paylasimSec, TOPLU_EN_COK } from "../lib/paylasim.ts";
 
-test("paylaşılanlardan ilk fotoğraf ya da PDF alınır", () => {
+test("paylaşılanlardan yalnız fotoğraf ve PDF alınır", () => {
   const yazi = { value: "Fişin ekte", contentUri: null, contentMimeType: null };
   const pdf = { value: "content://posta/1", contentUri: "file:///c/fis.pdf", contentMimeType: "application/pdf", originalName: "fis.pdf" };
-  assert.deepEqual(paylasimSec([yazi, pdf]), { pdf: true, uri: "file:///c/fis.pdf", ad: "fis.pdf", kaynak: "content://posta/1" });
-  assert.deepEqual(paylasimSec([{ contentUri: "file:///c/a", contentMimeType: "image/*" }]), { pdf: false, uri: "file:///c/a", ad: "Fotoğraf", kaynak: "file:///c/a" });
-  assert.equal(paylasimSec([]), null);
-  assert.equal(paylasimSec([yazi, { contentUri: "file:///c/a.mp4", contentMimeType: "video/mp4" }]), null);
-  assert.equal(paylasimSec([{ contentUri: "https://x.com/a.jpg", contentMimeType: "image/jpeg" }]), null);
+  const foto = { contentUri: "file:///c/a", contentMimeType: "image/*" };
+  assert.deepEqual(paylasimSec([yazi, pdf, foto]), [{ uri: "file:///c/fis.pdf", pdf: "fis.pdf", kaynak: "content://posta/1" }, { uri: "file:///c/a", kaynak: "file:///c/a" }]);
+  assert.deepEqual(paylasimSec([yazi, { contentUri: "file:///c/a.mp4", contentMimeType: "video/mp4" }, { contentUri: "https://x.com/a.jpg", contentMimeType: "image/jpeg" }]), []);
+  assert.equal(paylasimSec(Array(TOPLU_EN_COK + 5).fill(foto)).length, TOPLU_EN_COK);
 });

@@ -5,13 +5,14 @@ import { Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, View } from "re
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Dugme, Girdi, SecimKutusu, UstBar, Yazi } from "../components/ortak/arayuz";
+import { FisFotosu } from "../components/fis/FisFotosu";
 import { Kagit } from "../components/fis/Kagit";
 import { KategoriSecici } from "../components/fis/KategoriSecici";
 import { MukerrerUyari } from "../components/fis/MukerrerUyari";
 import { KategoriTasi, UrunSatiri } from "../components/fis/Satirlar";
 import { TakvimModal } from "../components/ortak/TakvimModal";
 import { UrunPenceresi } from "../components/fis/UrunPenceresi";
-import { fisKaydet } from "../lib/veri/fisler";
+import { cekimiKaydet } from "../lib/veri/cekimler";
 import { mukerrerBul } from "../lib/istatistik";
 import type { FisUrunu } from "../lib/veri/kayit";
 import { paraGirdi, paraOku, paraYaz } from "../lib/para";
@@ -22,8 +23,9 @@ import { useStore } from "../lib/veri/useStore";
 
 export default function ManuelEkle() {
   const router = useRouter();
-  /** Okunamayan fotoğraf yerine elle giriliyor. */
-  const { fotodan } = useLocalSearchParams<{ fotodan?: string }>();
+  /** Okunamayan ya da okunması beklenmeyen fiş elle giriliyor. */
+  const { cekim } = useLocalSearchParams<{ cekim?: string }>();
+  const foto = useStore((d) => d.kuyruk.find((c) => c.id === cekim)?.foto);
   const geri = useGeri();
   const { bottom } = useSafeAreaInsets();
   const [magaza, setMagaza] = useState("");
@@ -48,8 +50,7 @@ export default function ManuelEkle() {
     if (eksikler.length) return;
     if (!mukerrereRagmen && mukerrerBul(useStore.getState().tumFisler, { magaza, tarih, toplam })) return setMukerrer(true);
     setMukerrer(false);
-    fisKaydet({ magaza, tarih, kategori, toplam }, urunler);
-    if (fotodan) useStore.getState().setFoto(null);
+    cekimiKaydet(cekim, { magaza, tarih, kategori, toplam }, urunler);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     router.dismissTo("/(tabs)");
   };
@@ -58,6 +59,7 @@ export default function ManuelEkle() {
     <KeyboardAvoidingView style={s.ekran} behavior="padding">
       <UstBar baslik="Harcama ekle" ikon="kapat" geri={geri} />
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.icerik}>
+        {cekim && foto && <FisFotosu foto={foto} nerede={{ cekim }} />}
         <Girdi etiket="Tutar" value={miktar} onChangeText={(t) => setMiktar((eski) => paraGirdi(t, eski))} keyboardType="decimal-pad" placeholder="0,00" maxLength={14} birim="TL" style={s.buyuk} />
         <Girdi etiket="Mağaza" value={magaza} onChangeText={setMagaza} autoCapitalize="words" maxLength={80} placeholder="Örn. Migros" />
         <SecimKutusu etiket="Tarih" bas={() => ac("tarih")}>

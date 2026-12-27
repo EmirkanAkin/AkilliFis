@@ -2,7 +2,7 @@ import Constants from "expo-constants";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AltPencere } from "../../components/ortak/AltPencere";
@@ -13,6 +13,9 @@ import { UyariModal } from "../../components/ortak/UyariModal";
 import { GOOGLE_VAR, googleIleGir, googleIleOnayla, googleIzniniBirak } from "../../lib/veri/google";
 import type { IkonAdi } from "../../lib/ikonlar";
 import { ayOzeti } from "../../lib/istatistik";
+import { excelYap } from "../../lib/tablo";
+import { tarihYaz } from "../../lib/tarih";
+import { saklananAdet, saklananlariTemizle, tabloPaylas } from "../../lib/veri/dosya";
 import { geriBildirimGonder, herSeyiSil } from "../../lib/veri/oturum";
 import { paraKisa } from "../../lib/para";
 import { KENAR, MENU_YERI, RENK } from "../../lib/tema";
@@ -37,6 +40,8 @@ export default function Profil() {
   const butce = useStore((d) => d.butce);
   const tumFisler = useStore((d) => d.tumFisler);
   const googleBagli = useStore((d) => d.googleBagli);
+  const fotoSakla = useStore((d) => d.fotoSakla);
+  const [fotoSor, setFotoSor] = useState(0);
   const [baglaniyor, setBaglaniyor] = useState(false);
   const [silmeAcik, setSilmeAcik] = useState(false);
   const [siliniyor, setSiliniyor] = useState(false);
@@ -71,6 +76,19 @@ export default function Profil() {
     }
   };
 
+  const saklamayiDegistir = () => {
+    useStore.getState().profilYaz({ fotoSakla: !fotoSakla });
+    if (fotoSakla) setFotoSor(saklananAdet());
+  };
+  const excelAl = async () => {
+    if (!tumFisler.length) return setBilgi({ baslik: "Henüz kayıt yok", mesaj: "İlk harcamanı ekledikten sonra dosyayı buradan alabilirsin." });
+    try {
+      await tabloPaylas(`AkilliFis ${tarihYaz(new Date())}.xlsx`, excelYap(tumFisler));
+    } catch {
+      setBilgi({ baslik: "Dosya hazırlanamadı", mesaj: "Telefonunda yer kalmamış olabilir. Biraz sonra yeniden dene." });
+    }
+  };
+
   const surumeBak = async () => {
     ertele(false); // daha önce "Sonra" dendiyse güncelleme penceresi yeniden açılır
     if (guncelleme === "hazir" || guncelleme === "apk") return;
@@ -102,6 +120,10 @@ export default function Profil() {
           <Ayar ikon="kart" ad="Aylık bütçe" deger={`${paraKisa(butce)} TL`} bas={() => router.push("/butcemodal")} son />
         </View>
         <View style={s.grup}>
+          <Ayar ikon="galeri" ad="Fiş fotoğraflarını sakla" not="İade ve garanti için. Yalnız bu telefonda durur." acik={fotoSakla} bas={saklamayiDegistir} />
+          <Ayar ikon="tablo" ad="Kayıtlarını Excel'e aktar" not="Bütün fişlerin ve ürünlerin tek dosyada." bas={excelAl} son />
+        </View>
+        <View style={s.grup}>
           {GOOGLE_VAR && (
             <Ayar
               ikon="hesap"
@@ -130,24 +152,34 @@ export default function Profil() {
         kapat={() => setSilmeAcik(false)}
         butonlar={[{ metin: "Vazgeç", bas: () => setSilmeAcik(false) }, { metin: "Hepsini sil", bas: sifirla, ana: true, sil: true }]}
       />
+      <UyariModal
+        acik={fotoSor > 0}
+        baslik="Saklanan fotoğraflar silinsin mi?"
+        mesaj={`Bundan sonra kaydettiğin fişlerin fotoğrafı saklanmayacak. Telefonunda ${fotoSor} fotoğraf duruyor.`}
+        kapat={() => setFotoSor(0)}
+        butonlar={[{ metin: "Kalsın", bas: () => setFotoSor(0) }, { metin: "Sil", bas: () => { saklananlariTemizle(new Set()); setFotoSor(0); }, ana: true, sil: true }]}
+      />
       <UyariModal acik={bilgi !== null} baslik={bilgi?.baslik ?? ""} mesaj={bilgi?.mesaj ?? ""} kapat={() => setBilgi(null)} butonlar={[{ metin: "Tamam", bas: () => setBilgi(null) }]} />
       <BizeYaz acik={mesajAcik} kapat={() => setMesajAcik(false)} sonuc={setBilgi} />
     </View>
   );
 }
 
-interface AyarOzellik { ikon: IkonAdi; ad: string; deger?: string; not?: string; bas?: () => void; mesgul?: boolean; tamam?: boolean; son?: boolean }
-function Ayar({ ikon, ad, deger, not, bas, mesgul, tamam, son }: AyarOzellik) {
+interface AyarOzellik { ikon: IkonAdi; ad: string; deger?: string; not?: string; bas?: () => void; mesgul?: boolean; tamam?: boolean; acik?: boolean; son?: boolean }
+/** `acik` verilirse satır bir anahtardır. */
+function Ayar({ ikon, ad, deger, not, bas, mesgul, tamam, acik, son }: AyarOzellik) {
   const basilir = !!bas && !mesgul && !tamam;
+  const anahtar = acik !== undefined;
   return (
-    <Pressable accessibilityRole={basilir ? "button" : undefined} disabled={!basilir} onPress={() => { titret(); bas?.(); }} style={({ pressed }) => [s.ayar, !son && s.cizgili, pressed && s.basili]}>
+    <Pressable accessibilityRole={anahtar ? "switch" : basilir ? "button" : undefined} aria-checked={acik} disabled={!basilir} onPress={() => { titret(); bas?.(); }} style={({ pressed }) => [s.ayar, !son && s.cizgili, pressed && s.basili]}>
       <Ikon ad={ikon} boy={22} renk={RENK.soluk} />
       <View style={s.esnek}>
         <Yazi boy={16} kalin="orta">{ad}</Yazi>
         {not && <Yazi boy={13} renk={RENK.soluk}>{not}</Yazi>}
       </View>
       {deger !== undefined && <Yazi boy={16} kalin="kalin" numberOfLines={1} style={s.deger}>{deger}</Yazi>}
-      {mesgul ? <ActivityIndicator color={RENK.vurgu} /> : tamam ? <Ikon ad="tik" boy={20} renk={RENK.vurgu} kalinlik={2.4} /> : basilir ? <Ikon ad="sag" boy={16} renk={RENK.soluk} /> : null}
+      {anahtar && <View pointerEvents="none" importantForAccessibility="no-hide-descendants"><Switch value={acik} trackColor={{ false: RENK.cubuk, true: RENK.vurgu }} thumbColor={RENK.yazi} /></View>}
+      {anahtar ? null : mesgul ? <ActivityIndicator color={RENK.vurgu} /> : tamam ? <Ikon ad="tik" boy={20} renk={RENK.vurgu} kalinlik={2.4} /> : basilir ? <Ikon ad="sag" boy={16} renk={RENK.soluk} /> : null}
     </Pressable>
   );
 }

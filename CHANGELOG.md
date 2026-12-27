@@ -1,10 +1,21 @@
-## 2.4.2
+## 2.5.0
 
 Bu sürüm için yeni APK gerekir. Eskisini silmeden üzerine kur, kayıtların yerinde kalır.
 
+**Çek, unut**
+- Fişleri art arda çek; okunmasını beklemen gerekmez. İnternetin yoksa telefonda durur, bağlantı gelince kendiliğinden okunur.
+- Bekleyen fişler tek listede: hangisi okundu, hangisi sırada, hangisi okunamadı.
+- Galeriden bir seferde 10 fotoğraf seçebilirsin.
+- Fişi kontrol ederken ya da elle yazarken fotoğrafı üstte durur; dokununca büyür.
+
 **Paylaş menüsü**
-- Galeriden, WhatsApp'tan ya da e-postadan gelen fiş fotoğrafını "Paylaş" deyip AkıllıFiş'i seçerek okutabilirsin.
+- Galeriden, WhatsApp'tan ya da e-postadan gelen fiş fotoğraflarını "Paylaş" deyip AkıllıFiş'i seçerek okutabilirsin.
 - PDF faturalar da aynı yoldan okunuyor (en çok 3 MB).
+
+**Kayıtların**
+- Analizde geçmiş haftalara, aylara ve yıllara gidebilirsin.
+- Bütün fişlerini ve ürünlerini Excel dosyası olarak alabilirsin: Profil, "Kayıtlarını Excel'e aktar".
+- İstersen kaydettiğin fişin fotoğrafı da dursun: Profil, "Fiş fotoğraflarını sakla". Fotoğraflar yalnız telefonunda kalır.
 
 **Düzeltmeler**
 - Klavye açılınca yazdığın alan altında kalmıyor.

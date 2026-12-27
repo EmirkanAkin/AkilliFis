@@ -21,10 +21,12 @@
 - **Yanlışı yakalar:** Ürünlerin toplamı fişi tutmuyorsa hatalı fiyatı bulur, doğrusunu önerir. Kaydetmeden önce her
   satırı düzeltebilirsin.
 - **Bütçeni izler:** Bu ay ne kadar harcadığını, ne kadar kaldığını ve geçen ayın aynı gününe göre farkı gösterir.
-- **Paranın yerini gösterir:** Haftayı, ayı ve yılı öncekiyle kıyaslar, harcamayı kategorilere ayırır.
+- **Paranın yerini gösterir:** Haftayı, ayı ve yılı öncekiyle kıyaslar, harcamayı kategorilere ayırır; geçmiş dönemlere
+  de bakabilirsin.
 - **Fişsiz de olur:** Fişi olmayan harcamayı elle, kuruşuna kadar yazarsın.
-- **İnternetsiz çalışır:** Fiş önce telefona yazılır, bağlantı gelince buluta gider. Okunamayan fotoğraf silinmez, sonra
-  yeniden okutursun.
+- **Beklemeden çekersin:** Fişleri art arda çek, arkada okunsun. İnternet yoksa telefonda durur, bağlantı gelince
+  kendiliğinden okunur ve kontrol etmen için listede bekler.
+- **Kayıtların senindir:** Bütün fişlerini ve ürünlerini Excel dosyası olarak alırsın.
 - **Kayıt istemez:** Adını ve bütçeni yazıp başlarsın. İstersen Google hesabını bağlarsın; telefon değişse de fişlerin
   geri gelir.
 
@@ -36,7 +38,7 @@
 
 Güncellemeler uygulamanın içinden gelir: "Güncelleme hazır" çıkınca **Güncelle** demen yeter, yeniden APK indirmezsin.
 Elle bakmak için **Profil** içindeki **Sürüm** satırına dokun.
-Ara sıra yeni APK gerekir (2.4.2 böyle); uygulama bunu söyler. Eskisini silmeden üzerine kur, kayıtların yerinde kalır.
+Ara sıra yeni APK gerekir (2.5.0 böyle); uygulama bunu söyler. Eskisini silmeden üzerine kur, kayıtların yerinde kalır.
 
 ## Görünüm
 | Harcamalar | Fiş tutunca | Elle ekleme | Haftalık kıyas |
@@ -45,8 +47,10 @@ Ara sıra yeni APK gerekir (2.4.2 böyle); uygulama bunu söyler. Eskisini silme
 
 ## Güvenlik ve gizlilik
 - Kayıtlarını yalnız sen görürsün; bunu arayüz değil, sunucudaki kurallar sağlar.
-- Fotoğraf ve PDF saklanmaz, yalnız okunmak için Google Gemini'ye gönderilir; Google hizmetini geliştirmek için inceleyebilir.
+- Fotoğraf ve PDF sunucuda saklanmaz, yalnız okunmak için Google Gemini'ye gönderilir; Google hizmetini geliştirmek için inceleyebilir.
   İstemiyorsan harcamayı elle ekle. Gemini anahtarı uygulamada değil, sunucudadır.
+- Fişi kaydedince fotoğrafı telefondan da silinir. İstersen Profil'den saklamayı açarsın; o zaman yalnız telefonunda
+  durur, telefonun Google yedeğine de girmez.
 - Günde 40 fiş okutabilirsin, hak gece yarısı yenilenir; okunamayan fiş haktan düşmez. Bütün kullanıcıların toplamı günde 500 fiştir.
 - **Bütün verilerimi sil** fişlerini, profilini, bize yazdıklarını ve hesabını hem telefondan hem buluttan siler; geriye
   yalnız adsız bir okuma sayısı kalır.

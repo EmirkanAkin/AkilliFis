@@ -58,8 +58,28 @@ export function sonYediGun(fisler: FisOzeti[], bugun = new Date()) {
   return gunler;
 }
 
-/** Dönemin gün gün büyüyen harcaması ve bir önceki dönem. Karşılaştırma bugünün denk geldiği güne kadardır. */
-export function birikim(fisler: FisOzeti[], donem: Donem, bugun = new Date()) {
+/** `geri` dönem öncesinin son günü; 0 ise bugün. Bütün dönem hesapları bu günle yapılır. */
+export function donemGunu(donem: Donem, geri: number, bugun = new Date()): Date {
+  if (geri === 0) return bugun;
+  const [yil, ay] = [bugun.getFullYear(), bugun.getMonth()];
+  if (donem === "BU YIL") return new Date(yil - geri, 11, 31);
+  if (donem === "BU AY") return new Date(yil, ay - geri + 1, 0);
+  const bas = haftaBasi(bugun);
+  return new Date(bas.getFullYear(), bas.getMonth(), bas.getDate() - 7 * geri + 6);
+}
+
+/** En eski fişe ulaşmak için kaç dönem geri gidilir? */
+export function enCokGeri(fisler: FisOzeti[], donem: Donem, bugun = new Date()): number {
+  const ilk = fisler.reduce<Date | null>((e, f) => { const d = tarihOku(f.tarih); return d && (!e || d < e) ? d : e; }, null);
+  if (!ilk) return 0;
+  const yil = bugun.getFullYear() - ilk.getFullYear();
+  if (donem === "BU YIL") return Math.max(0, yil);
+  if (donem === "BU AY") return Math.max(0, yil * 12 + bugun.getMonth() - ilk.getMonth());
+  return Math.max(0, gunFarki(haftaBasi(bugun), haftaBasi(ilk)) / 7);
+}
+
+/** Dönemin gün gün büyüyen harcaması ve bir önceki dönem. Süren dönem, bugünün denk geldiği güne kadar karşılaştırılır; biten dönem (`bitti`) öncekinin tamamıyla. */
+export function birikim(fisler: FisOzeti[], donem: Donem, bugun = new Date(), bitti = false) {
   const [yil, ay] = [bugun.getFullYear(), bugun.getMonth()];
   const hafta = haftaBasi(bugun);
   const [bas, son, onceki] = donem === "BU HAFTA"
@@ -80,9 +100,9 @@ export function birikim(fisler: FisOzeti[], donem: Donem, bugun = new Date()) {
   const buDonem = cizgi(bas, son);
   const oncekiDonem = cizgi(onceki, bas);
   const toplam = buDonem.at(-1)?.toplam ?? 0;
-  const oncekiToplam = oncekiDonem.filter((n) => n.gun <= simdi).at(-1)?.toplam ?? 0;
+  const oncekiToplam = oncekiDonem.filter((n) => bitti || n.gun <= simdi).at(-1)?.toplam ?? 0;
   return {
-    buDonem, oncekiDonem, simdi, toplam, oncekiToplam, oncekiBas: onceki,
+    buDonem, oncekiDonem, simdi, toplam, oncekiToplam, bas, oncekiBas: onceki,
     /** Çizimin yatay uzunluğu: iki dönemden uzun olanı. */
     uzunluk: Math.max(gunFarki(son, bas), gunFarki(bas, onceki)),
     yuzde: oncekiToplam ? Math.round(((toplam - oncekiToplam) / oncekiToplam) * 100) : null,

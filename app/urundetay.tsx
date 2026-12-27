@@ -1,15 +1,17 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BosDurum, Dugme, IkonDugme, Tutar, UstBar, Yazi } from "../components/ortak/arayuz";
 import { FisBasligi } from "../components/fis/FisBasligi";
 import { FisBilgisi } from "../components/fis/FisBilgisi";
+import { FisFotosu } from "../components/fis/FisFotosu";
 import { FisSilModal } from "../components/fis/FisSilModal";
 import { Kagit, Kesik } from "../components/fis/Kagit";
 import { UrunSatiri } from "../components/fis/Satirlar";
 import { UrunPenceresi } from "../components/fis/UrunPenceresi";
+import { saklananFoto } from "../lib/veri/dosya";
 import { bilgiGuncelle, urunleriGuncelle } from "../lib/veri/fisler";
 import { duzenlenmisToplam } from "../lib/istatistik";
 import { kategoriAdi } from "../lib/kategoriler";
@@ -26,6 +28,7 @@ export default function UrunDetay() {
   const { bottom } = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const fis = useStore((d) => d.tumFisler.find((f) => f.id === id));
+  const foto = useMemo(() => saklananFoto(id), [id]);
   const [bilgiAcik, setBilgiAcik] = useState(false);
   const [acikUrun, setAcikUrun] = useState<number | "yeni" | null>(null);
   const [silinecek, setSilinecek] = useState<string | null>(null);
@@ -65,6 +68,7 @@ export default function UrunDetay() {
             <Tutar deger={toplam} boy={29} kalin="baslik" renk={RENK.murekkep} />
           </View>
         </Kagit>
+        {foto && <FisFotosu foto={foto} nerede={{ fis: fis.id }} />}
       </ScrollView>
       <View style={[s.alt, { paddingBottom: Math.max(20, bottom + 10) }]}>
         <Dugme metin="Ürün ekle" ikon="arti" boy="buyuk" bas={() => setAcikUrun("yeni")} />
@@ -88,7 +92,7 @@ export default function UrunDetay() {
 
 const s = StyleSheet.create({
   ekran: { flex: 1, backgroundColor: RENK.zemin },
-  icerik: { paddingHorizontal: KENAR, paddingBottom: 24 },
+  icerik: { gap: 14, paddingHorizontal: KENAR, paddingBottom: 24 },
   kesik: { marginTop: 8, marginBottom: 12 },
   toplam: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 12, marginBottom: 4 },
   alt: { paddingHorizontal: KENAR, paddingTop: 12 },

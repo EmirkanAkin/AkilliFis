@@ -1,6 +1,7 @@
 import { deleteUser, onAuthStateChanged, signInAnonymously, signOut, type User } from "firebase/auth";
 import { collection, doc, getDocFromServer, onSnapshot, serverTimestamp, setDoc, waitForPendingWrites, type FirestoreError } from "firebase/firestore";
 
+import { bekleyenleriTemizle, saklananlariTasi, saklananlariTemizle } from "./dosya";
 import { auth, db, eskiBaglanti } from "./firebase";
 import { useStore } from "./useStore";
 import { esitle } from "./esitle";
@@ -77,6 +78,7 @@ export async function herSeyiSil(): Promise<boolean> {
   // Önce yerel profil: oturum kapanınca dinleyici "kurulmuş ama oturumsuz" sanıp yeni hesap açmasın.
   const google = googleBagliMi();
   useStore.getState().sifirla();
+  dosyaIsi(() => { bekleyenleriTemizle(new Set()); saklananlariTemizle(new Set()); });
   try {
     await deleteUser(user);
     return true;
@@ -84,6 +86,11 @@ export async function herSeyiSil(): Promise<boolean> {
     await signOut(auth);
     return !google; // isimsiz hesapta geriye kişisel bilgi kalmaz
   }
+}
+
+/** Fotoğraf klasörüne ulaşılamaması hesabı ve kayıtları etkilemez. */
+function dosyaIsi(is: () => void) {
+  try { is(); } catch (e) { console.warn(e); }
 }
 
 let eskiSiliniyor = false;
@@ -150,7 +157,12 @@ function esitlemeyiBaslat(user: User) {
     uid: user.uid,
     oku: s,
     yaz: (d) => s().defteriYaz(() => d),
-    hazir: () => { s().yuklendi(); eskiHesabiSil().catch(() => {}); },
+    hazir: () => {
+      s().yuklendi();
+      // Başka telefonda silinen fişin fotoğrafı burada kalmasın. Liste tam gelmediyse dokunulmaz.
+      if (s().imlec !== null) dosyaIsi(() => saklananlariTemizle(new Set(s().tumFisler.map((f) => f.id))));
+      eskiHesabiSil().catch(() => {});
+    },
     hata,
     tamam: () => { s().baglantiYaz(null); eskiHesabiSil().catch(() => {}); },
   });
@@ -171,7 +183,10 @@ export function dinle() {
       return;
     }
     if (s().uid && s().uid !== user.uid) {
+      const eski = s().tumFisler;
       s().defteriYaz((d) => hesabaTasi(d, fisKimligi));
+      const yeniId = new Map(eski.map((f, i) => [f.id, s().tumFisler[i].id]));
+      dosyaIsi(() => saklananlariTasi(yeniId));
       s().profilYaz({ profilBekliyor: false });
     }
     s().profilYaz({ uid: user.uid });

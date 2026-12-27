@@ -1,11 +1,12 @@
 import * as Haptics from "expo-haptics";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { BackHandler, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Dugme, Tutar, UstBar, Yazi, titret } from "../components/ortak/arayuz";
 import { FisBasligi } from "../components/fis/FisBasligi";
+import { FisFotosu } from "../components/fis/FisFotosu";
 import { FisBilgisi } from "../components/fis/FisBilgisi";
 import { Ikon } from "../components/ortak/Ikon";
 import { Kagit, Kesik } from "../components/fis/Kagit";
@@ -13,19 +14,27 @@ import { MukerrerUyari } from "../components/fis/MukerrerUyari";
 import { UrunSatiri } from "../components/fis/Satirlar";
 import { UrunPenceresi } from "../components/fis/UrunPenceresi";
 import { UyariModal } from "../components/ortak/UyariModal";
-import { fisKaydet } from "../lib/veri/fisler";
+import { useCekim } from "../lib/cekim";
+import { cekimiKaydet, cekimSil, taslagiYaz } from "../lib/veri/cekimler";
 import { fiyatOnerisi, mukerrerBul } from "../lib/istatistik";
 import { kategoriAdi } from "../lib/kategoriler";
 import { kurusla, paraKisa, paraYaz } from "../lib/para";
 import { KENAR, RENK } from "../lib/tema";
-import { useStore, type TaslakUrun } from "../lib/veri/useStore";
+import type { Foto, Taslak, TaslakUrun } from "../lib/veri/kuyruk";
+import { useStore } from "../lib/veri/useStore";
 
 /** Okunan fiş kaydedilmeden önce burada kontrol edilir. */
 export default function FisDogrulama() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const cekim = useCekim(id);
+  return cekim?.fis ? <Kontrol id={id} fis={cekim.fis} foto={cekim.foto} /> : <View style={s.ekran} />;
+}
+
+function Kontrol({ id, fis, foto }: { id: string; fis: Taslak; foto: Foto | null }) {
   const router = useRouter();
   const { bottom } = useSafeAreaInsets();
-  const { magazaAdi, tarih, toplamTutar, urunler, ...taslak } = useStore((d) => d.tempFis);
-  const setTempFis = useStore((d) => d.setTempFis);
+  const { magazaAdi, tarih, toplamTutar, urunler, ...taslak } = fis;
+  const setTempFis = (veri: Partial<Taslak>) => taslagiYaz(id, veri);
   const kategori = kategoriAdi(taslak.kategori);
   const [bilgiAcik, setBilgiAcik] = useState(false);
   const [acikUrun, setAcikUrun] = useState<number | "yeni" | null>(null);
@@ -49,10 +58,6 @@ export default function FisDogrulama() {
   const urunYaz = (sira: number, degisen: Partial<TaslakUrun>) =>
     setTempFis({ urunler: urunler.map((u, i) => (i === sira ? { ...u, ...degisen, okunamadi: undefined } : u)) });
   const cik = () => router.dismissTo("/(tabs)");
-  const bitir = () => {
-    useStore.getState().taslagiTemizle();
-    cik();
-  };
   const kaydet = (mukerrereRagmen = false) => {
     if (eksikler.length) return;
     if (!mukerrereRagmen && mukerrerBul(useStore.getState().tumFisler, { magaza: magazaAdi, tarih, toplam })) {
@@ -60,15 +65,15 @@ export default function FisDogrulama() {
       return setUyari("mukerrer");
     }
     setUyari(null);
-    fisKaydet({ magaza: magazaAdi, tarih, kategori, toplam }, urunler);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    bitir();
+    cekimiKaydet(id, { magaza: magazaAdi, tarih, kategori, toplam }, urunler);
   };
 
   return (
     <View style={s.ekran}>
       <UstBar baslik="Fişi kontrol et" geri={() => setUyari("cik")} />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.icerik}>
+        {foto && <FisFotosu foto={foto} nerede={{ cekim: id }} />}
         <Kagit>
           <FisBasligi bilgi={{ magaza: magazaAdi, tarih, kategori }} duzelt={() => setBilgiAcik(true)} />
           {urunler.map((u, i) => {
@@ -144,7 +149,7 @@ export default function FisDogrulama() {
         baslik="Kaydetmeden çıkılsın mı?"
         mesaj="Sonraya bırakırsan fiş ana sayfada seni bekler."
         kapat={() => setUyari(null)}
-        butonlar={[{ metin: "Kontrole dön", bas: () => setUyari(null), ana: true }, { metin: "Sonraya bırak", bas: cik }, { metin: "Fişi sil", bas: bitir, sil: true }]}
+        butonlar={[{ metin: "Kontrole dön", bas: () => setUyari(null), ana: true }, { metin: "Sonraya bırak", bas: cik }, { metin: "Fişi sil", bas: () => cekimSil(id), sil: true }]}
       />
     </View>
   );
@@ -152,7 +157,7 @@ export default function FisDogrulama() {
 
 const s = StyleSheet.create({
   ekran: { flex: 1, backgroundColor: RENK.zemin },
-  icerik: { paddingHorizontal: KENAR, paddingBottom: 24 },
+  icerik: { gap: 14, paddingHorizontal: KENAR, paddingBottom: 24 },
   esnek: { flex: 1 },
   yanYana: { flexDirection: "row", gap: 8, marginTop: 10 },
   uyari: { marginHorizontal: -10, marginVertical: 6, padding: 10, paddingTop: 4, borderRadius: 16, backgroundColor: RENK.uyari },

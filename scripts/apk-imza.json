@@ -1,6 +1,6 @@
 {
   "runtime": "2",
-  "ayar": "30e2b036ba5dd5bc",
+  "ayar": "f0d5455591e7ce10",
   "parcalar": [
     "@expo/dom-webview@58.0.2",
     "@expo/log-box@58.0.16",
@@ -34,7 +34,7 @@
     "expo-updates-interface@58.0.1",
     "expo-updates@58.0.25",
     "expo@58.1.5",
-    "react-native-gesture-handler@3.5.2",
+    "react-native-gesture-handler@3.3.0",
     "react-native-reanimated@4.7.1",
     "react-native-safe-area-context@5.11.1",
     "react-native-screens@4.31.0",

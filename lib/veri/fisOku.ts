@@ -1,38 +1,32 @@
-// Fotoğrafı küçültür ve fiş okuma sunucusuna yollar. Gemini anahtarı uygulamada değil, sunucudadır.
-import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
-
+// Fotoğrafı fiş okuma sunucusuna yollar. Gemini anahtarı uygulamada değil, sunucudadır.
 import { auth } from "./firebase";
+import { base64Oku } from "./dosya";
 import { OkumaHatasi } from "./hata";
-import { pdfOku } from "./paylasilan";
-import type { Foto, Taslak } from "./taslak";
+import type { Foto, Taslak } from "./kuyruk";
 import { kategoriAdi } from "../kategoriler";
 import { miktarAl, paraOku } from "../para";
 import { fisTarihiOlur, tarihOku, tarihYaz } from "../tarih";
 
 const ADRES = process.env.EXPO_PUBLIC_API_URL;
-const UZUN_KENAR = 2000; // uzun fişte yazı okunaklı kalır, gönderim ~1 MB altında olur
 const SURE = 45_000;
-
-/** Sunucuya gidecek base64: küçültülmüş JPEG ya da PDF'in kendisi. */
-export async function fotoyuHazirla({ uri, en, boy, pdf }: Foto): Promise<string> {
-  if (pdf) return pdfOku(uri);
-  const islem = ImageManipulator.manipulate(uri);
-  if (Math.max(en, boy) > UZUN_KENAR) islem.resize(en >= boy ? { width: UZUN_KENAR } : { height: UZUN_KENAR });
-  const gorsel = await islem.renderAsync();
-  const { base64 } = await gorsel.saveAsync({ compress: 0.7, format: SaveFormat.JPEG, base64: true });
-  if (!base64) throw new OkumaHatasi("Fotoğraf işlenemedi. Yeniden dene.");
-  return base64;
-}
+const BAGLANTI_YOK = "İnternet yok. Bağlantı gelince kendiliğinden okunacak.";
 
 const basHarfler = (metin: string) =>
   metin.trim().toLocaleLowerCase("tr-TR").replace(/(^|\s)(\S)/g, (_, b, h) => b + h.toLocaleUpperCase("tr-TR"))
     .replace(/(\d)l(?!\p{L})/gu, "$1L") // "1l" rakam gibi okunuyor
     .replace(/(\d\s*)(ml|cl|gr?|kg|cm)(?!\p{L})/giu, (_, sayi, birim) => sayi + birim.toLowerCase());
 
-export async function fisiOku(gorsel: string, iptal: AbortSignal): Promise<Taslak> {
+async function oturumJetonu(): Promise<string> {
+  await auth.authStateReady();
+  const jeton = await auth.currentUser?.getIdToken().catch(() => null); // süresi dolmuş jeton internet ister
+  if (!jeton) throw new OkumaHatasi(BAGLANTI_YOK, "baglanti");
+  return jeton;
+}
+
+export async function fisiOku(foto: Foto, iptal: AbortSignal): Promise<Taslak> {
   if (!ADRES) throw new OkumaHatasi("Bu kurulumda fiş okuma sunucusu tanımlı değil. Harcamayı elle ekleyebilirsin.");
-  const jeton = await auth.currentUser?.getIdToken();
-  if (!jeton) throw new OkumaHatasi("Oturum açılamadı. İnternet bağlantını kontrol edip yeniden dene.");
+  const gorsel = await base64Oku(foto);
+  const jeton = await oturumJetonu();
 
   const denetim = new AbortController();
   const durdur = () => denetim.abort();
@@ -49,12 +43,13 @@ export async function fisiOku(gorsel: string, iptal: AbortSignal): Promise<Tasla
     });
     veri = await yanit.json().catch(() => null);
   } catch {
-    throw new OkumaHatasi(denetim.signal.aborted ? "Sunucu zamanında yanıt vermedi. Yeniden dene." : "Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.");
+    throw denetim.signal.aborted ? new OkumaHatasi("Sunucu zamanında yanıt vermedi.", "sunucu") : new OkumaHatasi(BAGLANTI_YOK, "baglanti");
   } finally {
     clearTimeout(sayac);
     iptal.removeEventListener("abort", durdur);
   }
-  if (!yanit.ok || !veri) throw new OkumaHatasi(veri?.hata ?? "Fiş okunamadı. Biraz sonra yeniden dene.");
+  // 4xx yanıtlarda fişin kendisi okunamıyordur; oturum (401) ve okuma sınırı (429) bunun dışında.
+  if (!yanit.ok || !veri) throw new OkumaHatasi(veri?.hata ?? "Sunucu yanıt veremedi.", yanit.status === 429 ? "sinir" : yanit.status >= 400 && yanit.status < 500 && yanit.status !== 401 ? "fis" : "sunucu");
 
   // Okunamayan, ileri tarihli ya da çok eski çıkan fişte tarihi boş bırakırız; kullanıcı seçer.
   const tarih = tarihOku(veri.tarih);

@@ -21,7 +21,7 @@ EXPO_PUBLIC_EMULATOR=127.0.0.1 EXPO_PUBLIC_FIREBASE_API_KEY=demo EXPO_PUBLIC_FIR
 | `npm run test:kurallar` | Firestore kuralları, okuma hakkı ve iki telefonlu eşitleme, emülatörde |
 
 ## Nasıl çalışır?
-1. Fotoğraf telefonda küçültülür (PDF olduğu gibi kalır) ve oturum jetonuyla birlikte fiş okuma sunucusuna gider.
+1. Fotoğraf telefonda küçültülür (PDF olduğu gibi kalır) ve sıraya girer. Sıradaki fiş, internet varken oturum jetonuyla birlikte fiş okuma sunucusuna gider.
 2. Sunucu jetonu doğrular, günlük hakkı düşer, fotoğraftaysa eğimi düzeltir ve fişi Gemini'ye satır satır okutur.
 3. Ürünleri, indirimleri ve toplamı model değil kod hesaplar. Toplam tutmazsa fiş yeniden okunur.
 4. Kullanıcı onaylayınca fiş telefona yazılır ve Firestore'a gönderilir. Açılışta yalnız değişen fişler indirilir.
@@ -32,6 +32,8 @@ EXPO_PUBLIC_EMULATOR=127.0.0.1 EXPO_PUBLIC_FIREBASE_API_KEY=demo EXPO_PUBLIC_FIR
 | [`components`](../components) | Parçalar: `ortak` (menü, düğme, pencere), `fis` (fiş kâğıdı ve satırları), `giris` (ilk açılış) |
 | [`lib`](../lib) | Renkler ([`tema.ts`](../lib/tema.ts)); para, tarih ve istatistik hesapları |
 | [`lib/veri`](../lib/veri) | Durum (Zustand), telefondaki kayıt ([`kayit.ts`](../lib/veri/kayit.ts)), Firebase ve eşitleme ([`esitle.ts`](../lib/veri/esitle.ts)) |
+| [`lib/veri/cekimler.ts`](../lib/veri/cekimler.ts) | Bekleyen fişler: kuyruk ([`kuyruk.ts`](../lib/veri/kuyruk.ts)), sırayla okuma ([`okuyucu.ts`](../lib/veri/okuyucu.ts)) ve dosyalar ([`dosya.ts`](../lib/veri/dosya.ts)) |
+| [`eklentiler`](../eklentiler) | APK derlenirken çalışan Expo eklentisi: fotoğrafları telefonun Google yedeğinden çıkarır |
 | [`sunucu`](../sunucu) | Vercel'de çalışan fiş okuma işlevi |
 | [`firebase`](../firebase) | Kimin neyi okuyup yazabileceği |
 

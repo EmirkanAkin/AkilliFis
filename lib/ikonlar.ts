@@ -44,7 +44,8 @@ export const IKONLAR = {
   uyari: "M12 4l9.5 16h-19zM12 10v4.5M12 17.25v.01",
   kilit: "M6 11h12v9.5H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3M12 14.5v2.5",
   bilgi: `${daire(12, 12, 8.5)}M12 11v5M12 8v.01`,
-  dur: "M7 7h10v10H7z",
+  paylas: "M12 15V4M8 7.5L12 3.5l4 4M7 11H5v9.5h14V11h-2",
+  tablo: "M4 5h16v14H4zM4 10h16M10 5v14",
 } as const;
 
 export type IkonAdi = keyof typeof IKONLAR;

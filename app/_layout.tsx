@@ -6,12 +6,13 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { useEffect, useState } from "react";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 
 import { Guncelleme } from "../components/ortak/Guncelleme";
+import { kuyruguGetir, simdiOku } from "../lib/veri/cekimler";
 import { dinle } from "../lib/veri/oturum";
 import { RENK, YAZI } from "../lib/tema";
-import { useStore, yarimiGetir } from "../lib/veri/useStore";
+import { useStore } from "../lib/veri/useStore";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 SystemUI.setBackgroundColorAsync(RENK.zemin).catch(() => {}); // klavye açılırken arkadan siyah görünmesin
@@ -23,22 +24,29 @@ const SEFFAF = { presentation: "transparentModal", animation: "fade", contentSty
 export default function RootLayout() {
   const router = useRouter();
   const [okundu, setOkundu] = useState(useStore.persist.hasHydrated());
-  const [yarimGeldi, setYarimGeldi] = useState(false);
+  const [kuyrukGeldi, setKuyrukGeldi] = useState(false);
   const [yaziGeldi, yaziHatasi] = useFonts({
     [YAZI.duz]: require("../assets/fonts/Figtree-Regular.ttf"),
     [YAZI.orta]: require("../assets/fonts/Figtree-Medium.ttf"),
     [YAZI.kalin]: require("../assets/fonts/Figtree-SemiBold.ttf"),
     [YAZI.baslik]: require("../assets/fonts/Figtree-Bold.ttf"),
   });
-  const hazir = okundu && yarimGeldi && (yaziGeldi || !!yaziHatasi);
+  const hazir = okundu && kuyrukGeldi && (yaziGeldi || !!yaziHatasi);
 
   // Kayıtlı profil okunmadan yönlendirme yapmayız; yoksa kurulum ekranı bir an görünür.
   useEffect(() => useStore.persist.onFinishHydration(() => setOkundu(true)), []);
-  useEffect(() => { yarimiGetir().finally(() => setYarimGeldi(true)); }, []);
+  useEffect(() => { kuyruguGetir().finally(() => setKuyrukGeldi(true)); }, []);
   useEffect(() => {
     if (!hazir) return;
     SplashScreen.hideAsync().catch(() => {});
     return dinle();
+  }, [hazir]);
+  // Bekleyen fişler uygulama açılınca, öne gelince ve internet gelince okunur.
+  useEffect(() => {
+    if (!hazir) return;
+    simdiOku();
+    const abonelik = AppState.addEventListener("change", (durum) => { if (durum === "active") simdiOku(); });
+    return () => abonelik.remove();
   }, [hazir]);
 
   useEffect(() => {
@@ -67,6 +75,9 @@ export default function RootLayout() {
         <Stack.Screen name="ilkgiris-butce" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="kamera" options={MODAL} />
+        <Stack.Screen name="cekim" options={MODAL} />
+        <Stack.Screen name="bekleyenler" />
+        <Stack.Screen name="foto" options={{ animation: "fade" }} />
         <Stack.Screen name="urundetay" />
         <Stack.Screen name="fisdogrulama" />
         <Stack.Screen name="manuelfis" options={MODAL} />

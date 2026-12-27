@@ -2,7 +2,7 @@
   "expo": {
     "name": "AkilliFis",
     "slug": "AkilliFis",
-    "version": "2.4.2",
+    "version": "2.5.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "akillifis",
@@ -60,7 +60,8 @@
       "expo-quick-actions",
       "expo-font",
       "expo-status-bar",
-      ["expo-sharing", { "android": { "enabled": true, "singleShareMimeTypes": ["image/*", "application/pdf"] } }]
+      ["expo-sharing", { "android": { "enabled": true, "singleShareMimeTypes": ["image/*", "application/pdf"], "multipleShareMimeTypes": ["image/*", "application/pdf"] } }],
+      "./eklentiler/yedek"
     ],
     "experiments": {
       "typedRoutes": true,

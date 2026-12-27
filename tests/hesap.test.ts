@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { aramaMetni, ayOzeti, birikim, donemFisleri, fisSirala, fisteAra, fiyatOnerisi, duzenlenmisToplam, kategoriDagilimi, mukerrerBul, sonYediGun } from "../lib/istatistik.ts";
+import { aramaMetni, ayOzeti, birikim, donemFisleri, donemGunu, enCokGeri, fisSirala, fisteAra, fiyatOnerisi, duzenlenmisToplam, kategoriDagilimi, mukerrerBul, sonYediGun } from "../lib/istatistik.ts";
 import { miktarAl, miktarMetni, miktarOku, paraGirdi, paraOku, paraYaz } from "../lib/para.ts";
 import { ayBasligi, fisTarihiOlur, gunAy, haftaBasi, tarihOku, tarihYaz } from "../lib/tarih.ts";
 
@@ -123,4 +123,18 @@ test("arama ürün adına da bakar, Türkçe harf aranmaz", () => {
   const fis = { magaza_adi: "ŞOK", urunler: [{ ad: "Süt 1 L" }, { ad: "Çay" }] };
   const ara = (m: string) => fisteAra(fis, "Market", aramaMetni(m));
   assert.deepEqual([ara(""), ara("sok"), ara("MARKET"), ara("sut"), ara("ÇAY"), ara("ekmek")], [{}, {}, {}, { urun: "Süt 1 L" }, { urun: "Çay" }, null]);
+});
+
+test("geçmiş dönem: biten ay, öncekinin tamamıyla karşılaştırılır", () => {
+  const bugun = new Date(2026, 11, 27, 15);
+  const gun = (d: "BU HAFTA" | "BU AY" | "BU YIL", geri: number) => tarihYaz(donemGunu(d, geri, bugun));
+  assert.deepEqual([gun("BU AY", 0), gun("BU AY", 1), gun("BU AY", 10), gun("BU AY", 12)], ["27.12.2026", "30.11.2026", "28.02.2026", "31.12.2025"]);
+  assert.deepEqual([gun("BU HAFTA", 1), gun("BU HAFTA", 52), gun("BU YIL", 2)], ["20.12.2026", "28.12.2025", "31.12.2024"]);
+
+  const liste = [f("a", "10.02.2026", 50), f("b", "31.01.2026", 100), f("c", "05.01.2026", 100)];
+  const subat = birikim(liste, "BU AY", donemGunu("BU AY", 10, bugun), true);
+  assert.deepEqual([subat.toplam, subat.oncekiToplam, subat.yuzde], [50, 200, -75]); // 31 Ocak da sayılır
+  assert.equal(donemFisleri(liste, "BU AY", donemGunu("BU AY", 11, bugun)).length, 2);
+  assert.deepEqual([enCokGeri(liste, "BU AY", bugun), enCokGeri(liste, "BU YIL", bugun), enCokGeri(liste, "BU HAFTA", bugun), enCokGeri([], "BU AY", bugun)], [11, 0, 50, 0]);
+  assert.equal(enCokGeri([f("ileri", "05.01.2027", 1)], "BU AY", bugun), 0);
 });

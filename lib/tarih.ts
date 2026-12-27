@@ -31,9 +31,21 @@ export const gunAyYil = (metin: unknown) => {
   const d = tarihOku(metin);
   return d ? `${d.getDate()} ${AYLAR[d.getMonth()]} ${d.getFullYear()}` : "Tarih yok";
 };
+/** "27 Aralık 14.05" */
+export const saatliGun = (an: number) => {
+  const d = new Date(an);
+  return `${d.getDate()} ${AYLAR[d.getMonth()]} ${iki(d.getHours())}.${iki(d.getMinutes())}`;
+};
 export const ayBasligi = (metin: unknown) => {
   const d = tarihOku(metin);
   return d ? `${AYLAR[d.getMonth()]} ${d.getFullYear()}` : "Tarihsiz";
+};
+
+/** Haftanın ilk gününden "14-20 Aralık" ya da "30 Kasım - 6 Aralık". */
+export const haftaAraligi = (bas: Date) => {
+  const son = new Date(bas.getFullYear(), bas.getMonth(), bas.getDate() + 6);
+  const bitis = `${son.getDate()} ${AYLAR[son.getMonth()]}`;
+  return bas.getMonth() === son.getMonth() ? `${bas.getDate()}-${bitis}` : `${bas.getDate()} ${AYLAR[bas.getMonth()]} - ${bitis}`;
 };
 
 export const haftaBasi = (bugun: Date) =>

@@ -1,6 +1,7 @@
 // Fişleri telefondaki deftere yazar; buluta gönderme işi esitle.ts'tedir. Bu yüzden internet yokken de anında biter.
 import { collection, doc } from "firebase/firestore";
 
+import { fotoSil, saklananFoto } from "./dosya";
 import { db } from "./firebase";
 import { useStore } from "./useStore";
 import { fisKaldir, fisYaz, type Fis, type FisUrunu } from "./kayit";
@@ -15,10 +16,12 @@ export const fisKimligi = () => doc(collection(db, "Fisler")).id;
 const temizUrunler = (liste: FisUrunu[]): FisUrunu[] =>
   liste.slice(0, EN_COK_URUN).map((u) => ({ ad: u.ad.trim().slice(0, 120), fiyat: kurusla(u.fiyat), kategori: u.kategori, ...miktarAl(u) }));
 
-export function fisKaydet(fis: YeniFis, urunler: FisUrunu[]) {
+/** Yeni fişin kimliğini döner. */
+export function fisKaydet(fis: YeniFis, urunler: FisUrunu[]): string {
   const { defteriYaz } = useStore.getState();
+  const id = fisKimligi();
   defteriYaz((d) => fisYaz(d, {
-    id: fisKimligi(),
+    id,
     magaza_adi: fis.magaza.trim().slice(0, 80),
     tarih: fis.tarih,
     kategori: fis.kategori,
@@ -27,6 +30,7 @@ export function fisKaydet(fis: YeniFis, urunler: FisUrunu[]) {
     urunler: temizUrunler(urunler.length ? urunler : [{ ad: "Genel Harcama", fiyat: fis.toplam, kategori: fis.kategori }]),
   }));
   simdiGonder();
+  return id;
 }
 
 function degistir(fisId: string, degisen: Partial<Fis>) {
@@ -42,5 +46,7 @@ export const bilgiGuncelle = (fisId: string, b: { magaza: string; tarih: string;
 
 export function fisSil(fisId: string) {
   useStore.getState().defteriYaz((d) => fisKaldir(d, fisId));
+  const foto = saklananFoto(fisId);
+  if (foto) fotoSil(foto);
   simdiGonder();
 }

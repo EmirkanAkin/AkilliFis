@@ -2,163 +2,87 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useRouter } from "expo-router";
+import { useEffect, useRef, useState } from "react";
 import { Linking, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { FotoEkrani } from "../components/fis/FotoEkrani";
+import { FotoBilgisi } from "../components/fis/FotoBilgisi";
 import { Dugme, IkonDugme, UstBar, Yazi, titret } from "../components/ortak/arayuz";
-import { Ikon } from "../components/ortak/Ikon";
 import { UyariModal } from "../components/ortak/UyariModal";
 import { useGeri } from "../lib/geri";
-import { fisiOku, fotoyuHazirla } from "../lib/veri/fisOku";
-import { OkumaHatasi } from "../lib/veri/hata";
+import { TOPLU_EN_COK } from "../lib/paylasim";
 import { KENAR, RENK } from "../lib/tema";
-import { taslakVar, type Foto } from "../lib/veri/taslak";
+import { cekimleriEkle } from "../lib/veri/cekimler";
 import { useStore } from "../lib/veri/useStore";
 
 export default function Kamera() {
   const router = useRouter();
   const geri = useGeri();
-  const { oku: hemenOku } = useLocalSearchParams<{ oku?: string }>();
   const { top, bottom } = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const [izin, izinIste] = useCameraPermissions();
   const [isik, setIsik] = useState(false);
   const kamera = useRef<CameraView>(null);
-  const iptal = useRef<AbortController | null>(null);
-  const foto = useStore((d) => d.foto);
-  const fotoBilgisi = useStore((d) => d.fotoBilgisi);
-  const { setFoto, setTempFis, taslagiTemizle, profilYaz } = useStore.getState();
-  const [taslakSor, setTaslakSor] = useState(() => taslakVar(useStore.getState().tempFis));
+  const bekleyen = useStore((d) => d.kuyruk.length);
   const [durum, setDurum] = useState("");
   const [hata, setHata] = useState("");
+  /** Hata olsa da sıraya giren fotoğraflar var; pencere kapanınca listeye gidilir. */
+  const [alinan, setAlinan] = useState(0);
   const mesgul = durum !== "";
   const vizorBoyu = height * 0.54;
 
-  // Ekrandan çıkılırsa süren okumayı bırak.
-  useEffect(() => () => iptal.current?.abort(), []);
+  // Fotoğraf hazırlanırken ekrandan çıkılırsa fiş sıraya girmez.
+  const acik = useRef(true);
+  useEffect(() => { acik.current = true; return () => { acik.current = false; }; }, []);
 
-  /** Çekim ya da seçimle başlar. Vazgeçilirse ya da ekrandan çıkılırsa fotoğraf sunucuya hiç gitmez. */
-  const baslat = () => {
-    iptal.current?.abort();
-    return (iptal.current = new AbortController());
-  };
-  const bitir = (denetim: AbortController) => {
-    if (iptal.current !== denetim) return;
-    iptal.current = null;
-    setDurum("");
-  };
-
-  const oku = async (denetim: AbortController, okunacak: Foto) => {
-    setHata("");
-    try {
-      setDurum(okunacak.pdf ? "PDF hazırlanıyor" : "Fotoğraf hazırlanıyor");
-      const gorsel = await fotoyuHazirla(okunacak);
-      if (denetim.signal.aborted) return;
-      setDurum("Birkaç saniye sürebilir");
-      const taslak = await fisiOku(gorsel, denetim.signal);
-      if (denetim.signal.aborted) return;
-      setTempFis(taslak);
-      setFoto(null);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      router.replace("/fisdogrulama");
-    } catch (e) {
-      if (denetim.signal.aborted) return;
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setHata(e instanceof OkumaHatasi ? e.message : `${okunacak.pdf ? "PDF" : "Fotoğraf"} açılamadı. Yeni bir fotoğraf çek.`);
-    }
-  };
-  /** Fotoğraf okunana kadar telefonda durur; internet yoksa sonra yeniden okutulur. */
-  const isle = async (denetim: AbortController, uri: string, en: number, boy: number) => {
-    if (denetim.signal.aborted) return;
-    const yeni = { uri, en, boy };
-    setFoto(yeni);
-    await oku(denetim, yeni);
-  };
-  const yenidenOku = async () => {
-    if (!foto || mesgul) return;
-    const denetim = baslat();
-    await oku(denetim, foto);
-    bitir(denetim);
-  };
-
-  // Paylaşılan fiş, sorulacak bir şey kalmayınca kendiliğinden okunur.
-  const basladi = useRef(false);
-  const paylasimiOku = useEffectEvent(yenidenOku);
-  useEffect(() => {
-    if (!hemenOku || basladi.current || !fotoBilgisi || taslakSor) return;
-    basladi.current = true;
-    paylasimiOku();
-  }, [hemenOku, fotoBilgisi, taslakSor]);
-
-  const vazgec = () => {
-    iptal.current?.abort();
-    iptal.current = null;
-    setDurum("");
+  /** Fotoğraflar telefonda sıraya girer ve arkada okunur. Tek fiş çekildiyse okunması izlenir. */
+  const ekle = async (urilar: string[]) => {
+    setDurum(urilar.length > 1 ? "Fotoğraflar hazırlanıyor" : "Fotoğraf hazırlanıyor");
+    const { idler, hata } = await cekimleriEkle(urilar.map((uri) => ({ uri })), () => acik.current);
+    if (!acik.current) return;
+    setAlinan(idler.length);
+    if (hata) setHata(hata);
+    else if (idler.length === 1) router.replace({ pathname: "/cekim", params: { id: idler[0] } });
+    else router.replace("/bekleyenler");
   };
 
   const galeridenSec = async () => {
-    const denetim = baslat();
     try {
       // Kırpma istemeyiz: uzun fişin üstü altı kesilmesin.
-      const sonuc = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 1 });
-      const secilen = sonuc.assets?.[0];
-      if (secilen) await isle(denetim, secilen.uri, secilen.width, secilen.height);
+      const { assets } = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 1, allowsMultipleSelection: true, selectionLimit: TOPLU_EN_COK });
+      if (assets?.length) await ekle(assets.slice(0, TOPLU_EN_COK).map((a) => a.uri));
     } catch {
-      if (!denetim.signal.aborted) setHata("Fotoğraf açılamadı. Başka bir fotoğraf dene.");
+      setHata("Fotoğraf açılamadı. Başka bir fotoğraf dene.");
     } finally {
-      bitir(denetim);
+      setDurum("");
     }
   };
 
   const fotografCek = async () => {
     if (!kamera.current || mesgul) return;
-    const denetim = baslat();
     setDurum("Fotoğraf çekiliyor");
     try {
-      const foto = await kamera.current.takePictureAsync({ quality: 0.9, shutterSound: false });
-      await isle(denetim, foto.uri, foto.width, foto.height);
+      const { uri } = await kamera.current.takePictureAsync({ quality: 0.9, shutterSound: false });
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+      if (acik.current) await ekle([uri]);
     } catch {
-      if (!denetim.signal.aborted) setHata("Fotoğraf çekilemedi. Yeniden dene.");
+      setHata("Fotoğraf çekilemedi. Yeniden dene.");
     } finally {
-      bitir(denetim);
+      setDurum("");
     }
   };
 
-  // Fotoğraf, harcama elle kaydedilince silinir; vazgeçilirse durur.
-  const elleEkle = () => router.replace({ pathname: "/manuelfis", params: foto ? { fotodan: "1" } : {} });
+  const elleEkle = () => router.replace("/manuelfis");
+  const hatayiKapat = () => { setHata(""); if (alinan) router.replace("/bekleyenler"); };
 
   const pencereler = (
     <>
-      <UyariModal
-        acik={!fotoBilgisi}
-        baslik="Fotoğraf nereye gidiyor?"
-        mesaj={"Fişini okuması için fotoğrafı ya da PDF'i Google'ın yapay zekâ servisine yolluyoruz. Biz saklamıyoruz, ama Google hizmetini geliştirmek için inceleyebilir. Üstünde kimlik ya da kart bilgisi olan fişi çekme.\n\nAyrıntısı Profil'deki Gizlilik sayfasında."}
-        kapat={geri}
-        butonlar={[{ metin: "Elle ekle", bas: elleEkle }, { metin: "Anladım", bas: () => profilYaz({ fotoBilgisi: true }), ana: true }]}
-      />
-      <UyariModal
-        acik={fotoBilgisi && taslakSor}
-        baslik="Kaydetmediğin bir fiş var"
-        mesaj="Yeni fiş çekmeden önce onu kontrol edip kaydedebilirsin."
-        altAlta
-        kapat={geri}
-        butonlar={[{ metin: "Kontrol et", bas: () => router.replace("/fisdogrulama"), ana: true }, { metin: "Onu sil, yenisini çek", bas: () => { taslagiTemizle(); setTaslakSor(false); } }]}
-      />
-      <UyariModal acik={hata !== "" && !foto} baslik="Fotoğraf alınamadı" mesaj={hata} kapat={() => setHata("")} butonlar={[{ metin: "Tamam", bas: () => setHata("") }]} />
+      <FotoBilgisi kapat={geri} elle={elleEkle} />
+      <UyariModal acik={hata !== ""} baslik="Fotoğraf alınamadı" mesaj={hata} kapat={hatayiKapat} butonlar={[{ metin: "Tamam", bas: hatayiKapat }]} />
     </>
   );
 
-  if (foto) {
-    return (
-      <>
-        <FotoEkrani foto={foto} durum={durum} hata={hata} kapat={geri} durdur={vazgec} oku={yenidenOku} yeni={() => { setHata(""); setFoto(null); }} elle={elleEkle} />
-        {pencereler}
-      </>
-    );
-  }
   if (!izin) return <View style={s.ekran} />;
 
   if (!izin.granted) {
@@ -181,9 +105,12 @@ export default function Kamera() {
     <View style={s.ekran}>
       <CameraView style={StyleSheet.absoluteFill} facing="back" enableTorch={isik} ref={kamera} />
       <LinearGradient colors={["rgba(10,11,10,0.85)", "rgba(10,11,10,0)"]} style={[s.ust, { paddingTop: top + 12 }]}>
-        <IkonDugme ad="kapat" etiket="Kapat" bas={geri} zemin={KAPLAMA} />
-        <Yazi boy={16} kalin="kalin" style={s.yonerge}>Fişin tamamı görünsün</Yazi>
-        <IkonDugme ad="isik" etiket={isik ? "Işığı kapat" : "Işığı aç"} bas={() => setIsik((x) => !x)} pasif={mesgul} renk={isik ? RENK.vurguUstu : RENK.yazi} zemin={isik ? RENK.vurgu : KAPLAMA} />
+        <View style={s.ustSatir}>
+          <IkonDugme ad="kapat" etiket="Kapat" bas={geri} zemin={KAPLAMA} />
+          <Yazi boy={16} kalin="kalin" style={s.yonerge}>Fişin tamamı görünsün</Yazi>
+          <IkonDugme ad="isik" etiket={isik ? "Işığı kapat" : "Işığı aç"} bas={() => setIsik((x) => !x)} pasif={mesgul} renk={isik ? RENK.vurguUstu : RENK.yazi} zemin={isik ? RENK.vurgu : KAPLAMA} />
+        </View>
+        {bekleyen > 0 && <Dugme metin={`${bekleyen} fiş bekliyor`} ikon="liste" boy="kucuk" pasif={mesgul} bas={() => router.replace("/bekleyenler")} />}
       </LinearGradient>
 
       <View style={s.orta} pointerEvents="none">
@@ -197,8 +124,8 @@ export default function Kamera() {
 
       <LinearGradient colors={["rgba(10,11,10,0)", "rgba(10,11,10,0.92)"]} style={[s.alt, { paddingBottom: bottom + 22 }]}>
         <AltDugme ad="galeri" metin="Galeri" bas={galeridenSec} pasif={mesgul} />
-        <Pressable accessibilityRole="button" accessibilityLabel={mesgul ? "Okumayı durdur" : "Fotoğraf çek"} onPress={() => { titret(); if (mesgul) vazgec(); else fotografCek(); }} style={({ pressed }) => [s.deklansor, pressed && s.basili]}>
-          <View style={s.deklansorIc}>{mesgul && <Ikon ad="dur" boy={34} renk={RENK.vurguUstu} kalinlik={2.4} />}</View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Fotoğraf çek" aria-disabled={mesgul} disabled={mesgul} onPress={() => { titret(); fotografCek(); }} style={({ pressed }) => [s.deklansor, mesgul && s.pasif, pressed && s.basili]}>
+          <View style={s.deklansorIc} />
         </Pressable>
         <AltDugme ad="kalem" metin="Elle ekle" bas={elleEkle} pasif={mesgul} />
       </LinearGradient>
@@ -229,7 +156,8 @@ const s = StyleSheet.create({
   ortala: { textAlign: "center" },
   izin: { flex: 1, justifyContent: "center", gap: 12, paddingHorizontal: KENAR, paddingBottom: 60 },
   izinMetni: { textAlign: "center", marginBottom: 12 },
-  ust: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: KENAR, paddingBottom: 32 },
+  ust: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 1, alignItems: "center", gap: 10, paddingHorizontal: KENAR, paddingBottom: 32 },
+  ustSatir: { alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: 12 },
   yonerge: { flex: 1, textAlign: "center" },
   orta: { flex: 1, alignItems: "center", justifyContent: "center", paddingBottom: 60 },
   vizor: { width: "78%", maxWidth: 420 },
@@ -240,6 +168,7 @@ const s = StyleSheet.create({
   altDugme: { width: 72, alignItems: "center", gap: 6 },
   altIkon: { width: 56, height: 56, borderRadius: 18 },
   deklansor: { width: 88, height: 88, padding: 5, borderRadius: 30, borderWidth: 4, borderColor: RENK.yazi },
-  deklansorIc: { flex: 1, alignItems: "center", justifyContent: "center", borderRadius: 21, backgroundColor: RENK.vurgu },
+  pasif: { opacity: 0.5 },
+  deklansorIc: { flex: 1, borderRadius: 21, backgroundColor: RENK.vurgu },
   basili: { transform: [{ scale: 0.95 }] },
 });
