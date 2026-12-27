@@ -3,17 +3,13 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 import { defterDeposu } from "./depo";
-import { BOS_DEFTER, eskidenCevir, type Defter, type Fis, type FisUrunu } from "./kayit";
+import { BOS_DEFTER, eskidenCevir, kategorileriCevir, type Defter, type Fis } from "./kayit";
+import { BOS_TASLAK, taslakDeposu, type Foto, type Taslak, type TaslakUrun } from "./taslak";
 
-export type { Fis };
+export type { Fis, Taslak, TaslakUrun };
 
-/** `okunamadi`: fişte bu ürünün fiyatı seçilemedi, kullanıcı girecek. */
-export interface TaslakUrun extends FisUrunu { okunamadi?: boolean }
-export interface Taslak { magazaAdi: string; tarih: string; toplamTutar: number; kategori: string; urunler: TaslakUrun[] }
-const BOS_TASLAK: Taslak = { magazaAdi: "", tarih: "", toplamTutar: 0, kategori: "Diğer", urunler: [] };
-
-/** `googlesizBilgi`: Google bağlamamanın sonuçları kullanıcıya bir kez gösterildi. `eskiHesap`: başka hesaba geçildi, öncekinin buluttaki kopyası silinecek. */
-interface Profil { uid: string | null; isim: string; butce: string; profilBekliyor: boolean; googlesizBilgi: boolean; eskiHesap: boolean }
+/** `googlesizBilgi`: Google bağlamamanın sonuçları kullanıcıya bir kez gösterildi. `fotoBilgisi`: fotoğrafın Google'a gittiği söylendi. `eskiHesap`: başka hesaba geçildi, öncekinin buluttaki kopyası silinecek. */
+interface Profil { uid: string | null; isim: string; butce: string; profilBekliyor: boolean; googlesizBilgi: boolean; fotoBilgisi: boolean; eskiHesap: boolean }
 type Kalici = Profil & Defter;
 interface Durum extends Kalici {
   /** İlk kurulum tamamlandı mı (isim + bütçe girildi). */
@@ -21,16 +17,20 @@ interface Durum extends Kalici {
   googleBagli: boolean;
   isFislerLoaded: boolean;
   baglantiNotu: string | null;
+  /** Okunmuş ama kaydedilmemiş fiş. */
   tempFis: Taslak;
+  /** Çekilmiş ama okunamamış fotoğraf. */
+  foto: Foto | null;
   profilYaz: (p: Partial<Profil & { googleBagli: boolean }>) => void;
   defteriYaz: (degistir: (d: Defter) => Defter) => void;
   yuklendi: () => void;
   baglantiYaz: (not: string | null) => void;
   setTempFis: (veri: Partial<Taslak>) => void;
   taslagiTemizle: () => void;
+  setFoto: (foto: Foto | null) => void;
   sifirla: () => void;
 }
-const BOS: Kalici = { uid: null, isim: "", butce: "0", profilBekliyor: false, googlesizBilgi: false, eskiHesap: false, ...BOS_DEFTER };
+const BOS: Kalici = { uid: null, isim: "", butce: "0", profilBekliyor: false, googlesizBilgi: false, fotoBilgisi: false, eskiHesap: false, ...BOS_DEFTER };
 
 const depo = defterDeposu<Kalici>(AsyncStorage, () => useStore.getState().baglantiYaz("Telefona kaydedilemedi. Depolama alanı dolmuş olabilir."));
 
@@ -45,6 +45,7 @@ export const useStore = create<Durum>()(
       isFislerLoaded: false,
       baglantiNotu: null,
       tempFis: BOS_TASLAK,
+      foto: null,
       profilYaz: (p) => set((s) => {
         const degisen = (Object.keys(p) as (keyof typeof p)[]).some((k) => s[k] !== p[k]);
         return degisen ? { ...p, kuruldu: kurulumTamam(p.isim ?? s.isim) } : s;
@@ -57,18 +58,27 @@ export const useStore = create<Durum>()(
       baglantiYaz: (baglantiNotu) => set((s) => (s.baglantiNotu === baglantiNotu ? s : { baglantiNotu })),
       setTempFis: (veri) => set((s) => ({ tempFis: { ...s.tempFis, ...veri } })),
       taslagiTemizle: () => set({ tempFis: BOS_TASLAK }),
-      sifirla: () => set({ ...BOS, kuruldu: false, googleBagli: false, tempFis: BOS_TASLAK, baglantiNotu: null }),
+      setFoto: (foto) => set({ foto }),
+      sifirla: () => set({ ...BOS, kuruldu: false, googleBagli: false, tempFis: BOS_TASLAK, foto: null, baglantiNotu: null }),
     }),
     {
       name: "fis-takip-deposu",
       storage: depo,
-      partialize: ({ uid, isim, butce, profilBekliyor, googlesizBilgi, eskiHesap, tumFisler, bekleyen, imlec }) => ({ uid, isim, butce, profilBekliyor, googlesizBilgi, eskiHesap, tumFisler, bekleyen, imlec }),
+      partialize: ({ uid, isim, butce, profilBekliyor, googlesizBilgi, fotoBilgisi, eskiHesap, tumFisler, bekleyen, imlec }) => ({ uid, isim, butce, profilBekliyor, googlesizBilgi, fotoBilgisi, eskiHesap, tumFisler, bekleyen, imlec }),
       merge: (kayitli, simdiki) => {
         const { tumUrunler, ...eski } = (kayitli ?? {}) as Partial<Kalici> & { tumUrunler?: unknown[] };
         const k: Kalici = { ...BOS, ...eski };
-        if (tumUrunler) k.tumFisler = eskidenCevir(k.tumFisler as Fis[], tumUrunler);
+        k.tumFisler = tumUrunler ? eskidenCevir(k.tumFisler, tumUrunler) : kategorileriCevir(k.tumFisler);
         return { ...simdiki, ...k, kuruldu: kurulumTamam(k.isim) };
       },
     },
   ),
 );
+
+const yarimDeposu = taslakDeposu(AsyncStorage);
+/** Yarım kalan fişi geri getirir, sonra her değişikliği telefona yazar. Açılışta bir kez çağrılır. */
+export async function yarimiGetir() {
+  const y = await yarimDeposu.oku();
+  if (y) useStore.setState(y);
+  useStore.subscribe((s, eski) => { if (s.tempFis !== eski.tempFis || s.foto !== eski.foto) yarimDeposu.yaz(s); });
+}

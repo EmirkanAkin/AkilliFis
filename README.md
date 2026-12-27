@@ -16,13 +16,14 @@
 
 ## Neler yapar?
 - **Fişi okur:** Fotoğraf çek ya da galeriden seç; mağaza, tarih, ürünler, fiyatlar ve kategoriler dolar. Eğik ve uzun
-  fişler de okunur.
+  fişler de okunur; adet, kilo ve birim fiyat da yazılır.
 - **Yanlışı yakalar:** Ürünlerin toplamı fişi tutmuyorsa hatalı fiyatı bulur, doğrusunu önerir. Kaydetmeden önce her
   satırı düzeltebilirsin.
 - **Bütçeni izler:** Bu ay ne kadar harcadığını, ne kadar kaldığını ve geçen ayın aynı gününe göre farkı gösterir.
 - **Paranın yerini gösterir:** Haftayı, ayı ve yılı öncekiyle kıyaslar, harcamayı kategorilere ayırır.
 - **Fişsiz de olur:** Fişi olmayan harcamayı elle, kuruşuna kadar yazarsın.
-- **İnternetsiz çalışır:** Fiş önce telefona yazılır, bağlantı gelince buluta gider.
+- **İnternetsiz çalışır:** Fiş önce telefona yazılır, bağlantı gelince buluta gider. Okunamayan fotoğraf silinmez, sonra
+  yeniden okutursun.
 - **Kayıt istemez:** Adını ve bütçeni yazıp başlarsın. İstersen Google hesabını bağlarsın; telefon değişse de fişlerin
   geri gelir.
 
@@ -43,9 +44,9 @@ Elle bakmak için **Profil** içindeki **Sürüm** satırına dokun.
 
 ## Güvenlik ve gizlilik
 - Kayıtlarını yalnız sen görürsün; bunu arayüz değil, sunucudaki kurallar sağlar.
-- Fotoğraf saklanmaz, yalnız okunmak için Google Gemini'ye gönderilir. İstemiyorsan harcamayı elle ekle. Gemini anahtarı
-  uygulamada değil, sunucudadır.
-- Günde 40 fiş okutabilirsin; okunamayan fiş haktan düşmez. Bütün kullanıcıların toplamı günde 500 fiştir.
+- Fotoğraf saklanmaz, yalnız okunmak için Google Gemini'ye gönderilir; Google hizmetini geliştirmek için inceleyebilir.
+  İstemiyorsan harcamayı elle ekle. Gemini anahtarı uygulamada değil, sunucudadır.
+- Günde 40 fiş okutabilirsin, hak gece yarısı yenilenir; okunamayan fiş haktan düşmez. Bütün kullanıcıların toplamı günde 500 fiştir.
 - **Bütün verilerimi sil** fişlerini, profilini, bize yazdıklarını ve hesabını hem telefondan hem buluttan siler; geriye
   yalnız adsız bir okuma sayısı kalır.
 - Google hesabı bağlamadıysan uygulamayı silince kayıtların geri gelmez. Bağlarsan Google adın ve e-postan Firebase

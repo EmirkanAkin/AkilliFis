@@ -4,7 +4,7 @@ import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { auth } from "./firebase";
 import type { Taslak } from "./useStore";
 import { kategoriAdi } from "../kategoriler";
-import { paraOku } from "../para";
+import { miktarAl, paraOku } from "../para";
 import { fisTarihiOlur, tarihOku, tarihYaz } from "../tarih";
 
 const ADRES = process.env.EXPO_PUBLIC_API_URL;
@@ -66,6 +66,7 @@ export async function fisiOku(gorsel: string, iptal: AbortSignal): Promise<Tasla
       fiyat: paraOku(u?.fiyat) ?? 0,
       ...(u?.okunamadi ? { okunamadi: true } : {}),
       kategori: kategoriAdi(u?.kategori),
+      ...miktarAl(u ?? {}),
     })),
   };
 }

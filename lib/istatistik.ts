@@ -139,6 +139,17 @@ export function mukerrerBul<T extends FisOzeti & { magaza_adi: string }>(
     f.tarih === yeni.tarih && tutar(f) === kurusla(yeni.toplam) && sade(f.magaza_adi || "") === sade(yeni.magaza));
 }
 
+/** Aramada büyük küçük harf ve Türkçe harf farkı gözetilmez: "sut" yazınca "Süt" bulunur. */
+const HARFLER: Record<string, string> = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u", â: "a", î: "i", û: "u" };
+export const aramaMetni = (m: string) => m.toLocaleLowerCase("tr-TR").replace(/[çğıöşüâîû]/g, (h) => HARFLER[h]);
+
+/** Fiş aranana uyuyor mu? Uymuyorsa null; ürün adıyla uyduysa o ürünün adı `urun`dedir. `aranan` aramaMetni'nden geçmiş olmalı. */
+export function fisteAra(f: { magaza_adi: string; urunler: { ad: string }[] }, kategori: string, aranan: string): { urun?: string } | null {
+  if (!aranan || aramaMetni(`${f.magaza_adi} ${kategori}`).includes(aranan)) return {};
+  const urun = f.urunler.find((u) => aramaMetni(u.ad).includes(aranan));
+  return urun ? { urun: urun.ad } : null;
+}
+
 /** Yeniden eskiye; tarihsizler en sonda. */
 export function fisSirala<T extends FisOzeti & { eklenme?: number }>(fisler: T[]): T[] {
   const an = (f: T) => tarihOku(f.tarih)?.getTime() ?? -Infinity;

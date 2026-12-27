@@ -1,6 +1,8 @@
 // Fişi satır satır okutur; ürünleri, indirimleri ve toplamı kod hesaplar.
-const FIS_KATEGORILERI = ["Market", "Kafe", "Alışveriş", "Teknoloji", "Abonelik", "Temizlik", "Giyim", "Eğlence", "Sağlık", "Diğer"];
-const URUN_KATEGORILERI = ["Sebze/Meyve", "Temizlik", "Atıştırmalık/İçecek", "Temel Gıda", "Kafe/Restoran", "Kozmetik/Kişisel", "Teknoloji", "Giyim", "Sağlık", "Eğlence", "Abonelik", "Diğer"];
+// Adlar uygulamadaki lib/kategoriler.ts ile aynıdır.
+const ORTAK = ["Kafe/Restoran", "Temizlik", "Kozmetik/Kişisel", "Kira/Ev", "Fatura", "Ulaşım/Yakıt", "Sağlık", "Eğitim", "Eğlence", "Abonelik", "Giyim", "Teknoloji", "Diğer"];
+export const FIS_KATEGORILERI = ["Market", "Alışveriş", ...ORTAK];
+export const URUN_KATEGORILERI = ["Sebze/Meyve", "Temel Gıda", "Atıştırmalık/İçecek", ...ORTAK];
 
 const ISTEM = `Görsel, Türkiye'de kesilmiş bir fiş ya da fatura olabilir. Fiş değilse fisMi=false dön.
 Fişse ilk üründen ödenen toplama kadar her basılı satırı, yukarıdan aşağıya, atlamadan "satirlar" listesine yaz:
@@ -8,7 +10,7 @@ Fişse ilk üründen ödenen toplama kadar her basılı satırı, yukarıdan aş
 - tutar: AYNI satırın en sağında yazan tutar, eksi işareti olmadan. O satırda tutar yoksa ya da okunmuyorsa null yaz; komşu satırın tutarını asla kullanma.
 - tur:
   urun: satılan ürün.
-  carpan: "2 AD X 109,00", "0,755 KG X 40,00" gibi adet ya da ağırlık satırı.
+  carpan: "2 AD X 109,00", "0,755 KG X 40,00", "35,20 LT X 43,10" gibi adet, ağırlık ya da litre satırı. Bu satırda çarpımın tamamını metne yaz.
   indirim: tutarı düşen indirim, iskonto ya da kampanya satırı.
   toplam: ödenecek son toplam (TOPLAM, GENEL TOPLAM).
   diger: ara toplam, KDV, nakit, kart, para üstü ve kalan her şey.
@@ -52,11 +54,56 @@ const kurus = (v) => (typeof v === "number" && Number.isFinite(v) && Math.abs(v)
 const yazi = (v, n) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "");
 const topla = (liste) => liste.reduce((t, u) => t + (u.fiyat ?? 0), 0);
 
+const CARPAN = /(\d+(?:[.,]\d+)?)\s*(adet|ad|kg|lt|l)?\.?\s*[x×*]\s*(\d+(?:[.,]\d+)*)/i;
+/** "2 AD X 109,00" → miktar, birim ve kuruş olarak birim fiyat. */
+export function carpanCoz(m) {
+  const e = CARPAN.exec(m);
+  if (!e) return null;
+  const miktar = Math.round(Number(e[1].replace(",", ".")) * 1000) / 1000;
+  // Sondaki iki hane kuruştur; ondan önceki nokta ve virgüller binlik ayracıdır.
+  const [, tam, kesir] = /^(.*?)(?:[.,](\d{1,2}))?$/.exec(e[3]);
+  const birimFiyat = Number(tam.replace(/[.,]/g, "")) * 100 + Number((kesir ?? "").padEnd(2, "0"));
+  const b = (e[2] ?? "").toLowerCase();
+  if (!(miktar > 0 && miktar < 100_000 && birimFiyat > 0 && birimFiyat < 1e10)) return null;
+  return { miktar, birim: b === "kg" ? "kg" : b.startsWith("l") ? "lt" : "adet", birimFiyat };
+}
+
+/** Adet satırlarını ürünlerine bağlar. Bazı fişlerde ürünün üstünde, bazılarında altındadır; çarpımı tutan komşu seçilir. */
+function miktarlariBagla(satirlar) {
+  const tutar = (o) => Math.round(o.miktar * o.birimFiyat);
+  const bagla = (urun, { miktar, birim, birimFiyat }) => { if (miktar !== 1 || birim !== "adet") urun.olcu = { miktar, birim, birimFiyat: birimFiyat / 100 }; };
+  let ustte = 0; // artı: adet satırı ürünün üstünde
+  const kararsiz = [];
+  satirlar.forEach((s, i) => {
+    const o = s.tur === "carpan" || s.tur === "urun" ? carpanCoz(s.metin) : null;
+    if (!o) return;
+    if (s.tur === "urun") { // "EKMEK 2 X 7,50   15,00"
+      const ad = s.metin.replace(CARPAN, "").trim();
+      if (ad && s.tutar !== null && Math.abs(tutar(o) - s.tutar) <= 2) { bagla(s, o); s.metin = ad; }
+      return;
+    }
+    const uyan = (k) => k?.tur === "urun" && (k.tutar === null ? s.tutar !== null && Math.abs(tutar(o) - s.tutar) <= 2 : Math.abs(tutar(o) - k.tutar) <= 2);
+    const [ust, alt] = [uyan(satirlar[i - 1]), uyan(satirlar[i + 1])];
+    if (ust && alt) { kararsiz.push([i, o]); return; }
+    if (!ust && !alt) return;
+    const urun = satirlar[ust ? i - 1 : i + 1];
+    ustte += alt ? 1 : -1;
+    urun.tutar ??= s.tutar; // ürünün tutarı adet satırında yazıyor
+    bagla(urun, o);
+  });
+  for (const [i, o] of kararsiz) {
+    const [ilk, ikinci] = ustte >= 0 ? [satirlar[i + 1], satirlar[i - 1]] : [satirlar[i - 1], satirlar[i + 1]];
+    const urun = ilk.olcu ? ikinci : ilk;
+    urun.tutar ??= satirlar[i].tutar;
+    if (!urun.olcu) bagla(urun, o);
+  }
+}
+
 /** Satırları ürünlere çevirir. Tutarlar kuruştur; okunamayan fiyat null kalır. */
 function urunleriCikar(satirlar, indirimli) {
   const urunler = [];
   for (const s of satirlar) {
-    if (s.tur === "urun" && s.metin) urunler.push({ ad: s.metin, fiyat: s.tutar, kategori: s.kategori });
+    if (s.tur === "urun" && s.metin) urunler.push({ ad: s.metin, fiyat: s.tutar, kategori: s.kategori, olcu: s.olcu });
     if (s.tur !== "indirim" || !indirimli) continue;
     // İndirim üstündeki ürüne aittir; sepet indirimi son ürünü aşarsa artanı öncekilerden düşer.
     let kalan = s.tutar ?? 0;
@@ -91,6 +138,7 @@ export function yanitiCoz(yanit) {
   const toplam = son < 0 ? 0 : satirlar[son].tutar;
   const govde = son < 0 ? satirlar : satirlar.slice(0, son);
 
+  miktarlariBagla(govde);
   let urunler = urunleriCikar(govde, true).slice(0, 300);
   if (toplam && topla(urunler) !== toplam) {
     // Bazı fişlerde indirim yalnız bilgidir; ürün fiyatından zaten düşülmüştür.
@@ -106,7 +154,7 @@ export function yanitiCoz(yanit) {
       tarih: /^\d{1,2}[./-]\d{1,2}[./-]\d{4}$/.test(v.tarih ?? "") ? v.tarih : "",
       toplamTutar: toplam / 100,
       kategori: FIS_KATEGORILERI.includes(v.kategori) ? v.kategori : "Diğer",
-      urunler: urunler.map((u) => ({ ad: u.ad, fiyat: (u.fiyat ?? 0) / 100, kategori: u.kategori, ...(u.fiyat === null ? { okunamadi: true } : {}) })),
+      urunler: urunler.map((u) => ({ ad: u.ad, fiyat: (u.fiyat ?? 0) / 100, kategori: u.kategori, ...u.olcu, ...(u.fiyat === null ? { okunamadi: true } : {}) })),
     },
   };
 }

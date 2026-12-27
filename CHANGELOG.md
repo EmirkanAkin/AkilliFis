@@ -1,3 +1,21 @@
+## 2.4.1
+
+**Fiş kaybolmuyor**
+- Fiş okunamazsa fotoğraf ekranda kalıyor. "Yeniden dene" aynı fotoğrafı yolluyor; internetin yokken çekip sonra okutabilirsin.
+- Okunup kaydedilmeyen fiş telefonda duruyor. Uygulama kapansa da ana sayfada seni bekliyor.
+
+**Ürünler ve kategoriler**
+- Adet, kilo ve litre, birim fiyatıyla birlikte kaydediliyor. Elle de yazabilirsin.
+- Fişlerin ve ürünlerin kategorileri tek listede birleşti. Kira/Ev, Fatura, Ulaşım/Yakıt ve Eğitim eklendi, her kategorinin rengi ayrı. Eski kayıtların kendiliğinden uyuyor.
+- Harcamalar'daki arama ürün adlarına da bakıyor; "sut" yazınca "Süt" çıkıyor.
+
+**Gizlilik**
+- İlk çekimden önce fotoğrafın Google'a gittiği söyleniyor. Profil'e Gizlilik sayfası eklendi.
+
+**Fiş okuma**
+- Günlük okuma hakkı Türkiye saatiyle gece yarısı yenileniyor.
+- Kapanan yapay zekâ modellerinin yerine yenileri geldi.
+
 ## 2.4.0
 
 - Profil'deki "Sürüm" satırına dokununca yeni sürüm var mı bakılıyor. Güncelsen söylüyor, yenisi varsa indirip kuruyor.

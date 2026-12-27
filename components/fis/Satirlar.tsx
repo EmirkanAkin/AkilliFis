@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import * as Haptics from "expo-haptics";
 
 import { kategoriAdi, kategoriStili } from "../../lib/kategoriler";
+import { miktarMetni, type Miktar } from "../../lib/para";
 import { gunAy } from "../../lib/tarih";
 import { karistir, RENK } from "../../lib/tema";
 import type { Fis } from "../../lib/veri/useStore";
@@ -19,9 +20,10 @@ export function KategoriTasi({ kategori, boy = 44, kagitta }: { kategori?: strin
   );
 }
 
-interface FisOzellik { fis: Fis; ac: (id: string) => void; sil: (id: string) => void; cizgili?: boolean }
+/** `bulunan`: aramada eşleşen ürün; kategorinin yerinde yazar. */
+interface FisOzellik { fis: Fis; bulunan?: string; ac: (id: string) => void; sil: (id: string) => void; cizgili?: boolean }
 /** Listelerdeki harcama satırı. Basılı tutunca silmeyi sorar. */
-export const FisSatiri = memo(function FisSatiri({ fis, ac, sil, cizgili }: FisOzellik) {
+export const FisSatiri = memo(function FisSatiri({ fis, bulunan, ac, sil, cizgili }: FisOzellik) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -32,22 +34,22 @@ export const FisSatiri = memo(function FisSatiri({ fis, ac, sil, cizgili }: FisO
       <KategoriTasi kategori={fis.kategori} />
       <View style={s.esnek}>
         <Yazi boy={16} kalin="kalin" numberOfLines={1}>{fis.magaza_adi || "Mağaza adı yok"}</Yazi>
-        <Yazi boy={14} renk={RENK.soluk} numberOfLines={1}>{kategoriAdi(fis.kategori)}, {gunAy(fis.tarih)}</Yazi>
+        <Yazi boy={14} renk={RENK.soluk} numberOfLines={1}>{bulunan ?? kategoriAdi(fis.kategori)}, {gunAy(fis.tarih)}</Yazi>
       </View>
       <Tutar deger={fis.toplam_tutar} />
     </Pressable>
   );
 });
 
-interface UrunOzellik { ad: string; kategori?: string; fiyat: number | string; okunamadi?: boolean; bas?: () => void }
+interface UrunOzellik extends Miktar { ad: string; kategori?: string; fiyat: number | string; okunamadi?: boolean; bas?: () => void }
 /** Fiş kâğıdındaki ürün satırı. */
-export function UrunSatiri({ ad, kategori, fiyat, okunamadi, bas }: UrunOzellik) {
+export function UrunSatiri({ ad, kategori, fiyat, okunamadi, bas, ...miktar }: UrunOzellik) {
   return (
     <Pressable accessibilityRole={bas ? "button" : undefined} disabled={!bas} onPress={() => { titret(); bas?.(); }} style={({ pressed }) => [s.urun, pressed && s.basili]}>
       <KategoriTasi kategori={kategori} boy={36} kagitta />
       <View style={s.esnek}>
         <Yazi boy={16} kalin="kalin" renk={RENK.murekkep} numberOfLines={2} style={s.siki}>{ad}</Yazi>
-        <Yazi boy={13} renk={RENK.murekkepSoluk}>{kategoriAdi(kategori)}</Yazi>
+        <Yazi boy={13} renk={RENK.murekkepSoluk}>{[miktarMetni(miktar), kategoriAdi(kategori)].filter(Boolean).join(", ")}</Yazi>
       </View>
       {okunamadi ? <Yazi kalin="kalin" renk={RENK.kagitHata}>Fiyatı yaz</Yazi> : <Tutar deger={fiyat} renk={RENK.murekkep} />}
     </Pressable>

@@ -113,6 +113,7 @@ export default function Profil() {
             />
           )}
           <Ayar ikon="mesaj" ad="Bize yaz" bas={() => setMesajAcik(true)} />
+          <Ayar ikon="kilit" ad="Gizlilik" not="Fotoğrafın ve kayıtların nerede duruyor?" bas={() => router.push("/gizlilik")} />
           <Ayar ikon="bilgi" ad="Sürüm" deger={SURUM} not={guncelleme === "hazir" && yeniSurum ? `${yeniSurum} hazır, güncellemek için dokun.` : SURUM_NOTU[guncelleme]} mesgul={guncelleme === "bakiyor"} bas={surumeBak} son />
         </View>
         <Pressable accessibilityRole="button" onPress={() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning); setSilmeAcik(true); }} style={({ pressed }) => [s.sil, pressed && s.basili]}>

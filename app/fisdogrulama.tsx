@@ -48,9 +48,10 @@ export default function FisDogrulama() {
 
   const urunYaz = (sira: number, degisen: Partial<TaslakUrun>) =>
     setTempFis({ urunler: urunler.map((u, i) => (i === sira ? { ...u, ...degisen, okunamadi: undefined } : u)) });
+  const cik = () => router.dismissTo("/(tabs)");
   const bitir = () => {
     useStore.getState().taslagiTemizle();
-    router.dismissTo("/(tabs)");
+    cik();
   };
   const kaydet = (mukerrereRagmen = false) => {
     if (eksikler.length) return;
@@ -132,7 +133,7 @@ export default function FisDogrulama() {
       {typeof acikUrun === "number" && (
         <UrunPenceresi
           urun={urunler[acikUrun]}
-          kaydet={(u) => urunYaz(acikUrun, u)}
+          kaydet={(u) => setTempFis({ urunler: urunler.map((eski, i) => (i === acikUrun ? u : eski)) })}
           sil={() => setTempFis({ urunler: urunler.filter((_, i) => i !== acikUrun) })}
           kapat={() => setAcikUrun(null)}
         />
@@ -141,9 +142,9 @@ export default function FisDogrulama() {
       <UyariModal
         acik={uyari === "cik"}
         baslik="Kaydetmeden çıkılsın mı?"
-        mesaj="Okunan fiş silinir."
+        mesaj="Sonraya bırakırsan fiş ana sayfada seni bekler."
         kapat={() => setUyari(null)}
-        butonlar={[{ metin: "Çık", bas: bitir }, { metin: "Geri dön", bas: () => setUyari(null), ana: true }]}
+        butonlar={[{ metin: "Kontrole dön", bas: () => setUyari(null), ana: true }, { metin: "Sonraya bırak", bas: cik }, { metin: "Fişi sil", bas: bitir, sil: true }]}
       />
     </View>
   );

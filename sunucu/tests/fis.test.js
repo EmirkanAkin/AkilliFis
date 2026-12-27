@@ -4,7 +4,7 @@ import { test } from "node:test";
 import handler from "../api/fis-oku.js";
 import sharp from "sharp";
 import { duzelt, egimBul } from "../lib/duzelt.js";
-import { fisiOkut, yanitiCoz } from "../lib/fis.js";
+import { carpanCoz, fisiOkut, yanitiCoz } from "../lib/fis.js";
 
 const sar = (v) => ({ candidates: [{ content: { parts: [{ text: typeof v === "string" ? v : JSON.stringify(v) }] } }] });
 
@@ -26,6 +26,22 @@ test("adet satırı ürün değildir, okunmayan fiyat komşudan alınmaz", () =>
   assert.deepEqual(fiyatlar(s), [218, 0, 90]);
   assert.deepEqual(s.fis.urunler.map((u) => !!u.okunamadi), [false, true, false]);
   assert.deepEqual([s.eksik, s.fark], [1, 1200]);
+});
+
+test("adet, kilo ve litre ürüne yazılır; satır ürünün üstünde ya da altında olabilir", () => {
+  const olcu = (s) => s.fis.urunler.map((u) => (u.miktar ? [u.ad, u.fiyat, u.miktar, u.birim, u.birimFiyat] : [u.ad, u.fiyat]));
+  assert.deepEqual(olcu(yanitiCoz(fis(satir("carpan", "2 AD X 109,00"), satir("urun", "Süt", 218), satir("carpan", "0,755 KG X 40,00"), satir("urun", "Elma", 30.2), satir("urun", "Ekmek", 15)))),
+    [["Süt", 218, 2, "adet", 109], ["Elma", 30.2, 0.755, "kg", 40], ["Ekmek", 15]]);
+  assert.deepEqual(olcu(yanitiCoz(fis(satir("urun", "Süt", 218), satir("carpan", "2 x 109.00 TL"), satir("urun", "Motorin", 1517.12), satir("carpan", "35,20 LT X 43,10")))),
+    [["Süt", 218, 2, "adet", 109], ["Motorin", 1517.12, 35.2, "lt", 43.1]]);
+  // Tutarı aynı iki komşu: fişin geri kalanındaki düzene bakılır.
+  assert.deepEqual(olcu(yanitiCoz(fis(satir("urun", "Su", 10), satir("carpan", "2 X 5,00"), satir("urun", "Çay", 10), satir("carpan", "4 X 2,50"), satir("urun", "Kek", 7)))).map((u) => u[2]), [2, 4, undefined]);
+  // Tutar yalnız adet satırında yazıyor.
+  assert.deepEqual(olcu(yanitiCoz(fis(satir("urun", "Ekmek"), satir("carpan", "2 X 7,50", 15), satir("toplam", "TOPLAM", 15)))), [["Ekmek", 15, 2, "adet", 7.5]]);
+  assert.deepEqual(olcu(yanitiCoz(fis(satir("urun", "EKMEK 3 X 7,50", 22.5), satir("urun", "KABLO 3X2,5", 90)))), [["EKMEK", 22.5, 3, "adet", 7.5], ["KABLO 3X2,5", 90]]);
+  // İndirim fiyatı düşürür, birim fiyat fişteki gibi kalır. Çarpımı tutmayan satır yok sayılır.
+  assert.deepEqual(olcu(yanitiCoz(fis(satir("carpan", "2 AD X 50,00"), satir("urun", "A", 100), satir("indirim", "İND", 20), satir("carpan", "3 X 9,00"), satir("urun", "B", 11)))), [["A", 80, 2, "adet", 50], ["B", 11]]);
+  assert.deepEqual([carpanCoz("1.250 KG X 1.299,90"), carpanCoz("1 ADET X 1.250"), carpanCoz("toplam")], [{ miktar: 1.25, birim: "kg", birimFiyat: 129990 }, { miktar: 1, birim: "adet", birimFiyat: 125000 }, null]);
 });
 
 test("indirim üstteki üründen, sepet indirimi gerekirse öncekilerden de düşer", () => {
@@ -83,9 +99,4 @@ test("oturumsuz ya da sahte jetonlu istek reddedilir", async () => {
   assert.equal((await cagir({ method: "GET" })).kod, 405);
   assert.equal((await cagir({})).kod, 401);
   assert.equal((await cagir({ headers: { authorization: "Bearer sahte.jeton.x" } })).kod, 401);
-});
-test("aynı adresten 20 istekten sonrası frenlenir", async () => {
-  const headers = { "x-forwarded-for": "9.9.9.9" };
-  for (let i = 0; i < 20; i++) assert.equal((await cagir({ headers })).kod, 401);
-  assert.equal((await cagir({ headers })).kod, 429);
 });

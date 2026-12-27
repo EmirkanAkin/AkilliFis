@@ -9,7 +9,8 @@ const ben = (uid) => (uid ? env.authenticatedContext(uid) : env.unauthenticatedC
 const fis = { kullanici_id: "ali", magaza_adi: "Bim", tarih: "01.12.2026", kategori: "Market", toplam_tutar: 45.9 };
 const urun = { kullanici_id: "ali", fis_id: "f1", urun_adi: "Süt", fiyat: 45.9, kategori: "Temel Gıda" };
 const GUN = 86400000;
-const bugun = () => Math.floor(Date.now() / GUN) * GUN;
+const SAAT3 = 3 * 3600000;
+const bugun = () => Math.floor((Date.now() + SAAT3) / GUN) * GUN - SAAT3;
 
 before(async () => {
   setLogLevel("silent");
@@ -120,4 +121,27 @@ test("herkesin toplamı yalnız kişinin sayacıyla birlikte artar, 500'de durur
   await assertFails(deleteDoc(doc(ben("ali"), "GunlukToplam/okuma")));
   await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "GunlukToplam/okuma"), { gun: bugun() - GUN, adet: 500 }));
   await assertSucceeds(birlikte("ali", 3, 1)); // yeni gün
+});
+
+test("gün Türkiye saatiyle başlar, UTC gününe yazılamaz", async () => {
+  await assertFails(setDoc(doc(ben("ali"), "Kullanim/ali"), { gun: Math.floor(Date.now() / GUN) * GUN, adet: 1 }));
+});
+
+test("adres sayacı yalnız kişinin sayacıyla birer birer artar, 20'de durur", async () => {
+  const pencere = Math.floor(Date.now() / 600000) * 600000;
+  const yol = `HizSiniri/${"a".repeat(64)}`;
+  const birlikte = (uid, kisi, adet, ek = {}) => {
+    const db = ben(uid);
+    return writeBatch(db).set(doc(db, `Kullanim/${uid}`), { gun: bugun(), adet: kisi }).set(doc(db, yol), { pencere, adet, ...ek }).commit();
+  };
+  await assertFails(setDoc(doc(ben("ali"), yol), { pencere, adet: 1 }));
+  await assertSucceeds(birlikte("ali", 1, 1));
+  await assertFails(birlikte("ali", 2, 1)); // geri alınamaz
+  await assertFails(birlikte("ali", 2, 2, { pencere: pencere - 600000 }));
+  await assertSucceeds(birlikte("veli", 1, 2));
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), yol), { pencere, adet: 20 }));
+  await assertFails(birlikte("ali", 2, 21));
+  await assertFails(deleteDoc(doc(ben("ali"), yol)));
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), yol), { pencere: pencere - 600000, adet: 20 }));
+  await assertSucceeds(birlikte("ali", 2, 1)); // yeni pencere
 });

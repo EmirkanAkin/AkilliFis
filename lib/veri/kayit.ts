@@ -1,8 +1,9 @@
 // Telefondaki kayıt defteri: saf işlevler. Her değişiklik önce buraya yazılır, sonra buluta gönderilir.
 import { fisSirala } from "../istatistik.ts";
-import { paraOku } from "../para.ts";
+import { kategoriCevir } from "../kategoriler.ts";
+import { paraOku, type Miktar } from "../para.ts";
 
-export interface FisUrunu { ad: string; fiyat: number; kategori: string }
+export interface FisUrunu extends Miktar { ad: string; fiyat: number; kategori: string }
 export interface Fis {
   id: string;
   magaza_adi: string;
@@ -71,11 +72,18 @@ export function hesabaTasi(d: Defter, yeniId: () => string): Defter {
   return { tumFisler, imlec: null, bekleyen: Object.fromEntries(tumFisler.map((f) => [f.id, { surum: 1, kopya: true }])) };
 }
 
+/** Eski kategori adlarını yenisine çevirir; değişmeyen fiş aynı nesne kalır. */
+export function kategorileriCevir(fisler: Fis[]): Fis[] {
+  const eski = (k: string) => kategoriCevir(k) !== k;
+  return fisler.map((f) => (eski(f.kategori) || f.urunler.some((u) => eski(u.kategori))
+    ? { ...f, kategori: kategoriCevir(f.kategori), urunler: f.urunler.map((u) => ({ ...u, kategori: kategoriCevir(u.kategori) })) } : f));
+}
+
 /** 2.1.0 ve öncesinde ürünler ayrı listedeydi; telefondaki eski kaydı yeni biçime çevirir. */
 export function eskidenCevir(fisler: any[], urunler: any[]): Fis[] {
   const fiseGore = new Map<string, FisUrunu[]>();
   for (const u of urunler) fiseGore.set(u.fis_id, [...(fiseGore.get(u.fis_id) ?? []), { ad: String(u.urun_adi ?? ""), fiyat: paraOku(u.fiyat) ?? 0, kategori: String(u.kategori ?? "Diğer") }]);
-  return fisler.map((f) => ({
+  return kategorileriCevir(fisler.map((f) => ({
     id: f.id,
     magaza_adi: String(f.magaza_adi ?? ""),
     tarih: String(f.tarih ?? ""),
@@ -83,5 +91,5 @@ export function eskidenCevir(fisler: any[], urunler: any[]): Fis[] {
     kategori: String(f.kategori ?? "Diğer"),
     eklenme: f.eklenme ?? 0,
     urunler: f.urunler ?? fiseGore.get(f.id) ?? [],
-  }));
+  })));
 }

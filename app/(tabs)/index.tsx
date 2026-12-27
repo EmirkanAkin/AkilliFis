@@ -9,6 +9,7 @@ import { FisSilModal } from "../../components/fis/FisSilModal";
 import { GooglesizModal } from "../../components/giris/GooglesizModal";
 import { Kagit, Kesik } from "../../components/fis/Kagit";
 import { FisSatiri } from "../../components/fis/Satirlar";
+import { YarimKalan } from "../../components/fis/YarimKalan";
 import { UyariModal } from "../../components/ortak/UyariModal";
 import { GOOGLE_VAR, googleIleGir } from "../../lib/veri/google";
 import { ayOzeti, sonYediGun } from "../../lib/istatistik";
@@ -56,6 +57,7 @@ export default function AnaSayfa() {
       <ScrollView ref={kaydirma} showsVerticalScrollIndicator={false} contentContainerStyle={[s.icerik, { paddingTop: top + 20, paddingBottom: bottom + MENU_YERI }]}>
         <Yazi boy={24} kalin="kalin" accessibilityRole="header">Merhaba {isim}</Yazi>
         <BaglantiNotu />
+        <YarimKalan />
         <AyFisi fisler={tumFisler} butce={paraOku(butce) ?? 0} />
 
         {tumFisler.length === 0 ? (

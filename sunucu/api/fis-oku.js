@@ -6,7 +6,7 @@ import { fisiOkut } from "../lib/fis.js";
 import { hakIade, hakKullan, Hata } from "../lib/hak.js";
 
 const PROJE = process.env.FIREBASE_PROJECT_ID;
-const MODELLER = [process.env.GEMINI_MODEL || "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"];
+const MODELLER = [process.env.GEMINI_MODEL || "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"];
 const TOPLAM_SURE = 38_000; // telefondaki uygulama 45 saniye bekler
 const EN_BUYUK = 4_000_000; // base64 karakter
 const anahtarlar = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
@@ -21,18 +21,6 @@ async function kimlik(req) {
   } catch {
     throw new Hata(401, "Oturumun süresi dolmuş. Uygulamayı yeniden aç.");
   }
-}
-
-// Aynı adresten art arda istek freni (örnek başına bellekte; kesin sınır Firestore sayacıdır).
-const adresler = new Map();
-function adresFreni(req) {
-  const ip = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim() || "bilinmiyor";
-  const simdi = Date.now();
-  if (adresler.size > 5000) adresler.clear();
-  const son = (adresler.get(ip) ?? []).filter((t) => simdi - t < 600_000);
-  if (son.length >= 20) throw new Hata(429, "Çok hızlı gidiyorsun. Birkaç dakika sonra yeniden dene.");
-  son.push(simdi);
-  adresler.set(ip, son);
 }
 
 async function geminiyeSor(model, govde, sure) {
@@ -50,8 +38,7 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   try {
     if (req.method !== "POST") throw new Hata(405, "Yalnız POST.");
-    adresFreni(req);
-    const kisi = await kimlik(req);
+    const kisi = { ...(await kimlik(req)), adres: String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim() || "bilinmiyor" };
     const gorsel = req.body?.gorsel;
     if (typeof gorsel !== "string" || gorsel.length > EN_BUYUK) throw new Hata(413, "Fotoğraf çok büyük.");
     if (!/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(gorsel)) throw new Hata(400, "Fotoğraf JPEG olmalı.");

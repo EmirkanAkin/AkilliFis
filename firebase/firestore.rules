@@ -46,9 +46,9 @@ service cloud.firestore {
     }
 
     // Günlük fiş okuma sayaçları. Sunucu ikisini tek işlemde, kullanıcının kendi jetonuyla artırır.
-    // gun: UTC gün başlangıcı (ms). Bugünün sayacı silinemez, yani sıfırlanamaz.
+    // gun: günün Türkiye saatiyle (UTC+3) başladığı an (ms). Bugünün sayacı silinemez, yani sıfırlanamaz.
     function bugun(d) {
-      return d.gun is int && d.gun % 86400000 == 0
+      return d.gun is int && d.gun % 86400000 == 75600000
         && d.gun <= request.time.toMillis() && request.time.toMillis() - d.gun < 86400000;
     }
 
@@ -81,13 +81,25 @@ service cloud.firestore {
         && bugun(request.resource.data)
         && request.resource.data.adet == (resource != null && resource.data.gun == request.resource.data.gun ? resource.data.adet + 1 : 1)
         && request.resource.data.adet <= 500
-        && kisiSayaciArtti(request.resource.data.gun);
-      function kisiSayaciArtti(gun) {
-        let yol = /databases/$(database)/documents/Kullanim/$(request.auth.uid);
-        let yeni = getAfter(yol).data;
-        return yeni.gun == gun
-          && (!exists(yol) || get(yol).data.gun != gun || yeni.adet == get(yol).data.adet + 1);
-      }
+        && kisiSayaciArtti() && getAfter(kisiYolu()).data.gun == request.resource.data.gun;
+    }
+    function kisiYolu() { return /databases/$(database)/documents/Kullanim/$(request.auth.uid); }
+    function kisiSayaciArtti() {
+      let yeni = getAfter(kisiYolu()).data;
+      return bugun(yeni)
+        && (!exists(kisiYolu()) || get(kisiYolu()).data.gun != yeni.gun || yeni.adet == get(kisiYolu()).data.adet + 1);
+    }
+
+    // Aynı internet adresinden 10 dakikada 20 okuma. Belge adı adresin özetidir; adresin kendisi yazılmaz.
+    match /HizSiniri/{ozet} {
+      allow get: if request.auth != null;
+      allow create, update: if request.auth != null && ozet.size() == 64
+        && request.resource.data.keys().hasOnly(['pencere', 'adet'])
+        && request.resource.data.pencere is int && request.resource.data.pencere % 600000 == 0
+        && request.resource.data.pencere <= request.time.toMillis() && request.time.toMillis() - request.resource.data.pencere < 600000
+        && request.resource.data.adet == (resource != null && resource.data.pencere == request.resource.data.pencere ? resource.data.adet + 1 : 1)
+        && request.resource.data.adet <= 20
+        && kisiSayaciArtti();
     }
   }
 }

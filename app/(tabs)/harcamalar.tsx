@@ -9,13 +9,13 @@ import { FisSilModal } from "../../components/fis/FisSilModal";
 import { Ikon } from "../../components/ortak/Ikon";
 import { FisSatiri } from "../../components/fis/Satirlar";
 import { kategoriAdi } from "../../lib/kategoriler";
+import { aramaMetni, fisteAra } from "../../lib/istatistik";
 import { paraOku } from "../../lib/para";
 import { ayBasligi } from "../../lib/tarih";
 import { KENAR, MENU_YERI, RENK, YAZI } from "../../lib/tema";
 import { useStore, type Fis } from "../../lib/veri/useStore";
 
 const TUMU = "Tümü";
-const kucult = (m: string) => m.toLocaleLowerCase("tr-TR");
 
 export default function Harcamalar() {
   const router = useRouter();
@@ -35,15 +35,16 @@ export default function Harcamalar() {
   const filtre = kategoriler.includes(secilen) ? secilen : TUMU;
 
   const aylar = useMemo(() => {
-    const aranan = kucult(arama.trim());
-    const harita = new Map<string, { ay: string; toplam: number; data: Fis[] }>();
+    const aranan = aramaMetni(arama.trim());
+    const harita = new Map<string, { ay: string; toplam: number; data: { fis: Fis; bulunan?: string }[] }>();
     for (const f of tumFisler) {
       const kategori = kategoriAdi(f.kategori);
       if (filtre !== TUMU && kategori !== filtre) continue;
-      if (aranan && !kucult(`${f.magaza_adi} ${kategori}`).includes(aranan)) continue;
+      const uyan = fisteAra(f, kategori, aranan);
+      if (!uyan) continue;
       const ay = ayBasligi(f.tarih);
       const grup = harita.get(ay) ?? { ay, toplam: 0, data: [] };
-      grup.data.push(f);
+      grup.data.push({ fis: f, bulunan: uyan.urun });
       grup.toplam += paraOku(f.toplam_tutar) ?? 0;
       harita.set(ay, grup);
     }
@@ -60,7 +61,7 @@ export default function Harcamalar() {
         {!bos && (
           <View style={s.arama}>
             <Ikon ad="ara" renk={RENK.soluk} />
-            <TextInput accessibilityLabel="Mağaza ara" style={s.girdi} placeholder="Mağaza ara" placeholderTextColor={RENK.soluk} cursorColor={RENK.vurgu} selectionColor={RENK.cubuk} value={arama} onChangeText={setArama} returnKeyType="search" />
+            <TextInput accessibilityLabel="Mağaza ya da ürün ara" style={s.girdi} placeholder="Mağaza ya da ürün ara" placeholderTextColor={RENK.soluk} cursorColor={RENK.vurgu} selectionColor={RENK.cubuk} value={arama} onChangeText={setArama} returnKeyType="search" />
             {arama !== "" && <IkonDugme ad="kapat" etiket="Aramayı temizle" bas={() => setArama("")} renk={RENK.soluk} style={s.temizle} />}
           </View>
         )}
@@ -85,8 +86,8 @@ export default function Harcamalar() {
           </ScrollView>
           <SectionList
             sections={aylar}
-            keyExtractor={(fis) => fis.id}
-            renderItem={({ item }) => <FisSatiri fis={item} ac={fisAc} sil={setSilinecekFisId} cizgili />}
+            keyExtractor={({ fis }) => fis.id}
+            renderItem={({ item }) => <FisSatiri {...item} ac={fisAc} sil={setSilinecekFisId} cizgili />}
             renderSectionHeader={({ section }) => (
               <View style={s.ay}>
                 <Yazi boy={18} kalin="kalin" accessibilityRole="header">{section.ay}</Yazi>

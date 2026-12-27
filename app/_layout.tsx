@@ -11,7 +11,7 @@ import { Platform } from "react-native";
 import { Guncelleme } from "../components/ortak/Guncelleme";
 import { dinle } from "../lib/veri/oturum";
 import { RENK, YAZI } from "../lib/tema";
-import { useStore } from "../lib/veri/useStore";
+import { useStore, yarimiGetir } from "../lib/veri/useStore";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 SystemUI.setBackgroundColorAsync(RENK.zemin).catch(() => {}); // klavye açılırken arkadan siyah görünmesin
@@ -23,16 +23,18 @@ const SEFFAF = { presentation: "transparentModal", animation: "fade", contentSty
 export default function RootLayout() {
   const router = useRouter();
   const [okundu, setOkundu] = useState(useStore.persist.hasHydrated());
+  const [yarimGeldi, setYarimGeldi] = useState(false);
   const [yaziGeldi, yaziHatasi] = useFonts({
     [YAZI.duz]: require("../assets/fonts/Figtree-Regular.ttf"),
     [YAZI.orta]: require("../assets/fonts/Figtree-Medium.ttf"),
     [YAZI.kalin]: require("../assets/fonts/Figtree-SemiBold.ttf"),
     [YAZI.baslik]: require("../assets/fonts/Figtree-Bold.ttf"),
   });
-  const hazir = okundu && (yaziGeldi || !!yaziHatasi);
+  const hazir = okundu && yarimGeldi && (yaziGeldi || !!yaziHatasi);
 
   // Kayıtlı profil okunmadan yönlendirme yapmayız; yoksa kurulum ekranı bir an görünür.
   useEffect(() => useStore.persist.onFinishHydration(() => setOkundu(true)), []);
+  useEffect(() => { yarimiGetir().finally(() => setYarimGeldi(true)); }, []);
   useEffect(() => {
     if (!hazir) return;
     SplashScreen.hideAsync().catch(() => {});
@@ -68,6 +70,7 @@ export default function RootLayout() {
         <Stack.Screen name="urundetay" />
         <Stack.Screen name="fisdogrulama" />
         <Stack.Screen name="manuelfis" options={MODAL} />
+        <Stack.Screen name="gizlilik" />
         <Stack.Screen name="butcemodal" options={SEFFAF} />
         <Stack.Screen name="isimmodal" options={SEFFAF} />
       </Stack>

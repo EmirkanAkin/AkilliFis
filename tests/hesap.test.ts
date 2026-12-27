@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ayOzeti, birikim, donemFisleri, fisSirala, fiyatOnerisi, duzenlenmisToplam, kategoriDagilimi, mukerrerBul, sonYediGun } from "../lib/istatistik.ts";
-import { paraGirdi, paraOku, paraYaz } from "../lib/para.ts";
+import { aramaMetni, ayOzeti, birikim, donemFisleri, fisSirala, fisteAra, fiyatOnerisi, duzenlenmisToplam, kategoriDagilimi, mukerrerBul, sonYediGun } from "../lib/istatistik.ts";
+import { miktarAl, miktarMetni, miktarOku, paraGirdi, paraOku, paraYaz } from "../lib/para.ts";
 import { ayBasligi, fisTarihiOlur, gunAy, haftaBasi, tarihOku, tarihYaz } from "../lib/tarih.ts";
 
 test("para okuma: kuruş ve binlik kaybolmaz", () => {
@@ -107,4 +107,20 @@ test("ürün değişince fişin toplamı", () => {
   assert.equal(duzenlenmisToplam(90, 100, 120), 110); // 10 TL indirim korunur
   assert.equal(duzenlenmisToplam(100, 90, 100), 100); // yanlış okunan fiyat düzeldi
   assert.equal(duzenlenmisToplam(10, 100, 50), 0);
+});
+
+test("miktar: tek adet yazılmaz, birim fiyat yoksa hesaplanır", () => {
+  assert.deepEqual(["2", "0,755", "1.5", "", "0", "x", "-2", 1e6].map(miktarOku), [2, 0.755, 1.5, null, null, null, null, null]);
+  assert.deepEqual(miktarAl({ fiyat: 10 }), {});
+  assert.deepEqual(miktarAl({ miktar: 1, birim: "adet", fiyat: 10 }), {});
+  assert.deepEqual(miktarAl({ miktar: "0,755", birim: "kg", fiyat: 30.2 }), { miktar: 0.755, birim: "kg", birimFiyat: 40 });
+  assert.deepEqual(miktarAl({ miktar: 2, birim: "uydurma", birimFiyat: 50, fiyat: 80 }), { miktar: 2, birim: "adet", birimFiyat: 50 });
+  assert.deepEqual(miktarAl({ miktar: 2, fiyat: 0 }), { miktar: 2, birim: "adet" });
+  assert.deepEqual([miktarMetni({ miktar: 2, birim: "adet", birimFiyat: 109 }), miktarMetni({ miktar: 0.755, birim: "kg", birimFiyat: 40 }), miktarMetni({ miktar: 2 }), miktarMetni({})], ["2 x 109,00", "0,755 kg x 40,00", "2 adet", ""]);
+});
+
+test("arama ürün adına da bakar, Türkçe harf aranmaz", () => {
+  const fis = { magaza_adi: "ŞOK", urunler: [{ ad: "Süt 1 L" }, { ad: "Çay" }] };
+  const ara = (m: string) => fisteAra(fis, "Market", aramaMetni(m));
+  assert.deepEqual([ara(""), ara("sok"), ara("MARKET"), ara("sut"), ara("ÇAY"), ara("ekmek")], [{}, {}, {}, { urun: "Süt 1 L" }, { urun: "Çay" }, null]);
 });

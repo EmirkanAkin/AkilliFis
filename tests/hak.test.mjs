@@ -9,7 +9,7 @@ import { doc, getDoc, setDoc, setLogLevel } from "firebase/firestore";
 const PROJE = "demo-akillifis-hak";
 process.env.FIREBASE_PROJECT_ID = PROJE;
 process.env.FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080";
-const { hakIade, hakKullan, IADE_SINIRI, KISI_SINIRI, TOPLAM_SINIRI } = await import("../sunucu/lib/hak.js");
+const { gunBasi, hakIade, hakKullan, HIZ_SINIRI, IADE_SINIRI, KISI_SINIRI, TOPLAM_SINIRI } = await import("../sunucu/lib/hak.js");
 
 let env;
 before(async () => {
@@ -20,10 +20,10 @@ beforeEach(() => env.clearFirestore());
 after(() => env.cleanup());
 
 const kod = (v) => Buffer.from(JSON.stringify(v)).toString("base64url");
-const kisi = (uid) => ({ uid, jeton: `${kod({ alg: "none" })}.${kod({ sub: uid, user_id: uid, iat: 0, exp: 9e9, aud: PROJE, iss: `https://securetoken.google.com/${PROJE}` })}.` });
+const kisi = (uid, adres = uid) => ({ uid, adres, jeton: `${kod({ alg: "none" })}.${kod({ sub: uid, user_id: uid, iat: 0, exp: 9e9, aud: PROJE, iss: `https://securetoken.google.com/${PROJE}` })}.` });
 const kuralsiz = async (is) => { let s; await env.withSecurityRulesDisabled(async (c) => { s = await is(c.firestore()); }); return s; };
-const sayac = async (yol) => { const { gun, ...d } = (await kuralsiz((db) => getDoc(doc(db, yol)))).data(); return d; };
-const GUN = Math.floor(Date.now() / 86_400_000) * 86_400_000;
+const sayac = async (yol) => { const { gun, pencere, ...d } = (await kuralsiz((db) => getDoc(doc(db, yol)))).data(); return d; };
+const GUN = gunBasi();
 
 test("okuma iki sayacı artırır; okunamayan fişin hakkı kişiye döner, toplam durur", async () => {
   await hakKullan(kisi("ali"));
@@ -56,4 +56,16 @@ test("2.2 sunucusunun iadesiz sayacı da sürer", async () => {
   await kuralsiz((db) => setDoc(doc(db, "Kullanim/ali"), { gun: GUN, adet: 7 }));
   await hakKullan(kisi("ali"));
   assert.deepEqual(await sayac("Kullanim/ali"), { adet: 8, iade: 0 });
+});
+
+test("hak Türkiye'de gece yarısı yenilenir", () => {
+  const gun = (iso) => new Date(gunBasi(Date.parse(iso))).toISOString();
+  assert.equal(gun("2026-12-27T20:59:59Z"), "2026-12-26T21:00:00.000Z"); // Türkiye'de 23.59
+  assert.equal(gun("2026-12-27T21:00:00Z"), "2026-12-27T21:00:00.000Z"); // Türkiye'de 00.00
+});
+
+test("aynı adresten gelen farklı hesaplar tek sayaçta toplanır", async () => {
+  for (let i = 0; i < HIZ_SINIRI; i++) await hakKullan(kisi(`h${i}`, "1.2.3.4"));
+  await assert.rejects(hakKullan(kisi("yeni", "1.2.3.4")), { kod: 429, message: /Çok hızlı/ });
+  await hakKullan(kisi("yeni", "5.6.7.8"));
 });

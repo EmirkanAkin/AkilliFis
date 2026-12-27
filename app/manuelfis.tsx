@@ -1,5 +1,5 @@
 import * as Haptics from "expo-haptics";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -21,6 +21,8 @@ import { useStore } from "../lib/veri/useStore";
 
 export default function ManuelEkle() {
   const router = useRouter();
+  /** Okunamayan fotoğraf yerine elle giriliyor. */
+  const { fotodan } = useLocalSearchParams<{ fotodan?: string }>();
   const { bottom } = useSafeAreaInsets();
   const [magaza, setMagaza] = useState("");
   const [miktar, setMiktar] = useState("");
@@ -45,6 +47,7 @@ export default function ManuelEkle() {
     if (!mukerrereRagmen && mukerrerBul(useStore.getState().tumFisler, { magaza, tarih, toplam })) return setMukerrer(true);
     setMukerrer(false);
     fisKaydet({ magaza, tarih, kategori, toplam }, urunler);
+    if (fotodan) useStore.getState().setFoto(null);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     router.dismissTo("/(tabs)");
   };
