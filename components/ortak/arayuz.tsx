@@ -25,10 +25,12 @@ export function Tutar({ deger, boy = 16, renk = RENK.yazi, hane = 2, kalin = "ka
   );
 }
 
-type Tur = "vurgu" | "panel" | "cizgili" | "murekkep" | "kagit" | "sil";
+type Tur = "vurgu" | "panel" | "kalkik" | "cizgili" | "murekkep" | "kagit" | "sil";
 const TURLER: Record<Tur, { zemin: string; kenar: string; yazi: string }> = {
   vurgu: { zemin: RENK.vurgu, kenar: RENK.vurgu, yazi: RENK.vurguUstu },
   panel: { zemin: RENK.panel, kenar: RENK.panel, yazi: RENK.yazi },
+  /** Panelin üstünde duran düğme. */
+  kalkik: { zemin: RENK.kalkik, kenar: RENK.kalkik, yazi: RENK.yazi },
   cizgili: { zemin: "transparent", kenar: RENK.cubuk, yazi: RENK.yazi },
   murekkep: { zemin: RENK.murekkep, kenar: RENK.murekkep, yazi: RENK.kagit },
   sil: { zemin: RENK.hata, kenar: RENK.hata, yazi: RENK.vurguUstu },

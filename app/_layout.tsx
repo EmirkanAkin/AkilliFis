@@ -82,6 +82,10 @@ export default function RootLayout() {
         <Stack.Screen name="fisdogrulama" />
         <Stack.Screen name="manuelfis" options={MODAL} />
         <Stack.Screen name="gizlilik" />
+        <Stack.Screen name="fiyatlar" />
+        <Stack.Screen name="urun" />
+        <Stack.Screen name="butceler" />
+        <Stack.Screen name="duzenli" />
         <Stack.Screen name="butcemodal" options={SEFFAF} />
         <Stack.Screen name="isimmodal" options={SEFFAF} />
       </Stack>

@@ -17,11 +17,13 @@ interface Ozellikler {
   kategori?: string;
   kaydet: (urun: FisUrunu) => void;
   sil?: () => void;
+  /** Kayıtlı ürünün fiyat geçmişini açar. */
+  gecmis?: { adet: number; ac: () => void };
   kapat: () => void;
 }
 
 /** Fişteki bir ürünü ekler, düzeltir ya da siler. Açıkken çizilir. */
-export function UrunPenceresi({ urun, kategori, kaydet, sil, kapat }: Ozellikler) {
+export function UrunPenceresi({ urun, kategori, kaydet, sil, gecmis, kapat }: Ozellikler) {
   const [ad, setAd] = useState(urun?.ad ?? "");
   const [fiyat, setFiyat] = useState(urun && !urun.okunamadi ? paraYaz(urun.fiyat) : "");
   const [secilen, setSecilen] = useState(kategoriAdi(urun?.kategori ?? kategori));
@@ -54,6 +56,7 @@ export function UrunPenceresi({ urun, kategori, kaydet, sil, kapat }: Ozellikler
             <KategoriTasi kategori={secilen} boy={32} />
             <Yazi boy={16} kalin="orta">{secilen}</Yazi>
           </SecimKutusu>
+          {gecmis && <Dugme metin={gecmis.adet > 1 ? `Fiyat geçmişi, ${gecmis.adet} alış` : "Fiyat geçmişi"} ikon="etiket" bas={() => { kapat(); gecmis.ac(); }} />}
           <View style={s.butonlar}>
             {sil && <Dugme metin="Sil" ikon="cop" tur="cizgili" boy="buyuk" bas={() => { sil(); kapat(); }} />}
             <Dugme

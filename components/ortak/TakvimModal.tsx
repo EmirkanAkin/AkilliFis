@@ -21,8 +21,8 @@ const TEMA = {
   textDayFontFamily: YAZI.orta, textMonthFontFamily: YAZI.kalin, textDayHeaderFontFamily: YAZI.duz, textMonthFontSize: 17,
 };
 
-/** Tarihleri "GG.AA.YYYY" olarak alır ve verir. Bugünden sonrası seçilemez. */
-export function TakvimModal({ acik, tarih, sec, kapat }: { acik: boolean; tarih: string; sec: (tarih: string) => void; kapat: () => void }) {
+/** Tarihleri "GG.AA.YYYY" olarak alır ve verir. `ileri` verilmezse bugünden sonrası seçilemez. */
+export function TakvimModal({ acik, tarih, sec, kapat, ileri }: { acik: boolean; tarih: string; sec: (tarih: string) => void; kapat: () => void; ileri?: boolean }) {
   const d = tarihOku(tarih);
   const secili = d ? isoYaz(d) : undefined;
   return (
@@ -37,7 +37,7 @@ export function TakvimModal({ acik, tarih, sec, kapat }: { acik: boolean; tarih:
           <Calendar
             initialDate={secili}
             firstDay={1}
-            maxDate={isoYaz(new Date())}
+            maxDate={ileri ? undefined : isoYaz(new Date())}
             markedDates={secili ? { [secili]: { selected: true } } : {}}
             onDayPress={(gun) => { titret(); sec(isodanTarih(gun.dateString)); kapat(); }}
             theme={TEMA}

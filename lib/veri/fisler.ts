@@ -17,9 +17,8 @@ const temizUrunler = (liste: FisUrunu[]): FisUrunu[] =>
   liste.slice(0, EN_COK_URUN).map((u) => ({ ad: u.ad.trim().slice(0, 120), fiyat: kurusla(u.fiyat), kategori: u.kategori, ...miktarAl(u) }));
 
 /** Yeni fişin kimliğini döner. */
-export function fisKaydet(fis: YeniFis, urunler: FisUrunu[]): string {
+export function fisKaydet(fis: YeniFis, urunler: FisUrunu[], id = fisKimligi()): string {
   const { defteriYaz } = useStore.getState();
-  const id = fisKimligi();
   defteriYaz((d) => fisYaz(d, {
     id,
     magaza_adi: fis.magaza.trim().slice(0, 80),

@@ -39,6 +39,8 @@ export default function Profil() {
   const isim = useStore((d) => d.isim);
   const butce = useStore((d) => d.butce);
   const tumFisler = useStore((d) => d.tumFisler);
+  const butceSayisi = useStore((d) => Object.keys(d.ayarlar.kategori_butce).length);
+  const odemeSayisi = useStore((d) => Object.keys(d.ayarlar.duzenli).length);
   const googleBagli = useStore((d) => d.googleBagli);
   const fotoSakla = useStore((d) => d.fotoSakla);
   const [fotoSor, setFotoSor] = useState(0);
@@ -117,7 +119,9 @@ export default function Profil() {
         </View>
         <View style={s.grup}>
           <Ayar ikon="kisi" ad="Adın" deger={isim} bas={() => router.push("/isimmodal")} />
-          <Ayar ikon="kart" ad="Aylık bütçe" deger={`${paraKisa(butce)} TL`} bas={() => router.push("/butcemodal")} son />
+          <Ayar ikon="kart" ad="Aylık bütçe" deger={`${paraKisa(butce)} TL`} bas={() => router.push("/butcemodal")} />
+          <Ayar ikon="cubuk" ad="Kategori bütçeleri" deger={butceSayisi ? String(butceSayisi) : undefined} bas={() => router.push("/butceler")} />
+          <Ayar ikon="takvim" ad="Düzenli ödemeler" deger={odemeSayisi ? String(odemeSayisi) : undefined} bas={() => router.push("/duzenli")} son />
         </View>
         <View style={s.grup}>
           <Ayar ikon="galeri" ad="Fiş fotoğraflarını sakla" not="İade ve garanti için. Yalnız bu telefonda durur." acik={fotoSakla} bas={saklamayiDegistir} />
@@ -147,7 +151,7 @@ export default function Profil() {
       <UyariModal
         acik={silmeAcik}
         baslik="Her şey silinsin mi?"
-        mesaj={`Bütün fişlerin, bize yazdıkların, profilin ve hesabın silinir. Geri getirilemez.${googleBagli ? " Senin olduğundan emin olmak için Google hesabını bir kez daha seçmen istenecek." : ""}`}
+        mesaj={`Bütün fişlerin, bütçelerin, düzenli ödemelerin, bize yazdıkların, profilin ve hesabın silinir. Geri getirilemez.${googleBagli ? " Senin olduğundan emin olmak için Google hesabını bir kez daha seçmen istenecek." : ""}`}
         mesgul={siliniyor}
         kapat={() => setSilmeAcik(false)}
         butonlar={[{ metin: "Vazgeç", bas: () => setSilmeAcik(false) }, { metin: "Hepsini sil", bas: sifirla, ana: true, sil: true }]}

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Dugme, Tutar, Yazi, Yukleniyor, titret } from "../../components/ortak/arayuz";
 import { BaglantiNotu } from "../../components/ortak/BaglantiNotu";
+import { Hatirlatmalar } from "../../components/ortak/Hatirlatmalar";
 import { FisSilModal } from "../../components/fis/FisSilModal";
 import { GooglesizModal } from "../../components/giris/GooglesizModal";
 import { Kagit, Kesik } from "../../components/fis/Kagit";
@@ -59,6 +60,7 @@ export default function AnaSayfa() {
         <BaglantiNotu />
         <YarimKalan />
         <AyFisi fisler={tumFisler} butce={paraOku(butce) ?? 0} />
+        <Hatirlatmalar />
 
         {tumFisler.length === 0 ? (
           <View style={s.bos}>

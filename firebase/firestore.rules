@@ -8,9 +8,13 @@ service cloud.firestore {
     match /Kullanicilar/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['id', 'isim', 'aylik_butce', 'kayit_tarihi'])
+        && request.resource.data.keys().hasOnly(['id', 'isim', 'aylik_butce', 'kayit_tarihi', 'kategori_butce', 'duzenli', 'kararlar'])
         && metin(request.resource.data.get('isim', ''), 60)
-        && tutar(request.resource.data.get('aylik_butce', '0'));
+        && tutar(request.resource.data.get('aylik_butce', '0'))
+        && esleme('kategori_butce', 60) && esleme('duzenli', 200) && esleme('kararlar', 8000);
+      function esleme(alan, enFazla) {
+        return request.resource.data.get(alan, {}) is map && request.resource.data.get(alan, {}).size() <= enFazla;
+      }
     }
 
     match /Fisler/{id} {

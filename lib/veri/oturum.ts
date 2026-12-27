@@ -1,6 +1,7 @@
 import { deleteUser, onAuthStateChanged, signInAnonymously, signOut, type User } from "firebase/auth";
 import { collection, doc, getDocFromServer, onSnapshot, serverTimestamp, setDoc, waitForPendingWrites, type FirestoreError } from "firebase/firestore";
 
+import { ayarGonder, ayarGonderildi, hepsiniGonder, uzaktanAyar, ayarYaz as satirYaz, type Alan, type Ayarlar } from "./ayarlar";
 import { bekleyenleriTemizle, saklananlariTasi, saklananlariTemizle } from "./dosya";
 import { auth, db, eskiBaglanti } from "./firebase";
 import { useStore } from "./useStore";
@@ -42,6 +43,20 @@ function profiliGonder() {
   setDoc(profilBelgesi(uid), { id: uid, isim, aylik_butce: butce }, { merge: true }).then(() => {
     const s = useStore.getState();
     if (s.uid === uid && s.isim === isim && s.butce === butce) s.profilYaz({ profilBekliyor: false });
+  }, () => {});
+}
+
+/** Kategori bütçesi, düzenli ödeme ya da ürün cevabı yazar; `null` olan satır silinir. */
+export function ayarYaz<A extends Alan>(alan: A, degisen: { [k: string]: Ayarlar[A][string] | null }) {
+  useStore.getState().ayarlariYaz((d) => satirYaz(d, alan, degisen));
+  ayarlariGonder();
+}
+function ayarlariGonder() {
+  const { uid, ayarlar, ayarBekleyen, ayarlariYaz } = useStore.getState();
+  if (!uid || !ayarBekleyen.length || auth.currentUser?.uid !== uid) return;
+  const giden = { ayarlar, ayarBekleyen };
+  ayarGonder(profilBelgesi(uid), giden).then(() => {
+    if (useStore.getState().uid === uid) ayarlariYaz((d) => ayarGonderildi(d, giden));
   }, () => {});
 }
 
@@ -150,8 +165,11 @@ function esitlemeyiBaslat(user: User) {
   profilDinleyici = onSnapshot(profilBelgesi(user.uid), (d) => {
     const v = d.data();
     if (v && !s().profilBekliyor) s().profilYaz({ ...(v.isim ? { isim: String(v.isim) } : {}), ...(v.aylik_butce ? { butce: String(v.aylik_butce) } : {}) });
+    // Sunucuya ulaşmadan gelen belgede yalnız buradan yazılanlar vardır.
+    if (v && !d.metadata.fromCache) s().ayarlariYaz((a) => uzaktanAyar(a, v));
   }, () => {});
   profiliGonder();
+  ayarlariGonder();
   esitleyici = esitle({
     db,
     uid: user.uid,
@@ -188,6 +206,7 @@ export function dinle() {
       const yeniId = new Map(eski.map((f, i) => [f.id, s().tumFisler[i].id]));
       dosyaIsi(() => saklananlariTasi(yeniId));
       s().profilYaz({ profilBekliyor: false });
+      s().ayarlariYaz(hepsiniGonder);
     }
     s().profilYaz({ uid: user.uid });
     esitlemeyiBaslat(user);

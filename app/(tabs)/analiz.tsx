@@ -6,7 +6,9 @@ import Svg, { Circle, Line, Path } from "react-native-svg";
 
 import { BosDurum, Dugme, IkonDugme, Tutar, Yazi, Yukleniyor, titret } from "../../components/ortak/arayuz";
 import { KategoriTasi } from "../../components/fis/Satirlar";
-import { birikim, donemFisleri, donemGunu, enCokGeri, kategoriDagilimi, type Donem } from "../../lib/istatistik";
+import { ZamSatiri } from "../../components/fiyat/Satirlar";
+import { fiyatDefteri } from "../../lib/fiyat";
+import { birikim, butceDurumu, butceNotu, donemFisleri, donemGunu, enCokGeri, kategoriDagilimi, type Donem } from "../../lib/istatistik";
 import { kategoriStili } from "../../lib/kategoriler";
 import { paraYaz } from "../../lib/para";
 import { AYLAR, haftaAraligi } from "../../lib/tarih";
@@ -26,6 +28,7 @@ export default function Analiz() {
   const kaydirma = useRef<ScrollViewInstance>(null);
   const { top, bottom } = useSafeAreaInsets();
   const tumFisler = useStore((d) => d.tumFisler);
+  const { kategori_butce, kararlar } = useStore((d) => d.ayarlar);
   const isFislerLoaded = useStore((d) => d.isFislerLoaded);
   const [donem, setDonem] = useState<Donem>("BU AY");
   /** Kaç dönem geriye bakılıyor? 0: içinde bulunduğumuz dönem. */
@@ -35,6 +38,10 @@ export default function Analiz() {
     const gun = donemGunu(donem, geri);
     return { veri: birikim(tumFisler, donem, gun, geri > 0), dagilim: kategoriDagilimi(donemFisleri(tumFisler, donem, gun)) };
   }, [tumFisler, donem, geri]);
+  /** Bütçe aylıktır; yalnız içinde bulunulan ayda karşılaştırılır. */
+  const butceler = useMemo(() => new Map(donem === "BU AY" && !geri ? butceDurumu(tumFisler, kategori_butce).map((b) => [b.ad, b.kalan]) : []), [tumFisler, kategori_butce, donem, geri]);
+  const { zamlar, sorular } = useMemo(() => fiyatDefteri(tumFisler, kararlar), [tumFisler, kararlar]);
+  const urunAc = useCallback((id: string) => router.push({ pathname: "/urun", params: { id } }), [router]);
   useFocusEffect(useCallback(() => kaydirma.current?.scrollTo({ y: 0, animated: false }), []));
 
   if (!isFislerLoaded && tumFisler.length === 0) return <Yukleniyor />;
@@ -75,9 +82,15 @@ export default function Analiz() {
       <Yazi boy={28} kalin="baslik" accessibilityRole="header" style={s.baslik}>{baslik}</Yazi>
       <Cizim veri={veri} donem={donem} bitti={geri > 0} />
       <View>
-        <Yazi boy={18} kalin="kalin" accessibilityRole="header" style={s.altBaslik}>Nereye gitti?</Yazi>
-        {dagilim.map(({ ad, tutar, oran }) => (
-          <View key={ad} style={s.kategori} accessible accessibilityLabel={`${ad}: ${paraYaz(tutar)} TL, %${Math.round(oran * 100)}`}>
+        <View style={s.baslikSatiri}>
+          <Yazi boy={18} kalin="kalin" accessibilityRole="header">Nereye gitti?</Yazi>
+          <Dugme metin="Bütçeler" boy="kucuk" etiket="Kategori bütçeleri" bas={() => router.push("/butceler")} />
+        </View>
+        {dagilim.map(({ ad, tutar, oran }) => {
+          const kalan = butceler.get(ad);
+          const not = kalan === undefined ? "" : butceNotu(kalan);
+          return (
+          <View key={ad} style={s.kategori} accessible accessibilityLabel={`${ad}: ${paraYaz(tutar)} TL, %${Math.round(oran * 100)}${not && `. Bütçesi: ${not}`}`}>
             <KategoriTasi kategori={ad} />
             <View style={s.esnek}>
               <View style={s.kategoriUst}>
@@ -85,10 +98,21 @@ export default function Analiz() {
                 <Tutar deger={tutar} />
               </View>
               <View style={s.yol}><View style={[s.dolu, { width: `${(oran / dagilim[0].oran) * 100}%`, backgroundColor: kategoriStili(ad).renk }]} /></View>
+              {not !== "" && <Yazi boy={13} renk={kalan! < 0 ? RENK.hata : RENK.soluk} style={s.butceNotu}>{kalan! > 0 ? `Bütçesinden ${not}` : kalan! < 0 ? `Bütçesini ${not}` : not}</Yazi>}
             </View>
           </View>
-        ))}
+          );
+        })}
         {dagilim.length === 0 && <Yazi boy={16} renk={RENK.soluk}>Bu dönemde harcama yok.</Yazi>}
+      </View>
+      <View>
+        <View style={s.baslikSatiri}>
+          <Yazi boy={18} kalin="kalin" accessibilityRole="header">Zam gelenler</Yazi>
+          <Dugme metin="Fiyatlar" boy="kucuk" bas={() => router.push("/fiyatlar")} />
+        </View>
+        {zamlar.slice(0, 3).map((zam) => <ZamSatiri key={zam.urun.id} zam={zam} ac={urunAc} />)}
+        {zamlar.length === 0 && <Yazi boy={16} renk={RENK.soluk}>Aynı ürünü yeniden alıp daha çok ödediğinde burada görürsün.</Yazi>}
+        {sorular.length > 0 && <Yazi boy={14} renk={RENK.soluk} style={s.butceNotu}>{sorular.length} üründe emin olamadık, Fiyatlar sayfasında soruyoruz.</Yazi>}
       </View>
     </ScrollView>
   );
@@ -159,8 +183,9 @@ const s = StyleSheet.create({
   nokta: { width: 4, height: 4, borderRadius: 2, backgroundColor: RENK.gecen },
   eksen: { height: 22, justifyContent: "center", paddingLeft: 6 },
   bugun: { position: "absolute", width: 90, textAlign: "center" },
-  altBaslik: { marginBottom: 6 },
-  kategori: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 60 },
+  baslikSatiri: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 44, marginBottom: 6 },
+  butceNotu: { marginTop: 4 },
+  kategori: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 60, paddingVertical: 4 },
   kategoriUst: { flexDirection: "row", gap: 10 },
   yol: { height: 8, marginTop: 5, borderRadius: 4, backgroundColor: RENK.cizgi },
   dolu: { height: 8, borderRadius: 4 },

@@ -20,7 +20,12 @@
 - **Paylaş menüsünde durur:** Başka bir uygulamadaki fiş fotoğrafını ya da PDF faturayı AkıllıFiş'e paylaş, okusun.
 - **Yanlışı yakalar:** Ürünlerin toplamı fişi tutmuyorsa hatalı fiyatı bulur, doğrusunu önerir. Kaydetmeden önce her
   satırı düzeltebilirsin.
+- **Fiyatları hatırlar:** Aynı ürünü hangi markette, ne zaman, kaça aldığını tutar; zam gelenleri listeler. Aynı ürün
+  olduğundan emin değilse sana sorar, cevabını unutmaz.
 - **Bütçeni izler:** Bu ay ne kadar harcadığını, ne kadar kaldığını ve geçen ayın aynı gününe göre farkı gösterir.
+  Kategorilere ayrı bütçe de verebilirsin.
+- **Düzenli ödemeleri hatırlatır:** Kira, fatura ve aboneliklerin günü gelince ana sayfada çıkar, "Ödedim" deyince
+  harcamalarına eklenir.
 - **Paranın yerini gösterir:** Haftayı, ayı ve yılı öncekiyle kıyaslar, harcamayı kategorilere ayırır; geçmiş dönemlere
   de bakabilirsin.
 - **Fişsiz de olur:** Fişi olmayan harcamayı elle, kuruşuna kadar yazarsın.
@@ -52,8 +57,8 @@ Ara sıra yeni APK gerekir (2.5.0 böyle); uygulama bunu söyler. Eskisini silme
 - Fişi kaydedince fotoğrafı telefondan da silinir. İstersen Profil'den saklamayı açarsın; o zaman yalnız telefonunda
   durur, telefonun Google yedeğine de girmez.
 - Günde 40 fiş okutabilirsin, hak gece yarısı yenilenir; okunamayan fiş haktan düşmez. Bütün kullanıcıların toplamı günde 500 fiştir.
-- **Bütün verilerimi sil** fişlerini, profilini, bize yazdıklarını ve hesabını hem telefondan hem buluttan siler; geriye
-  yalnız adsız bir okuma sayısı kalır.
+- **Bütün verilerimi sil** fişlerini, bütçelerini, düzenli ödemelerini, profilini, bize yazdıklarını ve
+  hesabını hem telefondan hem buluttan siler; geriye yalnız adsız bir okuma sayısı kalır.
 - Google hesabı bağlamadıysan uygulamayı silince kayıtların geri gelmez. Bağlarsan Google adın ve e-postan Firebase
   hesabında durur.
 

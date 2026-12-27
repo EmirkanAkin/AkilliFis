@@ -25,13 +25,16 @@ EXPO_PUBLIC_EMULATOR=127.0.0.1 EXPO_PUBLIC_FIREBASE_API_KEY=demo EXPO_PUBLIC_FIR
 2. Sunucu jetonu doğrular, günlük hakkı düşer, fotoğraftaysa eğimi düzeltir ve fişi Gemini'ye satır satır okutur.
 3. Ürünleri, indirimleri ve toplamı model değil kod hesaplar. Toplam tutmazsa fiş yeniden okunur.
 4. Kullanıcı onaylayınca fiş telefona yazılır ve Firestore'a gönderilir. Açılışta yalnız değişen fişler indirilir.
+5. Ürünler ayrıca saklanmaz; fiyat geçmişi her açılışta fişlerden hesaplanır. Ürünü adı ve paket boyu tanımlar
+   ([`urunAdi.ts`](../lib/urunAdi.ts)). Adı yalnız benzeyenler kullanıcıya sorulur.
+6. Kategori bütçeleri, düzenli ödemeler ve "aynı ürün mü?" cevapları profil belgesinde durur; satır satır eşitlenir.
 
 | Klasör | İçeriği |
 | --- | --- |
 | [`app`](../app) | Ekranlar (Expo Router, React Native 0.88) |
-| [`components`](../components) | Parçalar: `ortak` (menü, düğme, pencere), `fis` (fiş kâğıdı ve satırları), `giris` (ilk açılış) |
-| [`lib`](../lib) | Renkler ([`tema.ts`](../lib/tema.ts)); para, tarih ve istatistik hesapları |
-| [`lib/veri`](../lib/veri) | Durum (Zustand), telefondaki kayıt ([`kayit.ts`](../lib/veri/kayit.ts)), Firebase ve eşitleme ([`esitle.ts`](../lib/veri/esitle.ts)) |
+| [`components`](../components) | Parçalar: `ortak` (menü, düğme, pencere), `fis` (fiş kâğıdı ve satırları), `fiyat` (ürün fiyatları), `odeme` (düzenli ödemeler), `giris` (ilk açılış) |
+| [`lib`](../lib) | Renkler ([`tema.ts`](../lib/tema.ts)); para, tarih ve istatistik hesapları; fiyat geçmişi ([`fiyat.ts`](../lib/fiyat.ts)), düzenli ödemeler ([`odeme.ts`](../lib/odeme.ts)) |
+| [`lib/veri`](../lib/veri) | Durum (Zustand), telefondaki kayıt ([`kayit.ts`](../lib/veri/kayit.ts)), Firebase ve eşitleme ([`esitle.ts`](../lib/veri/esitle.ts), [`ayarlar.ts`](../lib/veri/ayarlar.ts)) |
 | [`lib/veri/cekimler.ts`](../lib/veri/cekimler.ts) | Bekleyen fişler: kuyruk ([`kuyruk.ts`](../lib/veri/kuyruk.ts)), sırayla okuma ([`okuyucu.ts`](../lib/veri/okuyucu.ts)) ve dosyalar ([`dosya.ts`](../lib/veri/dosya.ts)) |
 | [`eklentiler`](../eklentiler) | APK derlenirken çalışan Expo eklentisi: fotoğrafları telefonun Google yedeğinden çıkarır |
 | [`sunucu`](../sunucu) | Vercel'de çalışan fiş okuma işlevi |

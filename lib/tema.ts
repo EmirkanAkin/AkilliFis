@@ -1,6 +1,6 @@
 // Uygulamanın renkleri ve yazı tipleri. Ekranlarda başka renk kodu yazılmaz.
 export const RENK = {
-  zemin: "#101110", panel: "#1b1d1b", cizgi: "#2d302d", yazi: "#f3f4f1", soluk: "#a7aba6",
+  zemin: "#101110", panel: "#1b1d1b", kalkik: "#363b37", cizgi: "#2d302d", yazi: "#f3f4f1", soluk: "#a7aba6",
   vurgu: "#5fcf86", vurguUstu: "#06180d", cubuk: "#4a514b", gecen: "#858d86", hata: "#ff9d94",
   // Fiş kâğıdının üstündekiler
   kagit: "#f7f7f5", murekkep: "#161616", murekkepSoluk: "#5f5f5c", kagitCizgi: "#cfcfca", kagitDugme: "#e9e9e5", kagitDolu: "#1f7a45",

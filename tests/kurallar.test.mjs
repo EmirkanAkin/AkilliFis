@@ -60,6 +60,17 @@ test("bozuk veri reddedilir", async () => {
   await assertFails(setDoc(doc(db, "Baska/k"), { kullanici_id: "ali" }));
 });
 
+test("profil: bütçe, düzenli ödeme ve cevaplar yazılır; tanınmayan alan ve çok büyük liste yazılmaz", async () => {
+  const ref = doc(ben("ali"), "Kullanicilar/ali");
+  const odeme = { ad: "Kira", tutar: 15000, kategori: "Kira/Ev", siklik: "ay", ilk: "01.01.2027" };
+  await assertSucceeds(setDoc(ref, { id: "ali", kategori_butce: { Market: 4000 }, duzenli: { k1: odeme }, kararlar: { "sut|1000ml": "pinarsut|1000ml" } }, { merge: true }));
+  await assertSucceeds(setDoc(ref, { id: "ali", isim: "Ali V", aylik_butce: "9.000" }, { merge: true })); // 2.5.0'ın yazdığı
+  await assertFails(setDoc(ref, { kategori_butce: "x" }, { merge: true }));
+  await assertFails(setDoc(ref, { baska: {} }, { merge: true }));
+  await assertFails(setDoc(ref, { duzenli: Object.fromEntries(Array.from({ length: 250 }, (_, i) => [`o${i}`, odeme])) }, { merge: true }));
+  await assertFails(setDoc(doc(ben("veli"), "Kullanicilar/ali"), { kararlar: { a: "b" } }, { merge: true }));
+});
+
 test("geri bildirimi yalnız sahibi görür ve siler", async () => {
   const db = ben("ali");
   const g = { kullanici_id: "ali", kullanici_ismi: "Ali", baslik: "b", mesaj: "m", tarih: serverTimestamp(), durum: "Okunmadı" };

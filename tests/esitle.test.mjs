@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { after, before, beforeEach, test } from "node:test";
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
-import { collection, disableNetwork, doc, enableNetwork, getDocs, setDoc, setLogLevel, Timestamp } from "firebase/firestore";
+import { collection, disableNetwork, doc, enableNetwork, getDoc, getDocs, setDoc, setLogLevel, Timestamp } from "firebase/firestore";
 
+import { ayarGonder, ayarGonderildi, ayarYaz, BOS_AYARLAR, uzaktanAyar } from "../lib/veri/ayarlar.ts";
 import { esitle } from "../lib/veri/esitle.ts";
 import { BOS_DEFTER, fisKaldir, fisYaz, hesabaTasi } from "../lib/veri/kayit.ts";
 import { bulutuSil } from "../lib/veri/silme.ts";
@@ -137,6 +138,27 @@ test("sunucunun almadığı kayıt, yeni değişiklik olmadan yeniden denenir", 
   await bosta(t);
   assert.deepEqual((await bulut()).map((x) => x.id), ["a"]);
   t.kapat();
+});
+
+test("iki telefonda değişen ayrı satırlar birbirini ezmez, silinen satır bulutta da silinir", async () => {
+  const belge = () => doc(env.authenticatedContext("ali").firestore(), "Kullanicilar/ali");
+  await setDoc(belge(), { id: "ali", isim: "Ali", aylik_butce: "5.000" });
+  const yolla = async (d) => { await ayarGonder(belge(), d); return ayarGonderildi(d, d); };
+  const al = async (d) => uzaktanAyar(d, (await getDoc(belge())).data());
+  const kira = { ad: "Kira", tutar: 100, kategori: "Kira/Ev", siklik: "ay", ilk: "31.12.2026", son: "31.12.2026" };
+
+  let bir = ayarYaz(ayarYaz(BOS_AYARLAR, "duzenli", { k: kira }), "kategori_butce", { "Kafe/Restoran": 500 });
+  let iki = ayarYaz(BOS_AYARLAR, "kararlar", { "sut|1000ml": "pinarsut|1000ml", "a~b": "farkli" });
+  [bir, iki] = [await yolla(bir), await yolla(iki)];
+  [bir, iki] = [await al(bir), await al(iki)];
+  assert.deepEqual(bir.ayarlar, iki.ayarlar);
+  assert.deepEqual([bir.ayarBekleyen, bir.ayarlar.duzenli.k.tutar, bir.ayarlar.kararlar["a~b"]], [[], 100, "farkli"]);
+
+  const { son: _son, ...yeniKira } = { ...kira, ilk: "05.01.2027" }; // günü değişen ödemenin eski sayımı bulutta kalmaz
+  iki = await yolla(ayarYaz(ayarYaz(iki, "duzenli", { k: yeniKira }), "kararlar", { "sut|1000ml": null }));
+  bir = await al(await yolla(ayarYaz(bir, "kategori_butce", { "Kafe/Restoran": null, Market: 4000 })));
+  assert.deepEqual(bir.ayarlar, { kategori_butce: { Market: 4000 }, duzenli: { k: yeniKira }, kararlar: { "a~b": "farkli" } });
+  assert.equal((await getDoc(belge())).data().isim, "Ali");
 });
 
 test("bütün veriler silinir: fiş, eski ürün, geri bildirim ve profil; başkasınınkine dokunulmaz", async () => {

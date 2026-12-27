@@ -1,3 +1,18 @@
+## 3.0.0
+
+2.5.0 kuruluysa uygulamanın içinden gelir, yeni APK gerekmez.
+
+**Fiyat hafızası**
+- Her ürünün kendi sayfası var: hangi markette, ne zaman, kaça aldın, en ucuzu neredeydi. Birden çok adet, kilo ve litrede birim fiyat gösterilir.
+- "Zam gelenler" listesi, yeniden aldığın ürünün önceki alışına göre farkını gösterir. Ana sayfada ve Analiz'de de görünür.
+- Aynı ürün fişlerde farklı yazılsa da tanınır ("SÜT 1LT", "Süt 1 L"). Adı yalnız benziyorsa sana sorulur ve cevabın hatırlanır; yanlış birleşen ayrılabilir.
+
+**Bütçe**
+- Kategori başına aylık bütçe: Profil, "Kategori bütçeleri". Aşınca ana sayfada görürsün.
+
+**Düzenli ödemeler**
+- Kira, fatura ve aboneliklerini bir kez yaz: Profil, "Düzenli ödemeler". Günü gelince ana sayfada hatırlatılır, "Ödedim" deyince harcamalarına eklenir. Tutarı değişen faturada tutar o an sorulur.
+
 ## 2.5.0
 
 Bu sürüm için yeni APK gerekir. Eskisini silmeden üzerine kur, kayıtların yerinde kalır.

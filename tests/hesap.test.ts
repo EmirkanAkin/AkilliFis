@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { aramaMetni, ayOzeti, birikim, donemFisleri, donemGunu, enCokGeri, fisSirala, fisteAra, fiyatOnerisi, duzenlenmisToplam, kategoriDagilimi, mukerrerBul, sonYediGun } from "../lib/istatistik.ts";
+import { aramaMetni, ayOzeti, birikim, butceDurumu, butceNotu, butceToplami, donemFisleri, donemGunu, enCokGeri, fisSirala, fisteAra, fiyatOnerisi, duzenlenmisToplam, kategoriDagilimi, mukerrerBul, sonYediGun } from "../lib/istatistik.ts";
 import { miktarAl, miktarMetni, miktarOku, paraGirdi, paraOku, paraYaz } from "../lib/para.ts";
 import { ayBasligi, fisTarihiOlur, gunAy, haftaBasi, tarihOku, tarihYaz } from "../lib/tarih.ts";
 
@@ -71,6 +71,18 @@ test("kategori dağılımı fiş toplamına eşittir", () => {
   );
   assert.equal(d.reduce((t, k) => t + k.tutar, 0), 220.5);
   assert.deepEqual(Object.fromEntries(d.map((k) => [k.ad, k.tutar])), { Temizlik: 90, Giyim: 60, Market: 40, Kafe: 30.5 });
+});
+
+test("kategori bütçesi: ürünler kendi kategorisinde, Market'te fişin tamamı, yalnız bu ay", () => {
+  const fisler = [
+    { ...f("a", "05.12.2026", 100), urunler: [{ fiyat: 60, kategori: "Temel Gıda" }, { fiyat: 40, kategori: "Temizlik" }] },
+    { ...f("b", "05.11.2026", 900), urunler: [{ fiyat: 900, kategori: "Temizlik" }] },
+    f("c", "06.12.2026", 30, "Giyim"),
+  ];
+  const d = butceDurumu(fisler, { Market: 80, Temizlik: 40, Giyim: 300 }, undefined, new Date(2026, 11, 28));
+  assert.deepEqual(d.map((b) => [b.ad, b.harcanan, butceNotu(b.kalan)]), [["Market", 100, "20,00 TL aştın"], ["Temizlik", 40, "Bütçesi doldu"], ["Giyim", 30, "270,00 TL kaldı"]]);
+  assert.deepEqual(butceDurumu(fisler, { Giyim: 300 }, ["Eğitim", "Market", "Giyim"], new Date(2026, 11, 28)).map((b) => b.ad), ["Giyim", "Market", "Eğitim"]);
+  assert.deepEqual([butceToplami({ Market: 5000, "Temel Gıda": 3000, Giyim: 1000 }), butceToplami({ "Temel Gıda": 3000, Giyim: 1000 })], [6000, 4000]);
 });
 
 test("mükerrer fiş ve sıralama", () => {

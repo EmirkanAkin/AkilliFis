@@ -1,5 +1,5 @@
 // Ekranların kullandığı bütün hesaplar burada: saf işlevler, test edilebilir.
-import { kurusla, paraOku } from "./para.ts";
+import { kurusla, paraOku, paraYaz } from "./para.ts";
 import { haftaBasi, tarihOku } from "./tarih.ts";
 
 export type Donem = "BU HAFTA" | "BU AY" | "BU YIL";
@@ -149,6 +149,26 @@ export function kategoriDagilimi(fisler: FisOzeti[]) {
     .map(([ad, t]) => ({ ad, tutar: kurusla(t), oran: genel > 0 ? t / genel : 0 }))
     .sort((a, b) => b.oran - a.oran);
 }
+
+/** Bu kategoriler fişindir: içindeki ürünler kendi kategorilerine dağılır, bütçesinde fişin tamamı sayılır. */
+export const FIS_BUTCESI = ["Market", "Alışveriş"];
+/** Yalnız ürünlerde bulunanlar; Market fişinin içindedir. */
+const URUN_BUTCESI = ["Sebze/Meyve", "Temel Gıda", "Atıştırmalık/İçecek"];
+/** Kategori bütçelerinin toplamı. Market bütçesi varsa içindeki gıda bütçeleri ikinci kez sayılmaz. */
+export const butceToplami = (butceler: Record<string, number>) =>
+  kurusla(Object.entries(butceler).reduce((t, [ad, n]) => t + (butceler.Market && URUN_BUTCESI.includes(ad) ? 0 : n), 0));
+
+/** Bu ay kategori kategori ne harcandı, bütçesinden ne kaldı? `adlar` verilmezse yalnız bütçesi olanlar; bütçeliler başta. */
+export function butceDurumu(fisler: FisOzeti[], butceler: Record<string, number>, adlar = Object.keys(butceler), bugun = new Date()) {
+  const buAy = donemFisleri(fisler, "BU AY", bugun);
+  const harcanan = new Map(kategoriDagilimi(buAy).map((k) => [k.ad, k.tutar]));
+  for (const ad of FIS_BUTCESI) harcanan.set(ad, topla(buAy.filter((f) => f.kategori === ad)));
+  return adlar
+    .map((ad) => { const [h, butce] = [harcanan.get(ad) ?? 0, butceler[ad] ?? 0]; return { ad, harcanan: h, butce, kalan: butce ? kurusla(butce - h) : 0 }; })
+    .sort((a, b) => Number(b.butce > 0) - Number(a.butce > 0) || (a.butce ? b.harcanan / b.butce - a.harcanan / a.butce : b.harcanan - a.harcanan));
+}
+
+export const butceNotu = (kalan: number) => (kalan < 0 ? `${paraYaz(-kalan)} TL aştın` : kalan === 0 ? "Bütçesi doldu" : `${paraYaz(kalan)} TL kaldı`);
 
 /** Aynı mağaza + tarih + tutar daha önce kaydedildiyse o fişi döner. */
 export function mukerrerBul<T extends FisOzeti & { magaza_adi: string }>(

@@ -11,6 +11,8 @@ import { FisSilModal } from "../components/fis/FisSilModal";
 import { Kagit, Kesik } from "../components/fis/Kagit";
 import { UrunSatiri } from "../components/fis/Satirlar";
 import { UrunPenceresi } from "../components/fis/UrunPenceresi";
+import { fiyatDefteri, kok } from "../lib/fiyat";
+import { urunAdi } from "../lib/urunAdi";
 import { saklananFoto } from "../lib/veri/dosya";
 import { bilgiGuncelle, urunleriGuncelle } from "../lib/veri/fisler";
 import { duzenlenmisToplam } from "../lib/istatistik";
@@ -48,6 +50,13 @@ export default function UrunDetay() {
   const urunToplami = topla(urunler);
   const fark = kurusla(toplam - urunToplami);
   const bilgi = { magaza: fis.magaza_adi, tarih: fis.tarih, kategori: kategoriAdi(fis.kategori) };
+  /** Fiyatı izlenen üründe fiyat geçmişinin kapısı. */
+  const gecmis = (ad: string) => {
+    const { tumFisler, ayarlar: { kararlar } } = useStore.getState();
+    const anahtar = urunAdi(ad)?.anahtar;
+    const urun = anahtar && fiyatDefteri(tumFisler, kararlar).urunler.get(kok(kararlar, anahtar));
+    return urun ? { adet: urun.alislar.length, ac: () => router.push({ pathname: "/urun", params: { id: urun.id } }) } : undefined;
+  };
   const urunleriYaz = (yeni: FisUrunu[]) => urunleriGuncelle(fis.id, yeni, duzenlenmisToplam(toplam, urunToplami, topla(yeni)));
   return (
     <View style={s.ekran}>
@@ -79,6 +88,7 @@ export default function UrunDetay() {
       {typeof acikUrun === "number" && urunler[acikUrun] && (
         <UrunPenceresi
           urun={urunler[acikUrun]}
+          gecmis={gecmis(urunler[acikUrun].ad)}
           kaydet={(u) => urunleriYaz(urunler.map((eski, i) => (i === acikUrun ? u : eski)))}
           // Ürünsüz fiş kalmaz; son ürün yerine fişin kendisi silinir.
           sil={urunler.length > 1 ? () => urunleriYaz(urunler.filter((_, i) => i !== acikUrun)) : undefined}
