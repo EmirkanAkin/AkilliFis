@@ -18,6 +18,7 @@
 **Düzeltmeler**
 - Fotoğraf çekilirken durdurunca ya da ekrandan çıkınca okuma gerçekten duruyor, hakkın gitmiyor.
 - Okunamayan fiş günlük haktan düşmüyor.
+- Aynı anda birkaç kişi fiş okutunca kimse haksız yere "hak alınamadı" uyarısı görmüyor.
 - Buluta gitmeyen kayıt, sen bir şey yapmasan da kendiliğinden yeniden deneniyor.
 - "Bütün verilerimi sil" bize yazdıklarını, Google bağlantını ve telefondaki kalıntıları da siliyor.
 - Var olan bir Google hesabına geçince fişlerin eski, isimsiz hesapta kopyası kalmıyor.

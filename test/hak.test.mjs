@@ -34,11 +34,11 @@ test("okuma iki sayacı artırır; okunamayan fişin hakkı kişiye döner, topl
   assert.deepEqual([await sayac("Kullanim/ali"), await sayac("GunlukToplam/okuma")], [{ adet: 1, iade: 1 }, { adet: 3 }]);
 });
 
-test("aynı anda gelen istekler sayılmadan geçmez", async () => {
-  const sonuc = await Promise.allSettled(["a", "b", "c"].map((u) => hakKullan(kisi(u))));
-  const gecen = sonuc.filter((s) => s.status === "fulfilled").length;
-  assert.ok(gecen >= 2);
-  assert.equal((await sayac("GunlukToplam/okuma")).adet, gecen);
+test("aynı anda okutanların hepsi geçer ve sayılır", async () => {
+  for (let tur = 1; tur <= 10; tur++) {
+    await Promise.all(["a", "b", "c"].map((u) => hakKullan(kisi(u))));
+    assert.equal((await sayac("GunlukToplam/okuma")).adet, tur * 3);
+  }
 });
 
 test("kişi ve toplam sınırı 429 verir, iade sınırı aşılmaz", async () => {
