@@ -33,6 +33,7 @@
 3. Alttaki yeşil düğmeye bas, fişini çek.
 
 Güncellemeler uygulamanın içinden gelir: "Güncelleme hazır" çıkınca **Güncelle** demen yeter, yeniden APK indirmezsin.
+Elle bakmak için **Profil** içindeki **Sürüm** satırına dokun.
 1.x kullanıyorsan yeni APK'yı eskisini silmeden üzerine kur; kayıtların yerinde kalır.
 
 ## Görünüm

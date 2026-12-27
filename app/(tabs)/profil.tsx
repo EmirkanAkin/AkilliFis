@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "reac
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AltPencere } from "../../components/ortak/AltPencere";
+import { useGuncelleme } from "../../components/ortak/Guncelleme";
 import { Dugme, Girdi, Yazi, titret } from "../../components/ortak/arayuz";
 import { Ikon } from "../../components/ortak/Ikon";
 import { UyariModal } from "../../components/ortak/UyariModal";
@@ -16,6 +17,16 @@ import { geriBildirimGonder, herSeyiSil } from "../../lib/veri/oturum";
 import { paraKisa } from "../../lib/para";
 import { KENAR, MENU_YERI, RENK } from "../../lib/tema";
 import { useStore } from "../../lib/veri/useStore";
+
+const SURUM = Constants.expoConfig?.version;
+const SURUM_NOTU = {
+  bos: "Yenisi var mı bakmak için dokun.",
+  bakiyor: "Bakılıyor…",
+  guncel: "Güncel sürümdesin.",
+  hazir: "Yenisi hazır, güncellemek için dokun.",
+  apk: "Yeni sürüm çıktı, indirmek için dokun.",
+  hata: "Bakılamadı, yeniden denemek için dokun.",
+};
 
 const titresim = (iyi: boolean) => Haptics.notificationAsync(iyi ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error);
 
@@ -30,6 +41,7 @@ export default function Profil() {
   const [silmeAcik, setSilmeAcik] = useState(false);
   const [siliniyor, setSiliniyor] = useState(false);
   const [mesajAcik, setMesajAcik] = useState(false);
+  const { durum: guncelleme, yeniSurum, bak, ertele } = useGuncelleme();
   const [bilgi, setBilgi] = useState<{ baslik: string; mesaj: string } | null>(null);
 
   const sifirla = async () => {
@@ -57,6 +69,14 @@ export default function Profil() {
     } finally {
       setSiliniyor(false);
     }
+  };
+
+  const surumeBak = async () => {
+    ertele(false); // daha önce "Sonra" dendiyse güncelleme penceresi yeniden açılır
+    if (guncelleme === "hazir" || guncelleme === "apk") return;
+    const sonuc = await bak();
+    if (sonuc === "guncel") setBilgi({ baslik: "Güncel sürümdesin", mesaj: `En yeni sürüm olan ${SURUM} telefonunda kurulu.` });
+    if (sonuc === "hata") setBilgi({ baslik: "Bakılamadı", mesaj: "Yeni sürüm var mı öğrenilemedi. İnternet bağlantını kontrol edip yeniden dene." });
   };
 
   const googleBagla = async () => {
@@ -93,7 +113,7 @@ export default function Profil() {
             />
           )}
           <Ayar ikon="mesaj" ad="Bize yaz" bas={() => setMesajAcik(true)} />
-          <Ayar ikon="bilgi" ad="Sürüm" deger={Constants.expoConfig?.version} son />
+          <Ayar ikon="bilgi" ad="Sürüm" deger={SURUM} not={guncelleme === "hazir" && yeniSurum ? `${yeniSurum} hazır, güncellemek için dokun.` : SURUM_NOTU[guncelleme]} mesgul={guncelleme === "bakiyor"} bas={surumeBak} son />
         </View>
         <Pressable accessibilityRole="button" onPress={() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning); setSilmeAcik(true); }} style={({ pressed }) => [s.sil, pressed && s.basili]}>
           <Ikon ad="cop" boy={20} renk={RENK.hata} />

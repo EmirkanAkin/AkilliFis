@@ -1,3 +1,8 @@
+## 2.4.0
+
+- Profil'deki "Sürüm" satırına dokununca yeni sürüm var mı bakılıyor. Güncelsen söylüyor, yenisi varsa indirip kuruyor.
+- Yeni sürüm hazır olunca bildirimde sürüm numarası da yazıyor.
+
 ## 2.3.0
 
 **Yeni görünüm**

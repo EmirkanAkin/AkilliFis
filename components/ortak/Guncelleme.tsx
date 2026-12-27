@@ -1,8 +1,10 @@
 import { usePathname } from "expo-router";
 import * as Updates from "expo-updates";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { AppState, Linking } from "react-native";
+import { useStore } from "zustand";
 
+import { guncellemeDeposu } from "../../lib/guncelleme";
 import { UyariModal } from "./UyariModal";
 
 const YAYIN = "https://github.com/EmirkanAkin/AkilliFis/releases/latest/download";
@@ -10,21 +12,27 @@ const ARALIK = 30 * 60_000;
 // Fiş girerken araya girmesin: yalnız ana sekmelerde sorulur.
 const SEKMELER = ["/", "/harcamalar", "/analiz", "/profil"];
 
+const depo = guncellemeDeposu({
+  apkGerekli: async () => {
+    const yanit = await fetch(`${YAYIN}/apk.json`, { cache: "no-store" });
+    if (!yanit.ok) throw new Error(`Yayın bilgisi alınamadı (${yanit.status})`);
+    return Number((await yanit.json()).runtime) > Number(Updates.runtimeVersion);
+  },
+  yeniVarMi: async () => (await Updates.checkForUpdateAsync()).isAvailable,
+  indir: Updates.fetchUpdateAsync,
+});
+
+/** Güncellemenin durumu. Açılışta expo-updates'in kendi indirdiği paket de "hazır" sayılır. */
+export function useGuncelleme() {
+  const { isUpdatePending, downloadedUpdate } = Updates.useUpdates();
+  const { durum, ertelendi, bak, ertele } = useStore(depo);
+  const bilgi = downloadedUpdate?.manifest as { extra?: { expoClient?: { version?: string } } } | undefined;
+  return { durum: isUpdatePending && durum !== "apk" ? "hazir" : durum, yeniSurum: bilgi?.extra?.expoClient?.version, ertelendi, bak, ertele } as const;
+}
+
 /** Yeni sürümü arka planda indirir. APK gerekmedikçe yalnız "yeniden başlat" sorulur; sorulmazsa sonraki açılışta geçer. */
-async function denetle() {
-  const { isAvailable } = await Updates.checkForUpdateAsync();
-  if (isAvailable) await Updates.fetchUpdateAsync();
-}
-
-async function yeniApkVarMi() {
-  const yanit = await fetch(`${YAYIN}/apk.json`, { cache: "no-store" });
-  return yanit.ok && Number((await yanit.json()).runtime) > Number(Updates.runtimeVersion);
-}
-
 export function Guncelleme() {
-  const { isUpdatePending } = Updates.useUpdates();
-  const [apk, setApk] = useState(false);
-  const [ertelendi, setErtelendi] = useState(false);
+  const { durum, yeniSurum, ertelendi, ertele } = useGuncelleme();
   const yol = usePathname();
 
   useEffect(() => {
@@ -32,26 +40,25 @@ export function Guncelleme() {
     let son = 0;
     const bak = () => {
       if (Date.now() - son < ARALIK) return;
-      // Açılıştaki ilk denetimi expo-updates kendisi yapar. Bağlantı yoksa sonra yeniden bakılır.
-      if (son) denetle().catch(() => {});
       son = Date.now();
-      yeniApkVarMi().then(setApk).catch(() => {});
+      depo.getState().bak(true);
     };
     bak();
-    const abonelik = AppState.addEventListener("change", (durum) => durum === "active" && bak());
+    const abonelik = AppState.addEventListener("change", (d) => d === "active" && bak());
     return () => abonelik.remove();
   }, []);
 
-  const sonra = () => setErtelendi(true);
+  const apk = durum === "apk";
+  const sonra = () => ertele(true);
   const uygula = () => {
-    setErtelendi(true);
+    ertele(true);
     if (apk) Linking.openURL(`${YAYIN}/AkilliFis.apk`).catch(() => {});
     else Updates.reloadAsync().catch(() => {});
   };
   return (
     <UyariModal
-      acik={(isUpdatePending || apk) && !ertelendi && SEKMELER.includes(yol)}
-      baslik={apk ? "Yeni sürüm çıktı" : "Güncelleme hazır"}
+      acik={(durum === "hazir" || apk) && !ertelendi && SEKMELER.includes(yol)}
+      baslik={apk ? "Yeni sürüm çıktı" : yeniSurum ? `${yeniSurum} sürümü hazır` : "Güncelleme hazır"}
       mesaj={apk ? "Bu sürüm bir kereliğine yeniden kurulum istiyor. İndirince üstüne kur, kayıtların durur." : "Yenilikler indirildi. Uygulama bir saniyeliğine yeniden açılacak."}
       kapat={sonra}
       butonlar={[{ metin: "Sonra", bas: sonra }, { metin: apk ? "İndir" : "Güncelle", bas: uygula, ana: true }]}

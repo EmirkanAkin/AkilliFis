@@ -44,7 +44,7 @@ EXPO_PUBLIC_EMULATOR=127.0.0.1 EXPO_PUBLIC_FIREBASE_API_KEY=demo EXPO_PUBLIC_FIR
 Gemini anahtarını asla `EXPO_PUBLIC_` ile başlatma; o değişkenler APK'nın içinden okunabilir.
 
 ## Yeni sürüm
-- **Ekran ya da davranış değiştiyse:** commit et, `npm run guncelle -- "Ne değişti"` çalıştır. Telefonlar uygulama
+- **Ekran ya da davranış değiştiyse:** `package.json` ve `app.json` sürümünü artır (Profil'de bu yazar), commit et, `npm run guncelle -- "Ne değişti"` çalıştır. Telefonlar uygulama
   içinden alır.
 - **Telefona kurulan bir parça değiştiyse** (`npm test` bunu söyler): `app.json` içindeki `runtimeVersion` değerini bir
   artır, `node scripts/apk-imza.mjs --yaz` ve `eas build -p android --profile preview` çalıştır, APK adresini ve aynı
