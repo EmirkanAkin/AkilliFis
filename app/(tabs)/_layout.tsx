@@ -1,6 +1,6 @@
 import { Tabs } from "expo-router";
 
-import { Menu } from "../../components/Menu";
+import { Menu } from "../../components/ortak/Menu";
 import { RENK } from "../../lib/tema";
 
 export default function TabLayout() {

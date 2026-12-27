@@ -9,8 +9,8 @@
     "web": "expo start --web",
     "lint": "tsc --noEmit && expo lint --max-warnings 0",
     "guncelle": "node scripts/guncelle.mjs",
-    "test": "node scripts/apk-imza.mjs && node --test test/hesap.test.ts test/kayit.test.ts test/depo.test.ts test/izinler.test.mjs && npm --prefix sunucu test",
-    "test:kurallar": "npx --yes firebase-tools@16 emulators:exec --only firestore,auth --project demo-akillifis \"node --test --test-concurrency=1 test/kurallar.test.mjs test/esitle.test.mjs test/hak.test.mjs\""
+    "test": "node scripts/apk-imza.mjs && node --test tests/hesap.test.ts tests/kayit.test.ts tests/depo.test.ts tests/izinler.test.mjs && npm --prefix sunucu test",
+    "test:kurallar": "npx --yes firebase-tools@16 emulators:exec --only firestore,auth --project demo-akillifis \"node --test --test-concurrency=1 tests/kurallar.test.mjs tests/esitle.test.mjs tests/hak.test.mjs\""
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",

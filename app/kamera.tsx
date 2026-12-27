@@ -7,12 +7,12 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Linking, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Dugme, IkonDugme, UstBar, Yazi, Yukleniyor, titret } from "../components/arayuz";
-import { Ikon } from "../components/Ikon";
-import { UyariModal } from "../components/UyariModal";
-import { fisiOku, gorseliHazirla, OkumaHatasi } from "../lib/fisOku";
+import { Dugme, IkonDugme, UstBar, Yazi, Yukleniyor, titret } from "../components/ortak/arayuz";
+import { Ikon } from "../components/ortak/Ikon";
+import { UyariModal } from "../components/ortak/UyariModal";
+import { fisiOku, gorseliHazirla, OkumaHatasi } from "../lib/veri/fisOku";
 import { KENAR, RENK } from "../lib/tema";
-import { useStore } from "../store/useStore";
+import { useStore } from "../lib/veri/useStore";
 
 export default function Kamera() {
   const router = useRouter();

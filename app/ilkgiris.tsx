@@ -2,13 +2,13 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Keyboard } from "react-native";
 
-import { Dugme, Girdi } from "../components/arayuz";
-import { GooglesizModal } from "../components/GooglesizModal";
-import { Kurulum } from "../components/Kurulum";
-import { UyariModal } from "../components/UyariModal";
-import { GOOGLE_VAR, googleIleGir } from "../lib/google";
-import { profiliGetir } from "../lib/oturum";
-import { useStore } from "../store/useStore";
+import { Dugme, Girdi } from "../components/ortak/arayuz";
+import { GooglesizModal } from "../components/giris/GooglesizModal";
+import { Kurulum } from "../components/giris/Kurulum";
+import { UyariModal } from "../components/ortak/UyariModal";
+import { GOOGLE_VAR, googleIleGir } from "../lib/veri/google";
+import { profiliGetir } from "../lib/veri/oturum";
+import { useStore } from "../lib/veri/useStore";
 
 export default function IlkGiris() {
   const router = useRouter();

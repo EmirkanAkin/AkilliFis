@@ -4,21 +4,21 @@ import { useEffect, useState } from "react";
 import { BackHandler, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Dugme, Tutar, UstBar, Yazi, titret } from "../components/arayuz";
-import { FisBasligi } from "../components/FisBasligi";
-import { FisBilgisi } from "../components/FisBilgisi";
-import { Ikon } from "../components/Ikon";
-import { Kagit, Kesik } from "../components/Kagit";
-import { MukerrerUyari } from "../components/MukerrerUyari";
-import { UrunSatiri } from "../components/Satirlar";
-import { UrunPenceresi } from "../components/UrunPenceresi";
-import { UyariModal } from "../components/UyariModal";
-import { fisKaydet } from "../lib/fisler";
+import { Dugme, Tutar, UstBar, Yazi, titret } from "../components/ortak/arayuz";
+import { FisBasligi } from "../components/fis/FisBasligi";
+import { FisBilgisi } from "../components/fis/FisBilgisi";
+import { Ikon } from "../components/ortak/Ikon";
+import { Kagit, Kesik } from "../components/fis/Kagit";
+import { MukerrerUyari } from "../components/fis/MukerrerUyari";
+import { UrunSatiri } from "../components/fis/Satirlar";
+import { UrunPenceresi } from "../components/fis/UrunPenceresi";
+import { UyariModal } from "../components/ortak/UyariModal";
+import { fisKaydet } from "../lib/veri/fisler";
 import { fiyatOnerisi, mukerrerBul } from "../lib/istatistik";
 import { kategoriAdi } from "../lib/kategoriler";
 import { kurusla, paraKisa, paraYaz } from "../lib/para";
 import { KENAR, RENK } from "../lib/tema";
-import { useStore, type TaslakUrun } from "../store/useStore";
+import { useStore, type TaslakUrun } from "../lib/veri/useStore";
 
 /** Okunan fiş kaydedilmeden önce burada kontrol edilir. */
 export default function FisDogrulama() {

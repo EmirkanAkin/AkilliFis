@@ -4,14 +4,14 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 
-import { BosDurum, Dugme, Tutar, Yazi, Yukleniyor, titret } from "../../components/arayuz";
-import { KategoriTasi } from "../../components/Satirlar";
+import { BosDurum, Dugme, Tutar, Yazi, Yukleniyor, titret } from "../../components/ortak/arayuz";
+import { KategoriTasi } from "../../components/fis/Satirlar";
 import { birikim, donemFisleri, kategoriDagilimi, type Donem } from "../../lib/istatistik";
 import { kategoriStili } from "../../lib/kategoriler";
 import { paraYaz } from "../../lib/para";
 import { AYLAR } from "../../lib/tarih";
 import { KENAR, MENU_YERI, RENK } from "../../lib/tema";
-import { useStore } from "../../store/useStore";
+import { useStore } from "../../lib/veri/useStore";
 
 const DONEMLER: { id: Donem; ad: string; bu: string; gecen: string }[] = [
   { id: "BU HAFTA", ad: "Hafta", bu: "Bu hafta", gecen: "Geçen hafta" },

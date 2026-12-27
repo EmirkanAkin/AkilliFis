@@ -8,10 +8,10 @@ import * as SystemUI from "expo-system-ui";
 import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 
-import { Guncelleme } from "../components/Guncelleme";
-import { dinle } from "../lib/oturum";
+import { Guncelleme } from "../components/ortak/Guncelleme";
+import { dinle } from "../lib/veri/oturum";
 import { RENK, YAZI } from "../lib/tema";
-import { useStore } from "../store/useStore";
+import { useStore } from "../lib/veri/useStore";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 SystemUI.setBackgroundColorAsync(RENK.zemin).catch(() => {}); // klavye açılırken arkadan siyah görünmesin

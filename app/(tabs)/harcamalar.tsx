@@ -3,16 +3,16 @@ import { useCallback, useMemo, useState } from "react";
 import { Pressable, ScrollView, SectionList, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { BosDurum, Dugme, IkonDugme, Tutar, Yazi, Yukleniyor, titret } from "../../components/arayuz";
-import { BaglantiNotu } from "../../components/BaglantiNotu";
-import { FisSilModal } from "../../components/FisSilModal";
-import { Ikon } from "../../components/Ikon";
-import { FisSatiri } from "../../components/Satirlar";
+import { BosDurum, Dugme, IkonDugme, Tutar, Yazi, Yukleniyor, titret } from "../../components/ortak/arayuz";
+import { BaglantiNotu } from "../../components/ortak/BaglantiNotu";
+import { FisSilModal } from "../../components/fis/FisSilModal";
+import { Ikon } from "../../components/ortak/Ikon";
+import { FisSatiri } from "../../components/fis/Satirlar";
 import { kategoriAdi } from "../../lib/kategoriler";
 import { paraOku } from "../../lib/para";
 import { ayBasligi } from "../../lib/tarih";
 import { KENAR, MENU_YERI, RENK, YAZI } from "../../lib/tema";
-import { useStore, type Fis } from "../../store/useStore";
+import { useStore, type Fis } from "../../lib/veri/useStore";
 
 const TUMU = "Tümü";
 const kucult = (m: string) => m.toLocaleLowerCase("tr-TR");

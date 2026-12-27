@@ -2,10 +2,10 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Dugme, Girdi } from "../components/arayuz";
-import { Kurulum } from "../components/Kurulum";
-import { UyariModal } from "../components/UyariModal";
-import { hesapKur } from "../lib/oturum";
+import { Dugme, Girdi } from "../components/ortak/arayuz";
+import { Kurulum } from "../components/giris/Kurulum";
+import { UyariModal } from "../components/ortak/UyariModal";
+import { hesapKur } from "../lib/veri/oturum";
 import { paraGirdi, paraKisa, paraOku } from "../lib/para";
 
 const HAZIR = [10_000, 20_000, 40_000].map(paraKisa);

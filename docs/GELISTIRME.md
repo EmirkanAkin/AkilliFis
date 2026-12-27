@@ -29,11 +29,11 @@ EXPO_PUBLIC_EMULATOR=127.0.0.1 EXPO_PUBLIC_FIREBASE_API_KEY=demo EXPO_PUBLIC_FIR
 | Klasör | İçeriği |
 | --- | --- |
 | [`app`](../app) | Ekranlar (Expo Router, React Native 0.81) |
-| [`components`](../components) | Ortak parçalar: fiş kâğıdı, menü, düğmeler, pencereler |
-| [`lib`](../lib) | Renkler ([`tema.ts`](../lib/tema.ts)); para, tarih ve istatistik hesapları; kayıt defteri ([`kayit.ts`](../lib/kayit.ts)) ve eşitleme ([`esitle.ts`](../lib/esitle.ts)) |
-| [`store`](../store) | Zustand durumu ve telefondaki kayıt |
+| [`components`](../components) | Parçalar: `ortak` (menü, düğme, pencere), `fis` (fiş kâğıdı ve satırları), `giris` (ilk açılış) |
+| [`lib`](../lib) | Renkler ([`tema.ts`](../lib/tema.ts)); para, tarih ve istatistik hesapları |
+| [`lib/veri`](../lib/veri) | Durum (Zustand), telefondaki kayıt ([`kayit.ts`](../lib/veri/kayit.ts)), Firebase ve eşitleme ([`esitle.ts`](../lib/veri/esitle.ts)) |
 | [`sunucu`](../sunucu) | Vercel'de çalışan fiş okuma işlevi |
-| [`firestore.rules`](../firestore.rules) | Kimin neyi okuyup yazabileceği |
+| [`firebase`](../firebase) | Kimin neyi okuyup yazabileceği |
 
 ## Kendi sunucunu kurma
 1. `sunucu` klasörünü Vercel'e kök dizin olarak ekle, `GEMINI_API_KEY` ve `FIREBASE_PROJECT_ID` değişkenlerini gir.

@@ -4,20 +4,20 @@ import { useState } from "react";
 import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Dugme, Girdi, SecimKutusu, UstBar, Yazi } from "../components/arayuz";
-import { Kagit } from "../components/Kagit";
-import { KategoriSecici } from "../components/KategoriSecici";
-import { MukerrerUyari } from "../components/MukerrerUyari";
-import { KategoriTasi, UrunSatiri } from "../components/Satirlar";
-import { TakvimModal } from "../components/TakvimModal";
-import { UrunPenceresi } from "../components/UrunPenceresi";
-import { fisKaydet } from "../lib/fisler";
+import { Dugme, Girdi, SecimKutusu, UstBar, Yazi } from "../components/ortak/arayuz";
+import { Kagit } from "../components/fis/Kagit";
+import { KategoriSecici } from "../components/fis/KategoriSecici";
+import { MukerrerUyari } from "../components/fis/MukerrerUyari";
+import { KategoriTasi, UrunSatiri } from "../components/fis/Satirlar";
+import { TakvimModal } from "../components/ortak/TakvimModal";
+import { UrunPenceresi } from "../components/fis/UrunPenceresi";
+import { fisKaydet } from "../lib/veri/fisler";
 import { mukerrerBul } from "../lib/istatistik";
-import type { FisUrunu } from "../lib/kayit";
+import type { FisUrunu } from "../lib/veri/kayit";
 import { paraGirdi, paraOku, paraYaz } from "../lib/para";
 import { gunAyYil, tarihYaz } from "../lib/tarih";
 import { KENAR, RENK } from "../lib/tema";
-import { useStore } from "../store/useStore";
+import { useStore } from "../lib/veri/useStore";
 
 export default function ManuelEkle() {
   const router = useRouter();

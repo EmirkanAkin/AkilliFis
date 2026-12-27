@@ -3,20 +3,20 @@ import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { BosDurum, Dugme, IkonDugme, Tutar, UstBar, Yazi } from "../components/arayuz";
-import { FisBasligi } from "../components/FisBasligi";
-import { FisBilgisi } from "../components/FisBilgisi";
-import { FisSilModal } from "../components/FisSilModal";
-import { Kagit, Kesik } from "../components/Kagit";
-import { UrunSatiri } from "../components/Satirlar";
-import { UrunPenceresi } from "../components/UrunPenceresi";
-import { bilgiGuncelle, urunleriGuncelle } from "../lib/fisler";
+import { BosDurum, Dugme, IkonDugme, Tutar, UstBar, Yazi } from "../components/ortak/arayuz";
+import { FisBasligi } from "../components/fis/FisBasligi";
+import { FisBilgisi } from "../components/fis/FisBilgisi";
+import { FisSilModal } from "../components/fis/FisSilModal";
+import { Kagit, Kesik } from "../components/fis/Kagit";
+import { UrunSatiri } from "../components/fis/Satirlar";
+import { UrunPenceresi } from "../components/fis/UrunPenceresi";
+import { bilgiGuncelle, urunleriGuncelle } from "../lib/veri/fisler";
 import { duzenlenmisToplam } from "../lib/istatistik";
 import { kategoriAdi } from "../lib/kategoriler";
-import type { FisUrunu } from "../lib/kayit";
+import type { FisUrunu } from "../lib/veri/kayit";
 import { kurusla, paraKisa, paraOku } from "../lib/para";
 import { KENAR, RENK } from "../lib/tema";
-import { useStore } from "../store/useStore";
+import { useStore } from "../lib/veri/useStore";
 
 const topla = (liste: { fiyat: unknown }[]) => kurusla(liste.reduce((t, u) => t + (paraOku(u.fiyat) ?? 0), 0));
 

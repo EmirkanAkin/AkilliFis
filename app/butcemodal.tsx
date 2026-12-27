@@ -1,11 +1,11 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
 
-import { AltPencereIci } from "../components/AltPencere";
-import { Dugme, Girdi } from "../components/arayuz";
-import { profilGuncelle } from "../lib/oturum";
+import { AltPencereIci } from "../components/ortak/AltPencere";
+import { Dugme, Girdi } from "../components/ortak/arayuz";
+import { profilGuncelle } from "../lib/veri/oturum";
 import { paraGirdi, paraOku } from "../lib/para";
-import { useStore } from "../store/useStore";
+import { useStore } from "../lib/veri/useStore";
 
 export default function ButceDuzenle() {
   const router = useRouter();

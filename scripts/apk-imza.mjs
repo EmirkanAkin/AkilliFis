@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const oku = (yol) => JSON.parse(readFileSync(yol, "utf8"));
-const DOSYA = "apk-imza.json";
+const DOSYA = "scripts/apk-imza.json";
 const { expo } = oku("app.json");
 // Bunlar değişse de eski APK çalışmayı sürdürür.
 const { version: _v, runtimeVersion, extra: _e, web: _w, ios: _i, experiments: _x, ...yapi } = expo;

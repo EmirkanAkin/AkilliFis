@@ -1,6 +1,6 @@
 import { Redirect } from "expo-router";
 
-import { useStore } from "../store/useStore";
+import { useStore } from "../lib/veri/useStore";
 
 export default function Giris() {
   const kuruldu = useStore((s) => s.kuruldu);

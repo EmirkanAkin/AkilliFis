@@ -5,17 +5,17 @@ import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AltPencere } from "../../components/AltPencere";
-import { Dugme, Girdi, Yazi, titret } from "../../components/arayuz";
-import { Ikon } from "../../components/Ikon";
-import { UyariModal } from "../../components/UyariModal";
-import { GOOGLE_VAR, googleIleGir, googleIleOnayla, googleIzniniBirak } from "../../lib/google";
+import { AltPencere } from "../../components/ortak/AltPencere";
+import { Dugme, Girdi, Yazi, titret } from "../../components/ortak/arayuz";
+import { Ikon } from "../../components/ortak/Ikon";
+import { UyariModal } from "../../components/ortak/UyariModal";
+import { GOOGLE_VAR, googleIleGir, googleIleOnayla, googleIzniniBirak } from "../../lib/veri/google";
 import type { IkonAdi } from "../../lib/ikonlar";
 import { ayOzeti } from "../../lib/istatistik";
-import { geriBildirimGonder, herSeyiSil } from "../../lib/oturum";
+import { geriBildirimGonder, herSeyiSil } from "../../lib/veri/oturum";
 import { paraKisa } from "../../lib/para";
 import { KENAR, MENU_YERI, RENK } from "../../lib/tema";
-import { useStore } from "../../store/useStore";
+import { useStore } from "../../lib/veri/useStore";
 
 const titresim = (iyi: boolean) => Haptics.notificationAsync(iyi ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error);
 

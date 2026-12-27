@@ -1,10 +1,10 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
 
-import { AltPencereIci } from "../components/AltPencere";
-import { Dugme, Girdi } from "../components/arayuz";
-import { profilGuncelle } from "../lib/oturum";
-import { useStore } from "../store/useStore";
+import { AltPencereIci } from "../components/ortak/AltPencere";
+import { Dugme, Girdi } from "../components/ortak/arayuz";
+import { profilGuncelle } from "../lib/veri/oturum";
+import { useStore } from "../lib/veri/useStore";
 
 export default function IsimDuzenle() {
   const router = useRouter();

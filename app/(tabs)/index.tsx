@@ -3,19 +3,19 @@ import { useCallback, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Dugme, Tutar, Yazi, Yukleniyor, titret } from "../../components/arayuz";
-import { BaglantiNotu } from "../../components/BaglantiNotu";
-import { FisSilModal } from "../../components/FisSilModal";
-import { GooglesizModal } from "../../components/GooglesizModal";
-import { Kagit, Kesik } from "../../components/Kagit";
-import { FisSatiri } from "../../components/Satirlar";
-import { UyariModal } from "../../components/UyariModal";
-import { GOOGLE_VAR, googleIleGir } from "../../lib/google";
+import { Dugme, Tutar, Yazi, Yukleniyor, titret } from "../../components/ortak/arayuz";
+import { BaglantiNotu } from "../../components/ortak/BaglantiNotu";
+import { FisSilModal } from "../../components/fis/FisSilModal";
+import { GooglesizModal } from "../../components/giris/GooglesizModal";
+import { Kagit, Kesik } from "../../components/fis/Kagit";
+import { FisSatiri } from "../../components/fis/Satirlar";
+import { UyariModal } from "../../components/ortak/UyariModal";
+import { GOOGLE_VAR, googleIleGir } from "../../lib/veri/google";
 import { ayOzeti, sonYediGun } from "../../lib/istatistik";
 import { kurusla, paraKisa, paraOku, paraYaz } from "../../lib/para";
 import { AYLAR, GUNLER_KISA } from "../../lib/tarih";
 import { KENAR, MENU_YERI, RENK } from "../../lib/tema";
-import { useStore, type Fis } from "../../store/useStore";
+import { useStore, type Fis } from "../../lib/veri/useStore";
 
 const SON_FIS = 5;
 const AYDA = ["Ocakta", "Şubatta", "Martta", "Nisanda", "Mayısta", "Haziranda", "Temmuzda", "Ağustosta", "Eylülde", "Ekimde", "Kasımda", "Aralıkta"];
