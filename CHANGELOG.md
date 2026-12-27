@@ -23,7 +23,7 @@
 - Var olan bir Google hesabına geçince fişlerin eski, isimsiz hesapta kopyası kalmıyor.
 - Yanlış okunan çok eski tarihler yazılmıyor; tarihi sen seçiyorsun.
 - Hazır bütçe seçenekleri 10.000, 20.000 ve 40.000 TL oldu.
-- Kullanılmayan üç parça çıkarıldı; yeni APK daha küçük.
+- Kullanılmayan üç parça çıkarıldı.
 
 ## 2.2.0
 

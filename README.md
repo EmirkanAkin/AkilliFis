@@ -6,98 +6,63 @@
 
 **Fişini çek, harcaman kendiliğinden yazılsın.**
 
-[![İndir](https://img.shields.io/github/v/release/EmirkanAkin/AkilliFis?label=indir&color=e0a02f)](https://github.com/EmirkanAkin/AkilliFis/releases/latest)
+![Android](https://img.shields.io/badge/Android-APK-5fcf86?logo=android&logoColor=white)
+[![Son sürüm](https://img.shields.io/github/v/release/EmirkanAkin/AkilliFis?label=son%20s%C3%BCr%C3%BCm&color=5fcf86)](https://github.com/EmirkanAkin/AkilliFis/releases/latest)
 [![Testler](https://github.com/EmirkanAkin/AkilliFis/actions/workflows/ci.yml/badge.svg)](https://github.com/EmirkanAkin/AkilliFis/actions/workflows/ci.yml)
-[![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-e0a02f)](LICENSE)
 
-<img src="docs/media/ekranlar.webp" width="860" alt="Ana sayfa, okunan fişin kontrolü, analiz ve harcama listesi">
+<img src="docs/media/ekranlar.webp" width="860" alt="Fişin okunması, okunan fişin kontrolü, ana sayfa ve aylık analiz">
 
 </div>
 
 ## Neler yapar?
-- **Fişi okur:** Fotoğraf çek ya da galeriden seç; mağaza, tarih, ürünler, fiyatlar ve kategoriler doldurulur. Eğik ve
-  uzun fişler de okunur.
-- **Kaydetmeden önce sorar:** Okunan her satırı düzeltebilirsin. Ürünlerin toplamı fişi tutmuyorsa yanlış okunan fiyatı
-  bulup doğrusunu önerir; bulamazsa hangi toplamın yazılacağını sen seçersin.
-- **Bütçeyi izler:** Aylık bütçenin ne kadarını harcadığını ve geçen ayın aynı gününe göre farkı gösterir.
-- **Karşılaştırır:** Bu haftayı, ayı ve yılı öncekiyle aynı güne kadar kıyaslar, paranın hangi kategoriye gittiğini gösterir.
-- **Elle de eklenir:** Fişi olmayan harcamayı kuruşuna kadar yazarsın.
-- **İnternetsiz çalışır:** Fiş önce telefona yazılır, bağlantı gelince buluta gönderilir.
-- **Kayıt istemez:** Adını ve bütçeni yazıp başlarsın. Google hesabı isteğe bağlıdır, bağlamazsan neyin
-  eksik kalacağını uygulama söyler. Bağlarsan telefon değişse de fişlerin geri gelir.
+- **Fişi okur:** Fotoğraf çek ya da galeriden seç; mağaza, tarih, ürünler, fiyatlar ve kategoriler dolar. Eğik ve uzun
+  fişler de okunur.
+- **Yanlışı yakalar:** Ürünlerin toplamı fişi tutmuyorsa hatalı fiyatı bulur, doğrusunu önerir. Kaydetmeden önce her
+  satırı düzeltebilirsin.
+- **Bütçeni izler:** Bu ay ne kadar harcadığını, ne kadar kaldığını ve geçen ayın aynı gününe göre farkı gösterir.
+- **Paranın yerini gösterir:** Haftayı, ayı ve yılı öncekiyle kıyaslar, harcamayı kategorilere ayırır.
+- **Fişsiz de olur:** Fişi olmayan harcamayı elle, kuruşuna kadar yazarsın.
+- **İnternetsiz çalışır:** Fiş önce telefona yazılır, bağlantı gelince buluta gider.
+- **Kayıt istemez:** Adını ve bütçeni yazıp başlarsın. İstersen Google hesabını bağlarsın; telefon değişse de fişlerin
+  geri gelir.
 
-## Kurulum
-Android için [AkilliFis.apk](https://github.com/EmirkanAkin/AkilliFis/releases/latest/download/AkilliFis.apk) dosyasını
-indir ve aç. Telefon "bilinmeyen kaynak" izni ister. Dosyayı
-[SHA256SUMS.txt](https://github.com/EmirkanAkin/AkilliFis/releases/latest/download/SHA256SUMS.txt) ile doğrulayabilirsin.
+## İndir
+1. **[AkilliFis.apk](https://github.com/EmirkanAkin/AkilliFis/releases/latest/download/AkilliFis.apk)** dosyasını Android
+   telefonuna indir ve aç. Telefon "bilinmeyen kaynak" izni ister.
+2. Adını ve aylık bütçeni yaz.
+3. Alttaki yeşil düğmeye bas, fişini çek.
 
-Sonraki yenilikler uygulamanın içinden gelir: "Güncelleme hazır" çıkınca **Güncelle** demen yeter, APK indirmezsin.
+Güncellemeler uygulamanın içinden gelir: "Güncelleme hazır" çıkınca **Güncelle** demen yeter, yeniden APK indirmezsin.
+1.x kullanıyorsan yeni APK'yı eskisini silmeden üzerine kur; kayıtların yerinde kalır.
 
-> **1.x kullananlar:** Eski sürüm yeni sunucu kurallarıyla tam çalışmaz. Yeni APK'yı eskisini silmeden üzerine kur;
-> kayıtların yerinde kalır.
-
-## Nasıl çalışır?
-1. Fotoğraf telefonda küçültülür ve oturum jetonuyla birlikte fiş okuma sunucusuna gider.
-2. Sunucu jetonu doğrular, günlük hakkı düşer, fotoğraftaki eğimi düzeltir ve fişi Gemini'ye satır satır okutur.
-3. Ürünleri, indirimleri ve toplamı model değil kod hesaplar. Toplam tutmazsa fiş yeniden okunur.
-4. Sen onaylayınca fiş telefona yazılır ve Firestore'a gönderilir. Açılışta yalnız değişen fişler indirilir.
-
-| Klasör | İçeriği |
-| --- | --- |
-| [`app`](app) | Ekranlar (Expo Router, React Native 0.81) |
-| [`components`](components) | Ortak parçalar: fiş kâğıdı, menü, düğmeler, pencereler |
-| [`lib`](lib) | Renkler ([`tema.ts`](lib/tema.ts)); para, tarih ve istatistik hesapları; kayıt defteri ([`kayit.ts`](lib/kayit.ts)) ve eşitleme ([`esitle.ts`](lib/esitle.ts)) |
-| [`store`](store) | Zustand durumu ve telefondaki kayıt |
-| [`sunucu`](sunucu) | Vercel'de çalışan fiş okuma işlevi |
-| [`firestore.rules`](firestore.rules) | Kimin neyi okuyup yazabileceği |
+## Görünüm
+| Harcamalar | Fiş tutunca | Elle ekleme | Haftalık kıyas |
+| --- | --- | --- | --- |
+| <img src="docs/media/harcamalar.webp" alt="Aylara göre harcama listesi, arama ve kategori süzgeci"> | <img src="docs/media/toplam.webp" alt="Ürünleri fişin toplamını tutan fiş"> | <img src="docs/media/elle-ekle.webp" alt="Elle harcama ekleme"> | <img src="docs/media/hafta.webp" alt="Bu haftanın geçen haftayla kıyası"> |
 
 ## Güvenlik ve gizlilik
 - Kayıtlarını yalnız sen görürsün; bunu arayüz değil, sunucudaki kurallar sağlar.
-- Gemini anahtarı uygulamada bulunmaz. İstem ve model sunucudadır; uygulama yalnız fotoğraf yollayabilir.
-- Fotoğraf sunucuda saklanmaz, ancak okunmak üzere Google Gemini'ye gönderilir. Bunu istemiyorsan harcamayı elle ekle.
-- Günde 40 fiş okutulabilir; okunamayan fişin hakkı geri verilir. Kötüye kullanıma karşı bütün kullanıcıların toplamı da
-  günde 500 ile sınırlıdır.
-- **Bütün verilerimi sil** fişlerini, ürünlerini, profilini, bize yazdıklarını ve hesabını hem telefondan hem buluttan siler.
-  Google bağlıysa önce hesabını seçmeni ister. Geriye yalnız adsız bir okuma sayısı kalır.
-- Google hesabı bağlamadıysan uygulamayı silince kayıtlarına yeniden ulaşamazsın. Bağlarsan Firebase hesabında Google
-  adın ve e-postan da durur.
+- Fotoğraf saklanmaz, yalnız okunmak için Google Gemini'ye gönderilir. İstemiyorsan harcamayı elle ekle. Gemini anahtarı
+  uygulamada değil, sunucudadır.
+- Günde 40 fiş okutabilirsin; okunamayan fiş haktan düşmez. Bütün kullanıcıların toplamı günde 500 fiştir.
+- **Bütün verilerimi sil** fişlerini, profilini, bize yazdıklarını ve hesabını hem telefondan hem buluttan siler; geriye
+  yalnız adsız bir okuma sayısı kalır.
+- Google hesabı bağlamadıysan uygulamayı silince kayıtların geri gelmez. Bağlarsan Google adın ve e-postan Firebase
+  hesabında durur.
 
 ## Geliştirme
-Node.js 24+ (npm 11+) gerekir. Yerelde Firebase hesabı gerekmez, emülatörle çalışır; emülatör Java 25+ ister.
+React Native (Expo 54), Firebase ve Vercel'de küçük bir sunucu. Firebase hesabı gerekmez, emülatörle çalışır
+(Node.js 24+, Java 25+).
 
 ```bash
 git clone https://github.com/EmirkanAkin/AkilliFis.git
 cd AkilliFis
 npm install && npm install --prefix sunucu
-npx firebase-tools emulators:start --only firestore,auth --project demo-akillifis
+npm test                            # testler
+npm run lint                        # tip denetimi ve ESLint
 ```
 
-Ayrı bir pencerede:
-
-```bash
-EXPO_PUBLIC_EMULATOR=127.0.0.1 EXPO_PUBLIC_FIREBASE_API_KEY=demo EXPO_PUBLIC_FIREBASE_PROJECT_ID=demo-akillifis npx expo start --web
-```
-
-| Komut | İşi |
-| --- | --- |
-| `npm run lint` | Tip denetimi ve ESLint |
-| `npm test` | Hesap, telefondaki kayıt ve sunucu testleri, güncelleme denetimi |
-| `npm run test:kurallar` | Firestore kuralları, okuma hakkı ve iki telefonlu eşitleme, emülatörde |
-
-<details>
-<summary>Yeni sürüm yayınlama</summary>
-
-- **Ekran ya da davranış değiştiyse:** commit et, `npm run guncelle -- "Ne değişti"` çalıştır. Telefonlar uygulama içinden alır.
-- **Telefona kurulan bir parça değiştiyse** (`npm test` bunu söyler): `app.json` içindeki `runtimeVersion` değerini bir artır,
-  `node scripts/apk-imza.mjs --yaz` ve `eas build -p android --profile preview` çalıştır, APK adresini ve aynı `runtime`
-  değerini `release.json` dosyasına yaz, `v2.3.0` gibi bir etiket gönder.
-
-</details>
-
-Kendi sunucunu kurmak için `sunucu` klasörünü Vercel'e kök dizin olarak ekle, `GEMINI_API_KEY` ve `FIREBASE_PROJECT_ID`
-değişkenlerini gir, adresini uygulamada `EXPO_PUBLIC_API_URL` yap. Firestore kurallarını ve dizinini
-`firebase deploy --only firestore` ile yükle. Google düğmesi `EXPO_PUBLIC_GOOGLE_CLIENT_ID` yazılınca görünür. Gemini anahtarını asla `EXPO_PUBLIC_` ile başlatma; o
-değişkenler APK'nın içinden okunabilir.
+Uygulamayı açma, kodun haritası, kendi sunucunu kurma ve yeni sürüm: [docs/GELISTIRME.md](docs/GELISTIRME.md)
 
 ## Lisans
-[MIT](LICENSE) · Emirkan Akın
+[MIT](LICENSE) · [Değişiklikler](CHANGELOG.md) · Yazar: [EmirkanAkin](https://github.com/EmirkanAkin)

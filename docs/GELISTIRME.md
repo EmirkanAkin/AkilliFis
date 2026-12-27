@@ -1,0 +1,51 @@
+# Geliştirme
+
+## Emülatörle çalıştırma
+Node.js 24+ (npm 11+) ve Java 25+ gerekir.
+
+```bash
+npm install && npm install --prefix sunucu
+npx firebase-tools emulators:start --only firestore,auth --project demo-akillifis
+```
+
+Ayrı bir pencerede:
+
+```bash
+EXPO_PUBLIC_EMULATOR=127.0.0.1 EXPO_PUBLIC_FIREBASE_API_KEY=demo EXPO_PUBLIC_FIREBASE_PROJECT_ID=demo-akillifis npx expo start --web
+```
+
+| Komut | İşi |
+| --- | --- |
+| `npm run lint` | Tip denetimi ve ESLint |
+| `npm test` | Hesap, telefondaki kayıt ve sunucu testleri, güncelleme denetimi |
+| `npm run test:kurallar` | Firestore kuralları, okuma hakkı ve iki telefonlu eşitleme, emülatörde |
+
+## Nasıl çalışır?
+1. Fotoğraf telefonda küçültülür ve oturum jetonuyla birlikte fiş okuma sunucusuna gider.
+2. Sunucu jetonu doğrular, günlük hakkı düşer, fotoğraftaki eğimi düzeltir ve fişi Gemini'ye satır satır okutur.
+3. Ürünleri, indirimleri ve toplamı model değil kod hesaplar. Toplam tutmazsa fiş yeniden okunur.
+4. Kullanıcı onaylayınca fiş telefona yazılır ve Firestore'a gönderilir. Açılışta yalnız değişen fişler indirilir.
+
+| Klasör | İçeriği |
+| --- | --- |
+| [`app`](../app) | Ekranlar (Expo Router, React Native 0.81) |
+| [`components`](../components) | Ortak parçalar: fiş kâğıdı, menü, düğmeler, pencereler |
+| [`lib`](../lib) | Renkler ([`tema.ts`](../lib/tema.ts)); para, tarih ve istatistik hesapları; kayıt defteri ([`kayit.ts`](../lib/kayit.ts)) ve eşitleme ([`esitle.ts`](../lib/esitle.ts)) |
+| [`store`](../store) | Zustand durumu ve telefondaki kayıt |
+| [`sunucu`](../sunucu) | Vercel'de çalışan fiş okuma işlevi |
+| [`firestore.rules`](../firestore.rules) | Kimin neyi okuyup yazabileceği |
+
+## Kendi sunucunu kurma
+1. `sunucu` klasörünü Vercel'e kök dizin olarak ekle, `GEMINI_API_KEY` ve `FIREBASE_PROJECT_ID` değişkenlerini gir.
+2. Sunucunun adresini uygulamada `EXPO_PUBLIC_API_URL` yap.
+3. Firestore kurallarını ve dizinini `firebase deploy --only firestore` ile yükle.
+4. Google düğmesi `EXPO_PUBLIC_GOOGLE_CLIENT_ID` yazılınca görünür.
+
+Gemini anahtarını asla `EXPO_PUBLIC_` ile başlatma; o değişkenler APK'nın içinden okunabilir.
+
+## Yeni sürüm
+- **Ekran ya da davranış değiştiyse:** commit et, `npm run guncelle -- "Ne değişti"` çalıştır. Telefonlar uygulama
+  içinden alır.
+- **Telefona kurulan bir parça değiştiyse** (`npm test` bunu söyler): `app.json` içindeki `runtimeVersion` değerini bir
+  artır, `node scripts/apk-imza.mjs --yaz` ve `eas build -p android --profile preview` çalıştır, APK adresini ve aynı
+  `runtime` değerini `release.json` dosyasına yaz, `v2.3.0` gibi bir etiket gönder.
