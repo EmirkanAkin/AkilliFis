@@ -50,3 +50,7 @@ app-example
 # generated native folders
 /ios
 /android
+
+# İmza anahtarı
+credentials.json
+credentials/
