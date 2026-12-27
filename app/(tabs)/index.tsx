@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Dugme, Tutar, Yazi, Yukleniyor, titret } from "../../components/ortak/arayuz";
@@ -23,7 +23,7 @@ const AYDA = ["Ocakta", "Şubatta", "Martta", "Nisanda", "Mayısta", "Haziranda"
 
 export default function AnaSayfa() {
   const router = useRouter();
-  const kaydirma = useRef<ScrollView>(null);
+  const kaydirma = useRef<ScrollViewInstance>(null);
   const { top, bottom } = useSafeAreaInsets();
   const isim = useStore((d) => d.isim);
   const butce = useStore((d) => d.butce);

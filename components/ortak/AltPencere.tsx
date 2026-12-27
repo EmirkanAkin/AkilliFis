@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { KENAR, RENK } from "../../lib/tema";
@@ -9,7 +9,7 @@ import { IkonDugme, Yazi } from "./arayuz";
 export function AltPencereIci({ baslik, kapat, children }: { baslik: string; kapat: () => void; children: ReactNode }) {
   const { bottom } = useSafeAreaInsets();
   return (
-    <KeyboardAvoidingView style={s.zemin} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+    <KeyboardAvoidingView style={s.zemin} behavior="padding">
       <Pressable style={StyleSheet.absoluteFill} onPress={kapat} accessibilityLabel="Kapat" />
       <View style={[s.kutu, { paddingBottom: Math.max(20, bottom + 12) }]}>
         <View style={s.ust}>

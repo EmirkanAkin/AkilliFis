@@ -102,6 +102,7 @@ export default function Harcamalar() {
             maxToRenderPerBatch={10}
             windowSize={7}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
           />
         </>
       )}

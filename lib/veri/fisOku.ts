@@ -2,7 +2,9 @@
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 
 import { auth } from "./firebase";
-import type { Taslak } from "./useStore";
+import { OkumaHatasi } from "./hata";
+import { pdfOku } from "./paylasilan";
+import type { Foto, Taslak } from "./taslak";
 import { kategoriAdi } from "../kategoriler";
 import { miktarAl, paraOku } from "../para";
 import { fisTarihiOlur, tarihOku, tarihYaz } from "../tarih";
@@ -11,9 +13,9 @@ const ADRES = process.env.EXPO_PUBLIC_API_URL;
 const UZUN_KENAR = 2000; // uzun fişte yazı okunaklı kalır, gönderim ~1 MB altında olur
 const SURE = 45_000;
 
-export class OkumaHatasi extends Error {}
-
-export async function gorseliHazirla(uri: string, en: number, boy: number): Promise<string> {
+/** Sunucuya gidecek base64: küçültülmüş JPEG ya da PDF'in kendisi. */
+export async function fotoyuHazirla({ uri, en, boy, pdf }: Foto): Promise<string> {
+  if (pdf) return pdfOku(uri);
   const islem = ImageManipulator.manipulate(uri);
   if (Math.max(en, boy) > UZUN_KENAR) islem.resize(en >= boy ? { width: UZUN_KENAR } : { height: UZUN_KENAR });
   const gorsel = await islem.renderAsync();

@@ -6,7 +6,7 @@ import { UstBar, Yazi } from "../components/ortak/arayuz";
 import { KENAR, RENK } from "../lib/tema";
 
 const BOLUMLER: { baslik: string; metin: string }[] = [
-  { baslik: "Fişin fotoğrafı", metin: "Fotoğraf, okunması için önce AkıllıFiş'in sunucusuna, oradan Google'ın yapay zekâ servisi Gemini'ye gider. Biz fotoğrafı saklamayız. Google, gönderilen fotoğrafları hizmetini geliştirmek ya da kötüye kullanımı önlemek için inceleyebilir. Üstünde kimlik, adres ya da kart bilgisi olan fişi çekme; harcamayı elle ekle." },
+  { baslik: "Fişin fotoğrafı", metin: "Fotoğraf ya da paylaştığın PDF, okunması için önce AkıllıFiş'in sunucusuna, oradan Google'ın yapay zekâ servisi Gemini'ye gider. Biz saklamayız. Google, gönderilenleri hizmetini geliştirmek ya da kötüye kullanımı önlemek için inceleyebilir. Üstünde kimlik, adres ya da kart bilgisi olan fişi çekme; harcamayı elle ekle." },
   { baslik: "Kaydedilenler", metin: "Adın, aylık bütçen ve fişlerin: mağaza, tarih, ürünler, miktarlar, fiyatlar ve kategoriler. Bunlar telefonunda ve Google Firebase'de durur. Google hesabını bağlarsan Google adın ve e-postan da Firebase'de durur." },
   { baslik: "Kötüye kullanımı önlemek için", metin: "Günde kaç fiş okuttuğun sayılır. Aynı internet bağlantısından çok hızlı istek gelmesin diye bağlantı adresinin geri çevrilemeyen bir özeti tutulur; adresin kendisi yazılmaz." },
   { baslik: "Kim görebilir?", metin: "Fişlerini uygulamada yalnız sen görürsün. Reklam yoktur, bilgilerin satılmaz. \"Bize yaz\" ile gönderdiğin mesajı ve adını uygulamanın geliştiricisi okur." },

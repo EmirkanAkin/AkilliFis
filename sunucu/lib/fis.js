@@ -44,9 +44,12 @@ const SEMA = {
   propertyOrdering: ["fisMi", "magazaAdi", "tarih", "kategori", "satirlar"],
 };
 
+/** Paylaşılan e-fiş PDF olabilir; ötekiler JPEG'dir. */
+export const pdfMi = (belge) => belge.startsWith("JVBERi0");
+
 export const istekGovdesi = (gorsel) => ({
   systemInstruction: { parts: [{ text: ISTEM }] },
-  contents: [{ role: "user", parts: [{ inlineData: { mimeType: "image/jpeg", data: gorsel } }, { text: "Bu görseli oku." }] }],
+  contents: [{ role: "user", parts: [{ inlineData: { mimeType: pdfMi(gorsel) ? "application/pdf" : "image/jpeg", data: gorsel } }, { text: pdfMi(gorsel) ? "Bu belgeyi oku." : "Bu görseli oku." }] }],
   generationConfig: { temperature: 0, maxOutputTokens: 16_384, responseMimeType: "application/json", responseSchema: SEMA },
 });
 

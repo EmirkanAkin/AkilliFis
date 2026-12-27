@@ -19,13 +19,14 @@ const SEKMELER: Record<string, { ad: string; ikon: IkonAdi }> = {
 };
 
 /** Alttaki menü; ortasındaki düğme her sekmeden fiş taratır. */
-export function Menu({ state, navigation }: Ozellikler) {
+export function Menu({ state, emitter, navigateToTab }: Ozellikler) {
   const router = useRouter();
   const { bottom } = useSafeAreaInsets();
-  const sekme = (sira: number) => {
-    const yol = state.routes[sira];
-    const { ad, ikon } = SEKMELER[yol.name];
-    const secili = state.index === sira;
+  const sekme = (sayfa: string) => {
+    const yol = state.routes.find(({ name }) => name === sayfa);
+    if (!yol) return null;
+    const { ad, ikon } = SEKMELER[sayfa];
+    const secili = state.routes[state.index].key === yol.key;
     const renk = secili ? RENK.vurguUstu : RENK.yazi;
     return (
       <Pressable
@@ -35,8 +36,8 @@ export function Menu({ state, navigation }: Ozellikler) {
         accessibilityLabel={ad}
         onPress={() => {
           titret();
-          const olay = navigation.emit({ type: "tabPress", target: yol.key, canPreventDefault: true });
-          if (!secili && !olay.defaultPrevented) navigation.navigate(yol.name);
+          const olay = emitter.emit({ type: "tabPress", target: yol.key, canPreventDefault: true });
+          if (!secili && !olay.defaultPrevented) navigateToTab(yol.key);
         }}
         style={({ pressed }) => [s.sekme, ad === "Harcamalar" && s.genis, secili && s.secili, pressed && s.basili]}
       >
@@ -49,13 +50,13 @@ export function Menu({ state, navigation }: Ozellikler) {
     <View pointerEvents="box-none" style={[s.alan, { height: bottom + MENU_YERI }]}>
       <LinearGradient pointerEvents="none" colors={[`${RENK.zemin}00`, RENK.zemin]} locations={[0, 0.6]} style={StyleSheet.absoluteFill} />
       <View accessibilityRole="tablist" style={[s.menu, { bottom: bottom + 12 }]}>
-        {sekme(0)}
-        {sekme(1)}
+        {sekme("index")}
+        {sekme("harcamalar")}
         <Pressable accessibilityRole="button" accessibilityLabel="Fiş tara" onPress={() => { titret(); router.push("/kamera"); }} style={({ pressed }) => [s.kamera, pressed && s.kameraBasili]}>
           <Ikon ad="kamera" boy={30} renk={RENK.vurguUstu} kalinlik={2} />
         </Pressable>
-        {sekme(2)}
-        {sekme(3)}
+        {sekme("analiz")}
+        {sekme("profil")}
       </View>
     </View>
   );

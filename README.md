@@ -17,6 +17,7 @@
 ## Neler yapar?
 - **Fişi okur:** Fotoğraf çek ya da galeriden seç; mağaza, tarih, ürünler, fiyatlar ve kategoriler dolar. Eğik ve uzun
   fişler de okunur; adet, kilo ve birim fiyat da yazılır.
+- **Paylaş menüsünde durur:** Başka bir uygulamadaki fiş fotoğrafını ya da PDF faturayı AkıllıFiş'e paylaş, okusun.
 - **Yanlışı yakalar:** Ürünlerin toplamı fişi tutmuyorsa hatalı fiyatı bulur, doğrusunu önerir. Kaydetmeden önce her
   satırı düzeltebilirsin.
 - **Bütçeni izler:** Bu ay ne kadar harcadığını, ne kadar kaldığını ve geçen ayın aynı gününe göre farkı gösterir.
@@ -35,7 +36,7 @@
 
 Güncellemeler uygulamanın içinden gelir: "Güncelleme hazır" çıkınca **Güncelle** demen yeter, yeniden APK indirmezsin.
 Elle bakmak için **Profil** içindeki **Sürüm** satırına dokun.
-1.x kullanıyorsan yeni APK'yı eskisini silmeden üzerine kur; kayıtların yerinde kalır.
+Ara sıra yeni APK gerekir (2.4.2 böyle); uygulama bunu söyler. Eskisini silmeden üzerine kur, kayıtların yerinde kalır.
 
 ## Görünüm
 | Harcamalar | Fiş tutunca | Elle ekleme | Haftalık kıyas |
@@ -44,7 +45,7 @@ Elle bakmak için **Profil** içindeki **Sürüm** satırına dokun.
 
 ## Güvenlik ve gizlilik
 - Kayıtlarını yalnız sen görürsün; bunu arayüz değil, sunucudaki kurallar sağlar.
-- Fotoğraf saklanmaz, yalnız okunmak için Google Gemini'ye gönderilir; Google hizmetini geliştirmek için inceleyebilir.
+- Fotoğraf ve PDF saklanmaz, yalnız okunmak için Google Gemini'ye gönderilir; Google hizmetini geliştirmek için inceleyebilir.
   İstemiyorsan harcamayı elle ekle. Gemini anahtarı uygulamada değil, sunucudadır.
 - Günde 40 fiş okutabilirsin, hak gece yarısı yenilenir; okunamayan fiş haktan düşmez. Bütün kullanıcıların toplamı günde 500 fiştir.
 - **Bütün verilerimi sil** fişlerini, profilini, bize yazdıklarını ve hesabını hem telefondan hem buluttan siler; geriye
@@ -53,7 +54,7 @@ Elle bakmak için **Profil** içindeki **Sürüm** satırına dokun.
   hesabında durur.
 
 ## Geliştirme
-React Native (Expo 54), Firebase ve Vercel'de küçük bir sunucu. Firebase hesabı gerekmez, emülatörle çalışır
+React Native (Expo 58), Firebase ve Vercel'de küçük bir sunucu. Firebase hesabı gerekmez, emülatörle çalışır
 (Node.js 24+, Java 25+).
 
 ```bash

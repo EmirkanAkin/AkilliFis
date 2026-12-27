@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 
@@ -21,7 +21,7 @@ const DONEMLER: { id: Donem; ad: string; bu: string; gecen: string }[] = [
 
 export default function Analiz() {
   const router = useRouter();
-  const kaydirma = useRef<ScrollView>(null);
+  const kaydirma = useRef<ScrollViewInstance>(null);
   const { top, bottom } = useSafeAreaInsets();
   const tumFisler = useStore((d) => d.tumFisler);
   const isFislerLoaded = useStore((d) => d.isFislerLoaded);

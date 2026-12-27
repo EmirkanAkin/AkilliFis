@@ -2,25 +2,23 @@
   "expo": {
     "name": "AkilliFis",
     "slug": "AkilliFis",
-    "version": "2.4.1",
+    "version": "2.4.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "akillifis",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#0A0A0A",
-    "newArchEnabled": true,
+    "backgroundColor": "#101110",
     "ios": {
       "supportsTablet": true,
-      "backgroundColor": "#0A0A0A",
+      "backgroundColor": "#101110",
       "userInterfaceStyle": "dark"
     },
     "android": {
-      "backgroundColor": "#0A0A0A",
+      "backgroundColor": "#101110",
       "adaptiveIcon": {
         "backgroundColor": "#1C1C1C",
         "foregroundImage": "./assets/images/icon-on.png"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.emirkanakin.AkilliFis",
       "blockedPermissions": [
@@ -40,7 +38,7 @@
         {
           "image": "./assets/images/splash.png",
           "resizeMode": "contain",
-          "backgroundColor": "#0A0A0A"
+          "backgroundColor": "#101110"
         }
       ],
       [
@@ -59,7 +57,10 @@
           "microphonePermission": false
         }
       ],
-      "expo-quick-actions"
+      "expo-quick-actions",
+      "expo-font",
+      "expo-status-bar",
+      ["expo-sharing", { "android": { "enabled": true, "singleShareMimeTypes": ["image/*", "application/pdf"] } }]
     ],
     "experiments": {
       "typedRoutes": true,
@@ -71,7 +72,7 @@
         "projectId": "6080756d-8474-490b-9306-f3834119dc0b"
       }
     },
-    "runtimeVersion": "1",
+    "runtimeVersion": "2",
     "updates": {
       "url": "https://u.expo.dev/6080756d-8474-490b-9306-f3834119dc0b",
       "checkAutomatically": "ON_LOAD",

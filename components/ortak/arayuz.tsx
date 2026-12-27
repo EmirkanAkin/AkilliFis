@@ -1,7 +1,7 @@
 // Bütün ekranların ortak parçaları: yazı, düğme, girdi, tutar ve sayfa düzeni.
 import * as Haptics from "expo-haptics";
 import { useState, type ReactNode, type Ref } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type ViewStyle } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputInstance, type TextInputProps, type TextProps, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { IkonAdi } from "../../lib/ikonlar";
@@ -75,7 +75,7 @@ export function IkonDugme({ ad, etiket, bas, renk = RENK.yazi, zemin = "transpar
   );
 }
 
-type GirdiOzellik = TextInputProps & { etiket: string; etiketGizli?: boolean; hatali?: boolean; birim?: string; kutu?: StyleProp<ViewStyle>; ref?: Ref<TextInput> };
+type GirdiOzellik = TextInputProps & { etiket: string; etiketGizli?: boolean; hatali?: boolean; birim?: string; kutu?: StyleProp<ViewStyle>; ref?: Ref<TextInputInstance> };
 /** Etiketi üstünde duran yazı kutusu; yazarken kenarı parlar. */
 export function Girdi({ etiket, etiketGizli, hatali, birim, kutu, style, ...kalan }: GirdiOzellik) {
   const [odakta, setOdakta] = useState(false);

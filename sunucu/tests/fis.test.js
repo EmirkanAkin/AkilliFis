@@ -4,7 +4,7 @@ import { test } from "node:test";
 import handler from "../api/fis-oku.js";
 import sharp from "sharp";
 import { duzelt, egimBul } from "../lib/duzelt.js";
-import { carpanCoz, fisiOkut, yanitiCoz } from "../lib/fis.js";
+import { carpanCoz, fisiOkut, istekGovdesi, yanitiCoz } from "../lib/fis.js";
 
 const sar = (v) => ({ candidates: [{ content: { parts: [{ text: typeof v === "string" ? v : JSON.stringify(v) }] } }] });
 
@@ -99,4 +99,10 @@ test("oturumsuz ya da sahte jetonlu istek reddedilir", async () => {
   assert.equal((await cagir({ method: "GET" })).kod, 405);
   assert.equal((await cagir({})).kod, 401);
   assert.equal((await cagir({ headers: { authorization: "Bearer sahte.jeton.x" } })).kod, 401);
+});
+
+test("PDF, PDF olarak; fotoğraf JPEG olarak yollanır", () => {
+  const tur = (b) => istekGovdesi(Buffer.from(b).toString("base64")).contents[0].parts[0].inlineData.mimeType;
+  assert.equal(tur("%PDF-1.7 ..."), "application/pdf");
+  assert.equal(tur([0xff, 0xd8, 0xff, 0xe0]), "image/jpeg");
 });

@@ -1,7 +1,7 @@
 import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Dugme, Girdi, SecimKutusu, UstBar, Yazi } from "../components/ortak/arayuz";
@@ -17,12 +17,14 @@ import type { FisUrunu } from "../lib/veri/kayit";
 import { paraGirdi, paraOku, paraYaz } from "../lib/para";
 import { gunAyYil, tarihYaz } from "../lib/tarih";
 import { KENAR, RENK } from "../lib/tema";
+import { useGeri } from "../lib/geri";
 import { useStore } from "../lib/veri/useStore";
 
 export default function ManuelEkle() {
   const router = useRouter();
   /** Okunamayan fotoğraf yerine elle giriliyor. */
   const { fotodan } = useLocalSearchParams<{ fotodan?: string }>();
+  const geri = useGeri();
   const { bottom } = useSafeAreaInsets();
   const [magaza, setMagaza] = useState("");
   const [miktar, setMiktar] = useState("");
@@ -53,8 +55,8 @@ export default function ManuelEkle() {
   };
 
   return (
-    <KeyboardAvoidingView style={s.ekran} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <UstBar baslik="Harcama ekle" ikon="kapat" geri={() => router.back()} />
+    <KeyboardAvoidingView style={s.ekran} behavior="padding">
+      <UstBar baslik="Harcama ekle" ikon="kapat" geri={geri} />
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.icerik}>
         <Girdi etiket="Tutar" value={miktar} onChangeText={(t) => setMiktar((eski) => paraGirdi(t, eski))} keyboardType="decimal-pad" placeholder="0,00" maxLength={14} birim="TL" style={s.buyuk} />
         <Girdi etiket="Mağaza" value={magaza} onChangeText={setMagaza} autoCapitalize="words" maxLength={80} placeholder="Örn. Migros" />

@@ -2,8 +2,8 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
-import { useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Linking, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -11,13 +11,17 @@ import { FotoEkrani } from "../components/fis/FotoEkrani";
 import { Dugme, IkonDugme, UstBar, Yazi, titret } from "../components/ortak/arayuz";
 import { Ikon } from "../components/ortak/Ikon";
 import { UyariModal } from "../components/ortak/UyariModal";
-import { fisiOku, gorseliHazirla, OkumaHatasi } from "../lib/veri/fisOku";
+import { useGeri } from "../lib/geri";
+import { fisiOku, fotoyuHazirla } from "../lib/veri/fisOku";
+import { OkumaHatasi } from "../lib/veri/hata";
 import { KENAR, RENK } from "../lib/tema";
 import { taslakVar, type Foto } from "../lib/veri/taslak";
 import { useStore } from "../lib/veri/useStore";
 
 export default function Kamera() {
   const router = useRouter();
+  const geri = useGeri();
+  const { oku: hemenOku } = useLocalSearchParams<{ oku?: string }>();
   const { top, bottom } = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const [izin, izinIste] = useCameraPermissions();
@@ -47,11 +51,11 @@ export default function Kamera() {
     setDurum("");
   };
 
-  const oku = async (denetim: AbortController, { uri, en, boy }: Foto) => {
+  const oku = async (denetim: AbortController, okunacak: Foto) => {
     setHata("");
     try {
-      setDurum("Fotoğraf hazırlanıyor");
-      const gorsel = await gorseliHazirla(uri, en, boy);
+      setDurum(okunacak.pdf ? "PDF hazırlanıyor" : "Fotoğraf hazırlanıyor");
+      const gorsel = await fotoyuHazirla(okunacak);
       if (denetim.signal.aborted) return;
       setDurum("Birkaç saniye sürebilir");
       const taslak = await fisiOku(gorsel, denetim.signal);
@@ -63,7 +67,7 @@ export default function Kamera() {
     } catch (e) {
       if (denetim.signal.aborted) return;
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setHata(e instanceof OkumaHatasi ? e.message : "Fotoğraf açılamadı. Yeni bir fotoğraf çek.");
+      setHata(e instanceof OkumaHatasi ? e.message : `${okunacak.pdf ? "PDF" : "Fotoğraf"} açılamadı. Yeni bir fotoğraf çek.`);
     }
   };
   /** Fotoğraf okunana kadar telefonda durur; internet yoksa sonra yeniden okutulur. */
@@ -79,6 +83,15 @@ export default function Kamera() {
     await oku(denetim, foto);
     bitir(denetim);
   };
+
+  // Paylaşılan fiş, sorulacak bir şey kalmayınca kendiliğinden okunur.
+  const basladi = useRef(false);
+  const paylasimiOku = useEffectEvent(yenidenOku);
+  useEffect(() => {
+    if (!hemenOku || basladi.current || !fotoBilgisi || taslakSor) return;
+    basladi.current = true;
+    paylasimiOku();
+  }, [hemenOku, fotoBilgisi, taslakSor]);
 
   const vazgec = () => {
     iptal.current?.abort();
@@ -122,8 +135,8 @@ export default function Kamera() {
       <UyariModal
         acik={!fotoBilgisi}
         baslik="Fotoğraf nereye gidiyor?"
-        mesaj={"Fişini okuması için fotoğrafı Google'ın yapay zekâ servisine yolluyoruz. Biz saklamıyoruz, ama Google hizmetini geliştirmek için inceleyebilir. Üstünde kimlik ya da kart bilgisi olan fişi çekme.\n\nAyrıntısı Profil'deki Gizlilik sayfasında."}
-        kapat={() => router.back()}
+        mesaj={"Fişini okuması için fotoğrafı ya da PDF'i Google'ın yapay zekâ servisine yolluyoruz. Biz saklamıyoruz, ama Google hizmetini geliştirmek için inceleyebilir. Üstünde kimlik ya da kart bilgisi olan fişi çekme.\n\nAyrıntısı Profil'deki Gizlilik sayfasında."}
+        kapat={geri}
         butonlar={[{ metin: "Elle ekle", bas: elleEkle }, { metin: "Anladım", bas: () => profilYaz({ fotoBilgisi: true }), ana: true }]}
       />
       <UyariModal
@@ -131,7 +144,7 @@ export default function Kamera() {
         baslik="Kaydetmediğin bir fiş var"
         mesaj="Yeni fiş çekmeden önce onu kontrol edip kaydedebilirsin."
         altAlta
-        kapat={() => router.back()}
+        kapat={geri}
         butonlar={[{ metin: "Kontrol et", bas: () => router.replace("/fisdogrulama"), ana: true }, { metin: "Onu sil, yenisini çek", bas: () => { taslagiTemizle(); setTaslakSor(false); } }]}
       />
       <UyariModal acik={hata !== "" && !foto} baslik="Fotoğraf alınamadı" mesaj={hata} kapat={() => setHata("")} butonlar={[{ metin: "Tamam", bas: () => setHata("") }]} />
@@ -141,7 +154,7 @@ export default function Kamera() {
   if (foto) {
     return (
       <>
-        <FotoEkrani foto={foto} durum={durum} hata={hata} kapat={() => router.back()} durdur={vazgec} oku={yenidenOku} yeni={() => { setHata(""); setFoto(null); }} elle={elleEkle} />
+        <FotoEkrani foto={foto} durum={durum} hata={hata} kapat={geri} durdur={vazgec} oku={yenidenOku} yeni={() => { setHata(""); setFoto(null); }} elle={elleEkle} />
         {pencereler}
       </>
     );
@@ -151,7 +164,7 @@ export default function Kamera() {
   if (!izin.granted) {
     return (
       <View style={s.ekran}>
-        <UstBar baslik="Fiş tara" ikon="kapat" geri={() => router.back()} />
+        <UstBar baslik="Fiş tara" ikon="kapat" geri={geri} />
         <View style={s.izin}>
           <Yazi boy={24} kalin="baslik" style={s.ortala}>Kamera izni gerekiyor</Yazi>
           <Yazi boy={16} renk={RENK.soluk} style={s.izinMetni}>Fişi çekmek için izin ver ya da galerindeki bir fotoğrafı kullan.</Yazi>
@@ -168,7 +181,7 @@ export default function Kamera() {
     <View style={s.ekran}>
       <CameraView style={StyleSheet.absoluteFill} facing="back" enableTorch={isik} ref={kamera} />
       <LinearGradient colors={["rgba(10,11,10,0.85)", "rgba(10,11,10,0)"]} style={[s.ust, { paddingTop: top + 12 }]}>
-        <IkonDugme ad="kapat" etiket="Kapat" bas={() => router.back()} zemin={KAPLAMA} />
+        <IkonDugme ad="kapat" etiket="Kapat" bas={geri} zemin={KAPLAMA} />
         <Yazi boy={16} kalin="kalin" style={s.yonerge}>Fişin tamamı görünsün</Yazi>
         <IkonDugme ad="isik" etiket={isik ? "Işığı kapat" : "Işığı aç"} bas={() => setIsik((x) => !x)} pasif={mesgul} renk={isik ? RENK.vurguUstu : RENK.yazi} zemin={isik ? RENK.vurgu : KAPLAMA} />
       </LinearGradient>

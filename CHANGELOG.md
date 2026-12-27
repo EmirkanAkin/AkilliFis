@@ -1,3 +1,16 @@
+## 2.4.2
+
+Bu sürüm için yeni APK gerekir. Eskisini silmeden üzerine kur, kayıtların yerinde kalır.
+
+**Paylaş menüsü**
+- Galeriden, WhatsApp'tan ya da e-postadan gelen fiş fotoğrafını "Paylaş" deyip AkıllıFiş'i seçerek okutabilirsin.
+- PDF faturalar da aynı yoldan okunuyor (en çok 3 MB).
+
+**Düzeltmeler**
+- Klavye açılınca yazdığın alan altında kalmıyor.
+- Açılıştaki renk geçişi düzeldi.
+- Uygulamanın altyapısı yenilendi (Expo 58).
+
 ## 2.4.1
 
 **Fiş kaybolmuyor**

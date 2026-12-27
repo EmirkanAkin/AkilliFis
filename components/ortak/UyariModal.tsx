@@ -21,7 +21,7 @@ interface Ozellikler {
 export function UyariModal({ acik, baslik, mesaj, butonlar, mesgul, altAlta, children, kapat }: Ozellikler) {
   const yanYana = butonlar.length === 2 && !altAlta;
   return (
-    <Modal visible={acik} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={() => !mesgul && kapat()}>
+    <Modal visible={acik} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={() => { if (!mesgul) kapat(); }}>
       <View style={s.zemin}>
         <View style={s.kutu} accessibilityRole="alert">
           <Yazi boy={22} kalin="baslik">{baslik}</Yazi>

@@ -20,11 +20,11 @@ export function YarimKalan() {
     <View style={s.kutu}>
       <View>
         <Yazi boy={16} kalin="kalin">{fisVar ? "Kaydetmediğin bir fiş var" : "Okunmayı bekleyen bir fiş var"}</Yazi>
-        <Yazi boy={14} renk={RENK.soluk}>{fisVar ? `${fis.magazaAdi || "Mağaza adı yok"}, ${paraYaz(tutar)} TL` : "Fotoğrafı duruyor, yeniden okutabilirsin."}</Yazi>
+        <Yazi boy={14} renk={RENK.soluk}>{fisVar ? `${fis.magazaAdi || "Mağaza adı yok"}, ${paraYaz(tutar)} TL` : foto?.pdf ?? "Fotoğrafı duruyor, yeniden okutabilirsin."}</Yazi>
       </View>
       <View style={s.yanYana}>
-        <Dugme metin="Sil" tur="cizgili" boy="kucuk" etiket={fisVar ? "Kaydetmediğin fişi sil" : "Okunmayan fotoğrafı sil"} bas={() => (fisVar ? taslagiTemizle() : setFoto(null))} />
-        <Dugme metin={fisVar ? "Kontrol et" : "Fotoğrafı aç"} tur="vurgu" boy="kucuk" bas={() => router.push(fisVar ? "/fisdogrulama" : "/kamera")} style={s.esnek} />
+        <Dugme metin="Sil" tur="cizgili" boy="kucuk" etiket={fisVar ? "Kaydetmediğin fişi sil" : "Okunmayı bekleyen fişi sil"} bas={() => (fisVar ? taslagiTemizle() : setFoto(null))} />
+        <Dugme metin={fisVar ? "Kontrol et" : "Aç"} tur="vurgu" boy="kucuk" bas={() => router.push(fisVar ? "/fisdogrulama" : "/kamera")} style={s.esnek} />
       </View>
     </View>
   );

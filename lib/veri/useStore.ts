@@ -4,6 +4,7 @@ import { persist } from "zustand/middleware";
 
 import { defterDeposu } from "./depo";
 import { BOS_DEFTER, eskidenCevir, kategorileriCevir, type Defter, type Fis } from "./kayit";
+import { pdfSil } from "./paylasilan";
 import { BOS_TASLAK, taslakDeposu, type Foto, type Taslak, type TaslakUrun } from "./taslak";
 
 export type { Fis, Taslak, TaslakUrun };
@@ -80,5 +81,8 @@ const yarimDeposu = taslakDeposu(AsyncStorage);
 export async function yarimiGetir() {
   const y = await yarimDeposu.oku();
   if (y) useStore.setState(y);
-  useStore.subscribe((s, eski) => { if (s.tempFis !== eski.tempFis || s.foto !== eski.foto) yarimDeposu.yaz(s); });
+  useStore.subscribe((s, eski) => { 
+    if (s.tempFis !== eski.tempFis || s.foto !== eski.foto) yarimDeposu.yaz(s);
+    if (eski.foto?.pdf && eski.foto.uri !== s.foto?.uri) pdfSil(eski.foto.uri);
+  });
 }

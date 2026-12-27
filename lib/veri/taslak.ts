@@ -5,8 +5,8 @@ import type { FisUrunu } from "./kayit.ts";
 /** `okunamadi`: fişte bu ürünün fiyatı seçilemedi, kullanıcı girecek. */
 export interface TaslakUrun extends FisUrunu { okunamadi?: boolean }
 export interface Taslak { magazaAdi: string; tarih: string; toplamTutar: number; kategori: string; urunler: TaslakUrun[] }
-/** Okunamamış fotoğrafın telefondaki yeri. */
-export interface Foto { uri: string; en: number; boy: number }
+/** Okunmamış fotoğrafın telefondaki yeri. Paylaşılan PDF'te `pdf` dosyanın adıdır, ölçüler 0'dır. */
+export interface Foto { uri: string; en: number; boy: number; pdf?: string }
 export interface Yarim { tempFis: Taslak; foto: Foto | null }
 
 export const BOS_TASLAK: Taslak = { magazaAdi: "", tarih: "", toplamTutar: 0, kategori: "Diğer", urunler: [] };
