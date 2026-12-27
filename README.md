@@ -38,7 +38,7 @@ Güncellemeler uygulamanın içinden gelir: "Güncelleme hazır" çıkınca **G�
 ## Görünüm
 | Harcamalar | Fiş tutunca | Elle ekleme | Haftalık kıyas |
 | --- | --- | --- | --- |
-| <img src="docs/media/harcamalar.webp" alt="Aylara göre harcama listesi, arama ve kategori süzgeci"> | <img src="docs/media/toplam.webp" alt="Ürünleri fişin toplamını tutan fiş"> | <img src="docs/media/elle-ekle.webp" alt="Elle harcama ekleme"> | <img src="docs/media/hafta.webp" alt="Bu haftanın geçen haftayla kıyası"> |
+| <img src="docs/media/harcamalar.webp" width="200" alt="Aylara göre harcama listesi, arama ve kategori süzgeci"> | <img src="docs/media/toplam.webp" width="200" alt="Ürünleri fişin toplamını tutan fiş"> | <img src="docs/media/elle-ekle.webp" width="200" alt="Elle harcama ekleme"> | <img src="docs/media/hafta.webp" width="200" alt="Bu haftanın geçen haftayla kıyası"> |
 
 ## Güvenlik ve gizlilik
 - Kayıtlarını yalnız sen görürsün; bunu arayüz değil, sunucudaki kurallar sağlar.
