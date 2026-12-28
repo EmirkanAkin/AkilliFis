@@ -4,20 +4,18 @@ import { useEffect } from "react";
 import { AppState, Linking } from "react-native";
 import { useStore } from "zustand";
 
-import { guncellemeDeposu } from "../../lib/guncelleme";
+import { guncellemeDeposu, ilkGelen } from "../../lib/guncelleme";
 import { UyariModal } from "./UyariModal";
 
 const YAYIN = "https://github.com/EmirkanAkin/AkilliFis/releases/latest/download";
+/** Yayın sayfasına ulaşılamazsa aynı bilgi depodan okunur. */
+const APK_BILGISI = [`${YAYIN}/apk.json`, "https://raw.githubusercontent.com/EmirkanAkin/AkilliFis/HEAD/release.json"];
 const ARALIK = 30 * 60_000;
 // Fiş girerken araya girmesin: yalnız ana sekmelerde sorulur.
 const SEKMELER = ["/", "/harcamalar", "/analiz", "/profil"];
 
 const depo = guncellemeDeposu({
-  apkGerekli: async () => {
-    const yanit = await fetch(`${YAYIN}/apk.json`, { cache: "no-store" });
-    if (!yanit.ok) throw new Error(`Yayın bilgisi alınamadı (${yanit.status})`);
-    return Number((await yanit.json()).runtime) > Number(Updates.runtimeVersion);
-  },
+  apkGerekli: async () => Number((await ilkGelen(APK_BILGISI)).runtime) > Number(Updates.runtimeVersion),
   yeniVarMi: async () => (await Updates.checkForUpdateAsync()).isAvailable,
   indir: Updates.fetchUpdateAsync,
 });

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { OkumaHatasi } from "../lib/veri/hata.ts";
-import { kuyrukDeposu, siradaki, type Cekim, type Taslak } from "../lib/veri/kuyruk.ts";
+import { bastanOkunacak, kuyrukDeposu, okumaBitti, oncekineDonen, siradaki, type Cekim, type Taslak } from "../lib/veri/kuyruk.ts";
 import { okuyucu, type Okuma } from "../lib/veri/okuyucu.ts";
 
 const fis: Taslak = { magazaAdi: "Bim", tarih: "", toplamTutar: 45.9, kategori: "Market", urunler: [{ ad: "Süt", fiyat: 0, kategori: "Temel Gıda", okunamadi: true }] };
@@ -88,4 +88,19 @@ test("izin yokken okunmaz, silinen fişin sonucu yazılmaz", async () => {
   await bekle(50);
   assert.deepEqual(d.istek, ["a", "b"]);
   assert.deepEqual(d.kuyruk.map((c) => [c.id, !!c.fis]), [["b", true]]);
+});
+
+test("baştan okutulan fişte fiyatı daha çok okunan kalır, vazgeçilince öncekine dönülür", () => {
+  const eski = { ...cekim("a"), fis };
+  const okunan = { ...fis, urunler: [{ ad: "Süt", fiyat: 45.9, kategori: "Temel Gıda" }] };
+  const sirada = bastanOkunacak(eski);
+  assert.equal(siradaki([sirada])?.id, "a");
+  assert.deepEqual(oncekineDonen(sirada), eski);
+  assert.deepEqual(okumaBitti(sirada, { fis: okunan }), { ...eski, fis: okunan });
+  assert.deepEqual(okumaBitti(bastanOkunacak({ ...eski, fis: okunan }), { fis }), { ...eski, fis: okunan }); // yenisi daha kötü
+  assert.deepEqual(okumaBitti(sirada, { fis: { ...fis, urunler: [] } }), eski);
+  // Okunamazsa ekranda hata görünür, eldeki okuma kaybolmaz.
+  assert.deepEqual(oncekineDonen(okumaBitti(sirada, { hata: "Okunamadı." })), eski);
+  assert.deepEqual(okumaBitti(cekim("b"), { fis }), { ...cekim("b"), fis });
+  assert.deepEqual(bastanOkunacak({ ...eski, foto: null }), { ...eski, foto: null }); // fotoğrafı yoksa okutulamaz
 });

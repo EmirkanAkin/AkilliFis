@@ -35,7 +35,7 @@ const SEMA = {
           tur: { type: "STRING", enum: ["urun", "carpan", "indirim", "toplam", "diger"] },
           kategori: { type: "STRING", enum: URUN_KATEGORILERI },
         },
-        required: ["metin", "tutar", "tur"],
+        required: ["metin", "tutar", "tur", "kategori"],
         propertyOrdering: ["metin", "tutar", "tur", "kategori"],
       },
     },
@@ -56,6 +56,9 @@ export const istekGovdesi = (gorsel) => ({
 const kurus = (v) => (typeof v === "number" && Number.isFinite(v) && Math.abs(v) < 1e8 ? Math.round(Math.abs(v) * 100) : null);
 const yazi = (v, n) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "");
 const topla = (liste) => liste.reduce((t, u) => t + (u.fiyat ?? 0), 0);
+
+/** Adın sonuna yapışan KDV oranı; fişin yazısında % işareti Z gibi okunabiliyor: "SÜT 1L Z1." */
+const KDV = /\s[%Z]\s?(?:0|1|8|10|18|20)\.?$/i;
 
 const CARPAN = /(\d+(?:[.,]\d+)?)\s*(adet|ad|kg|lt|l)?\.?\s*[x×*]\s*(\d+(?:[.,]\d+)*)/i;
 /** "2 AD X 109,00" → miktar, birim ve kuruş olarak birim fiyat. */
@@ -132,7 +135,7 @@ export function yanitiCoz(yanit) {
   }
   if (!v?.fisMi || !Array.isArray(v.satirlar)) return null;
   const satirlar = v.satirlar.slice(0, 600).map((s) => ({
-    metin: yazi(s?.metin, 120),
+    metin: yazi(s?.metin, 120).replace(KDV, ""),
     tutar: kurus(s?.tutar),
     tur: s?.tur,
     kategori: URUN_KATEGORILERI.includes(s?.kategori) ? s.kategori : "Diğer",
@@ -163,10 +166,13 @@ export function yanitiCoz(yanit) {
 }
 
 const EN_AZ_SURE = 9_000; // bundan az kaldıysa yeni okuma başlatılmaz
+const OKUMA_SURESI = 14_000; // okuma 5 saniye sürer; takılan model ötekilerin süresini yemesin
+/** Fiyatların çoğu okunamadıysa fiş işe yaramaz. */
+const bos = (s) => !s || s.eksik * 2 > s.fis.urunler.length;
 
 /**
  * Fişi okutur. Servis yanıt vermezse ya da ürünler toplamı tutmazsa sıradaki modele bir kez daha okutur
- * ve tutarlı olanı seçer. `sor(model, govde, sure)` Gemini yanıtını döner, olmazsa hata atar.
+ * ve tutarlı olanı seçer. Fiyatların çoğu hâlâ yoksa bir kez daha dener. `sor(model, govde, sure)` Gemini yanıtını döner, olmazsa hata atar.
  */
 export async function fisiOkut(gorsel, { modeller, sor, sure }) {
   const bitis = Date.now() + sure;
@@ -175,10 +181,9 @@ export async function fisiOkut(gorsel, { modeller, sor, sure }) {
   let okunan = 0;
   for (const model of modeller) {
     const kalan = bitis - Date.now();
-    if (kalan < EN_AZ_SURE || okunan === 2) break;
+    if (kalan < EN_AZ_SURE || (okunan >= 2 && !bos(enIyi))) break;
     try {
-      // İlk okuma takılırsa ikincisine de süre kalsın.
-      const yanit = await sor(model, govde, model === modeller.at(-1) ? kalan : Math.min(kalan, okunan ? 14_000 : 24_000));
+      const yanit = await sor(model, govde, model === modeller.at(-1) ? kalan : Math.min(kalan, OKUMA_SURESI));
       okunan++;
       const s = yanitiCoz(yanit);
       if (s && (!enIyi || s.eksik < enIyi.eksik || (s.eksik === enIyi.eksik && s.fark < enIyi.fark))) enIyi = s;

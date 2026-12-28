@@ -15,7 +15,7 @@ import { UrunSatiri } from "../components/fis/Satirlar";
 import { UrunPenceresi } from "../components/fis/UrunPenceresi";
 import { UyariModal } from "../components/ortak/UyariModal";
 import { useCekim } from "../lib/cekim";
-import { cekimiKaydet, cekimSil, taslagiYaz } from "../lib/veri/cekimler";
+import { bastanOku, cekimiKaydet, cekimSil, taslagiYaz } from "../lib/veri/cekimler";
 import { fiyatOnerisi, mukerrerBul } from "../lib/istatistik";
 import { kategoriAdi } from "../lib/kategoriler";
 import { kurusla, paraKisa, paraYaz } from "../lib/para";
@@ -58,6 +58,10 @@ function Kontrol({ id, fis, foto }: { id: string; fis: Taslak; foto: Foto | null
   const urunYaz = (sira: number, degisen: Partial<TaslakUrun>) =>
     setTempFis({ urunler: urunler.map((u, i) => (i === sira ? { ...u, ...degisen, okunamadi: undefined } : u)) });
   const cik = () => router.dismissTo("/(tabs)");
+  const yenidenOku = () => {
+    bastanOku(id);
+    router.replace({ pathname: "/cekim", params: { id } });
+  };
   const kaydet = (mukerrereRagmen = false) => {
     if (eksikler.length) return;
     if (!mukerrereRagmen && mukerrerBul(useStore.getState().tumFisler, { magaza: magazaAdi, tarih, toplam })) {
@@ -113,6 +117,7 @@ function Kontrol({ id, fis, foto }: { id: string; fis: Taslak; foto: Foto | null
               </View>
             </View>
           )}
+          {fiyatsiz > 1 && foto && <Dugme metin="Fişi yeniden oku" tur="kagit" bas={yenidenOku} style={s.yenidenOku} />}
           {fark === 0 && toplamTutar > 0 && urunler.length > 0 && fiyatsiz === 0 && (
             <View style={s.tutuyor}>
               <Ikon ad="tik" boy={18} renk={RENK.kagitDolu} kalinlik={2.4} />
@@ -165,6 +170,7 @@ const s = StyleSheet.create({
   secenek: { flex: 1, minHeight: 54, justifyContent: "center", paddingHorizontal: 14, borderRadius: 13, borderWidth: 1, borderColor: RENK.uyariCizgi },
   secili: { backgroundColor: RENK.murekkep, borderColor: RENK.murekkep },
   urunYok: { paddingVertical: 14 },
+  yenidenOku: { marginTop: 10 },
   tutuyor: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 10 },
   kesik: { marginTop: 12, marginBottom: 12 },
   toplam: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 12 },

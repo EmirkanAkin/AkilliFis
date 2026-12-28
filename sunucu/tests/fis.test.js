@@ -74,6 +74,10 @@ test("servis yanıt vermezse ya da hesap tutmazsa ikinci model okur", async () =
   assert.deepEqual([ilkFiyat(s), s.sorulan], [10, "ab"]);
   assert.equal(ilkFiyat(await oku({ b: iyi })), 10);
   assert.equal((await oku({ a: kotu, b: kotu, c: iyi })).sorulan, "ab"); // kullanıcı üçüncü okumayı beklemez
+  // Fiyatların çoğu okunamadıysa ya da görselde fiş bulunamadıysa üçüncüsü de dener.
+  const fiyatsiz = fis(satir("urun", "A"), satir("urun", "B"), satir("toplam", "TOPLAM", 10));
+  s = await oku({ a: fiyatsiz, b: fiyatsiz, c: iyi });
+  assert.deepEqual([ilkFiyat(s), s.sorulan], [10, "abc"]);
   assert.equal(ilkFiyat(await oku({ a: kotu })), 4); // yedek ulaşılamazsa eldeki okuma kalır
   assert.deepEqual([(await oku({})).ulasildi, (await oku({ a: sar({ fisMi: false }), b: sar({ fisMi: false }) })).ulasildi], [false, true]);
 });
@@ -99,6 +103,16 @@ test("oturumsuz ya da sahte jetonlu istek reddedilir", async () => {
   assert.equal((await cagir({ method: "GET" })).kod, 405);
   assert.equal((await cagir({})).kod, 401);
   assert.equal((await cagir({ headers: { authorization: "Bearer sahte.jeton.x" } })).kod, 401);
+});
+
+test("ada yapışan KDV oranı atılır", () => {
+  const { fis: f } = yanitiCoz(fis(...["SÜT 1L Z1.", "POŞET %20", "KEK Z10", "Z1", "PİL A Z3", "KREM Q10"].map((ad) => satir("urun", ad, 1))));
+  assert.deepEqual(f.urunler.map((u) => u.ad), ["SÜT 1L", "POŞET", "KEK", "Z1", "PİL A Z3", "KREM Q10"]);
+});
+
+test("her satırın kategorisi istenir", () => {
+  const { satirlar } = istekGovdesi("/9j/").generationConfig.responseSchema.properties;
+  assert.ok(satirlar.items.required.includes("kategori"));
 });
 
 test("PDF, PDF olarak; fotoğraf JPEG olarak yollanır", () => {

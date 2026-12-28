@@ -6,7 +6,9 @@ import { fisiOkut, pdfMi } from "../lib/fis.js";
 import { hakIade, hakKullan, Hata } from "../lib/hak.js";
 
 const PROJE = process.env.FIREBASE_PROJECT_ID;
-const MODELLER = [process.env.GEMINI_MODEL || "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"];
+// Yoğunlukta biri yanıt vermezse öteki okur; ilk ikisi birkaç saniyede bitirir. Yoğunluk çabuk geçtiği için sonda ilki bir daha denenir.
+const ILK = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const MODELLER = [ILK, "gemini-3.1-flash-lite", "gemini-3.6-flash", ILK];
 const TOPLAM_SURE = 38_000; // telefondaki uygulama 45 saniye bekler
 const EN_BUYUK = 4_000_000; // base64 karakter
 const anahtarlar = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
@@ -23,7 +25,9 @@ async function kimlik(req) {
   }
 }
 
-async function geminiyeSor(model, govde, sure) {
+async function geminiyeSor(model, istek, sure) {
+  // Büyük model kendi hâline bırakılınca uzun uzun düşünüp süreyi aşıyor; fişi düşünmeden de doğru okuyor.
+  const govde = model.endsWith("-lite") ? istek : { ...istek, generationConfig: { ...istek.generationConfig, thinkingConfig: { thinkingLevel: "minimal" } } };
   const yanit = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },

@@ -11,7 +11,7 @@ import { Ikon } from "../components/ortak/Ikon";
 import { useCekim } from "../lib/cekim";
 import { useGeri } from "../lib/geri";
 import { KENAR, RENK } from "../lib/tema";
-import { yenidenOku } from "../lib/veri/cekimler";
+import { oncekineDon, yenidenOku } from "../lib/veri/cekimler";
 import { useStore } from "../lib/veri/useStore";
 
 /** Yeni çekilen fiş okunurken burada görünür. Ekran kapansa da okuma sürer; okununca kontrol ekranı açılır. */
@@ -84,6 +84,7 @@ export default function Cekim() {
             )}
           </>
         )}
+        {cekim.onceki && <Dugme metin="Önceki okumaya dön" bas={() => oncekineDon(id)} />}
       </View>
       <CekimSilModal id={silinecek} kapat={() => setSilinecek(null)} />
       <FotoBilgisi kapat={geri} elle={() => router.replace({ pathname: "/manuelfis", params: { cekim: id } })} />

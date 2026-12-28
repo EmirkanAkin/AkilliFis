@@ -6,7 +6,7 @@ import { fisKaydet, type YeniFis } from "./fisler";
 import { fisiOku } from "./fisOku";
 import { OkumaHatasi } from "./hata";
 import type { FisUrunu } from "./kayit";
-import { kuyrukDeposu, type Cekim, type Foto, type Taslak } from "./kuyruk";
+import { bastanOkunacak, kuyrukDeposu, okumaBitti, oncekineDonen, type Cekim, type Foto, type Taslak } from "./kuyruk";
 import { okuyucu } from "./okuyucu";
 import { useStore } from "./useStore";
 
@@ -18,7 +18,7 @@ const okur = okuyucu({
   kuyruk: () => s().kuyruk,
   izin: () => s().fotoBilgisi,
   oku: fisiOku,
-  bitti: (id, sonuc) => degistir(id, (c) => ({ ...c, ...sonuc })),
+  bitti: (id, sonuc) => degistir(id, (c) => okumaBitti(c, sonuc)),
   durum: (okuma) => s().okumaYaz(okuma),
 });
 /** Bekleyen fiş varsa hemen okumayı dener. */
@@ -69,6 +69,16 @@ export function yenidenOku(id: string) {
   okur.birak(id);
   degistir(id, ({ hata: _hata, ...c }) => c);
   simdiOku();
+}
+/** Okunmuş fişi fotoğrafından bir kez daha okutur. */
+export function bastanOku(id: string) {
+  degistir(id, bastanOkunacak);
+  simdiOku();
+}
+/** Baştan okutmaktan vazgeçer; eldeki okuma geri gelir. */
+export function oncekineDon(id: string) {
+  okur.birak(id);
+  degistir(id, oncekineDonen);
 }
 export const taslagiYaz = (id: string, veri: Partial<Taslak>) => degistir(id, (c) => (c.fis ? { ...c, fis: { ...c.fis, ...veri } } : c));
 

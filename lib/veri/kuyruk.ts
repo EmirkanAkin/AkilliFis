@@ -7,12 +7,25 @@ export interface TaslakUrun extends FisUrunu { okunamadi?: boolean }
 export interface Taslak { magazaAdi: string; tarih: string; toplamTutar: number; kategori: string; urunler: TaslakUrun[] }
 /** Fotoğrafın ya da PDF'in telefondaki yeri. `pdf`: dosyanın adı. */
 export interface Foto { uri: string; pdf?: string }
-/** `fis` yoksa daha okunmamıştır. `hata`: okunamadı, kullanıcı yeniden denemeden bir daha yollanmaz. */
-export interface Cekim { id: string; an: number; foto: Foto | null; fis?: Taslak; hata?: string }
+/**
+ * `fis` yoksa daha okunmamıştır. `hata`: okunamadı, kullanıcı yeniden denemeden bir daha yollanmaz.
+ * `onceki`: fiş baştan okutulurken eldeki okuma; yenisi daha kötüyse ya da olmazsa ona dönülür.
+ */
+export interface Cekim { id: string; an: number; foto: Foto | null; fis?: Taslak; hata?: string; onceki?: Taslak }
 
 /** Okunmayı bekleyen en eski çekim. */
 export const siradaki = (kuyruk: Cekim[]) => kuyruk.find((c) => !c.fis && !c.hata && c.foto);
 export const taslakToplami = (t: Taslak) => t.toplamTutar || t.urunler.reduce((n, u) => n + u.fiyat, 0);
+
+const fiyatsiz = (t: Taslak) => t.urunler.filter((u) => u.okunamadi).length;
+/** Okuma bitince çekimin yeni hâli. Baştan okutulan fişte fiyatı daha çok okunan kalır. */
+export function okumaBitti({ onceki, ...c }: Cekim, sonuc: { fis: Taslak } | { hata: string }): Cekim {
+  if (!onceki) return { ...c, ...sonuc };
+  if ("hata" in sonuc) return { ...c, ...sonuc, onceki };
+  return { ...c, fis: sonuc.fis.urunler.length > 0 && fiyatsiz(sonuc.fis) <= fiyatsiz(onceki) ? sonuc.fis : onceki };
+}
+export const bastanOkunacak = ({ fis, hata: _hata, ...c }: Cekim): Cekim => (fis && c.foto ? { ...c, onceki: fis } : fis ? { ...c, fis } : c);
+export const oncekineDonen = ({ onceki, hata, ...c }: Cekim): Cekim => (onceki ? { ...c, fis: onceki } : hata ? { ...c, hata } : c);
 
 const AD = "fis-takip-kuyruk";
 const gecerli = (c: any): c is Cekim => typeof c?.id === "string" && (typeof c.foto?.uri === "string" || Array.isArray(c.fis?.urunler));

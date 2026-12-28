@@ -25,6 +25,7 @@ const SURUM = Constants.expoConfig?.version;
 const SURUM_NOTU = {
   bos: "Yenisi var mı bakmak için dokun.",
   bakiyor: "Bakılıyor…",
+  iniyor: "Yeni sürüm iniyor…",
   guncel: "Güncel sürümdesin.",
   hazir: "Yenisi hazır, güncellemek için dokun.",
   apk: "Yeni sürüm çıktı, indirmek için dokun.",
@@ -140,7 +141,7 @@ export default function Profil() {
           )}
           <Ayar ikon="mesaj" ad="Bize yaz" bas={() => setMesajAcik(true)} />
           <Ayar ikon="kilit" ad="Gizlilik" not="Fotoğrafın ve kayıtların nerede duruyor?" bas={() => router.push("/gizlilik")} />
-          <Ayar ikon="bilgi" ad="Sürüm" deger={SURUM} not={guncelleme === "hazir" && yeniSurum ? `${yeniSurum} hazır, güncellemek için dokun.` : SURUM_NOTU[guncelleme]} mesgul={guncelleme === "bakiyor"} bas={surumeBak} son />
+          <Ayar ikon="bilgi" ad="Sürüm" deger={SURUM} not={guncelleme === "hazir" && yeniSurum ? `${yeniSurum} hazır, güncellemek için dokun.` : SURUM_NOTU[guncelleme]} mesgul={guncelleme === "bakiyor" || guncelleme === "iniyor"} bas={surumeBak} son />
         </View>
         <Pressable accessibilityRole="button" onPress={() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning); setSilmeAcik(true); }} style={({ pressed }) => [s.sil, pressed && s.basili]}>
           <Ikon ad="cop" boy={20} renk={RENK.hata} />

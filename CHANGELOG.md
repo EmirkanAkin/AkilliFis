@@ -13,6 +13,13 @@
 **Düzenli ödemeler**
 - Kira, fatura ve aboneliklerini bir kez yaz: Profil, "Düzenli ödemeler". Günü gelince ana sayfada hatırlatılır, "Ödedim" deyince harcamalarına eklenir. Tutarı değişen faturada tutar o an sorulur.
 
+**Fiş okuma**
+- Yoğun saatlerde de çalışır: bir okuyucu yanıt vermezse öteki devralır. Fiyatların çoğu okunamazsa fiş bir kez daha okunur.
+- Fiyatı okunamayan ürün çoksa kontrol ekranında "Fişi yeniden oku" düğmesi çıkar; olmazsa önceki okumaya dönersin.
+
+**Güncelleme**
+- Sürüm denetimi artık en geç 12 saniyede sonuç verir, takılıp kalmaz.
+
 ## 2.5.0
 
 Bu sürüm için yeni APK gerekir. Eskisini silmeden üzerine kur, kayıtların yerinde kalır.
