@@ -1,6 +1,6 @@
 ## 3.0.0
 
-2.5.0 kuruluysa uygulamanın içinden gelir, yeni APK gerekmez.
+Bu sürüm için yeni APK gerekir. Eskisini silmeden üzerine kur, kayıtların yerinde kalır.
 
 **Fiyat hafızası**
 - Her ürünün kendi sayfası var: hangi markette, ne zaman, kaça aldın, en ucuzu neredeydi. Birden çok adet, kilo ve litrede birim fiyat gösterilir.

@@ -10,7 +10,7 @@
 [![Son sürüm](https://img.shields.io/github/v/release/EmirkanAkin/AkilliFis?label=son%20s%C3%BCr%C3%BCm&color=5fcf86)](https://github.com/EmirkanAkin/AkilliFis/releases/latest)
 [![Testler](https://github.com/EmirkanAkin/AkilliFis/actions/workflows/ci.yml/badge.svg)](https://github.com/EmirkanAkin/AkilliFis/actions/workflows/ci.yml)
 
-<img src="docs/media/ekranlar.webp" width="860" alt="Fişin okunması, okunan fişin kontrolü, ana sayfa ve aylık analiz">
+<img src="docs/media/ekranlar.webp" width="860" alt="Fişin çekilmesi, okunan fişin kontrolü, ana sayfa ve aylık analiz">
 
 </div>
 
@@ -43,12 +43,12 @@
 
 Güncellemeler uygulamanın içinden gelir: "Güncelleme hazır" çıkınca **Güncelle** demen yeter, yeniden APK indirmezsin.
 Elle bakmak için **Profil** içindeki **Sürüm** satırına dokun.
-Ara sıra yeni APK gerekir (2.5.0 böyle); uygulama bunu söyler. Eskisini silmeden üzerine kur, kayıtların yerinde kalır.
+Ara sıra yeni APK gerekir (3.0.0 böyle); uygulama bunu söyler. Eskisini silmeden üzerine kur, kayıtların yerinde kalır.
 
 ## Görünüm
-| Harcamalar | Fiş tutunca | Elle ekleme | Haftalık kıyas |
+| Harcamalar | Fiyat geçmişi | Düzenli ödemeler | Kategori bütçeleri |
 | --- | --- | --- | --- |
-| <img src="docs/media/harcamalar.webp" width="200" alt="Aylara göre harcama listesi, arama ve kategori süzgeci"> | <img src="docs/media/toplam.webp" width="200" alt="Ürünleri fişin toplamını tutan fiş"> | <img src="docs/media/elle-ekle.webp" width="200" alt="Elle harcama ekleme"> | <img src="docs/media/hafta.webp" width="200" alt="Bu haftanın geçen haftayla kıyası"> |
+| <img src="docs/media/harcamalar.webp" width="200" alt="Aylara göre harcama listesi, arama ve kategori süzgeci"> | <img src="docs/media/fiyat.webp" width="200" alt="Sütün hangi markette, ne zaman, kaça alındığı"> | <img src="docs/media/odemeler.webp" width="200" alt="Kira, fatura ve abonelik günleri"> | <img src="docs/media/butceler.webp" width="200" alt="Kategori başına harcanan ve kalan"> |
 
 ## Güvenlik ve gizlilik
 - Kayıtlarını yalnız sen görürsün; bunu arayüz değil, sunucudaki kurallar sağlar.
