@@ -1,18 +1,17 @@
 import { useRouter } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
-import { Pressable, ScrollView, SectionList, StyleSheet, TextInput, View } from "react-native";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
+import { Pressable, ScrollView, SectionList, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { BosDurum, Dugme, IkonDugme, Tutar, Yazi, Yukleniyor, titret } from "../../components/ortak/arayuz";
+import { AramaKutusu, BosDurum, Dugme, Tutar, Yazi, Yukleniyor, titret } from "../../components/ortak/arayuz";
 import { BaglantiNotu } from "../../components/ortak/BaglantiNotu";
 import { FisSilModal } from "../../components/fis/FisSilModal";
-import { Ikon } from "../../components/ortak/Ikon";
 import { FisSatiri } from "../../components/fis/Satirlar";
 import { kategoriAdi } from "../../lib/kategoriler";
 import { aramaMetni, fisteAra } from "../../lib/istatistik";
 import { paraOku } from "../../lib/para";
 import { ayBasligi } from "../../lib/tarih";
-import { KENAR, MENU_YERI, RENK, YAZI } from "../../lib/tema";
+import { KENAR, MENU_YERI, RENK } from "../../lib/tema";
 import { useStore, type Fis } from "../../lib/veri/useStore";
 
 const TUMU = "Tümü";
@@ -24,6 +23,7 @@ export default function Harcamalar() {
   const isFislerLoaded = useStore((d) => d.isFislerLoaded);
   const [secilen, setSecilen] = useState(TUMU);
   const [arama, setArama] = useState("");
+  const gecikmeli = useDeferredValue(arama); // yazarken klavye beklemesin
   const [silinecekFisId, setSilinecekFisId] = useState<string | null>(null);
 
   const kategoriler = useMemo(() => {
@@ -35,7 +35,7 @@ export default function Harcamalar() {
   const filtre = kategoriler.includes(secilen) ? secilen : TUMU;
 
   const aylar = useMemo(() => {
-    const aranan = aramaMetni(arama.trim());
+    const aranan = aramaMetni(gecikmeli.trim());
     const harita = new Map<string, { ay: string; toplam: number; data: { fis: Fis; bulunan?: string }[] }>();
     for (const f of tumFisler) {
       const kategori = kategoriAdi(f.kategori);
@@ -49,7 +49,7 @@ export default function Harcamalar() {
       harita.set(ay, grup);
     }
     return [...harita.values()];
-  }, [tumFisler, filtre, arama]);
+  }, [tumFisler, filtre, gecikmeli]);
   const fisAc = useCallback((id: string) => router.push({ pathname: "/urundetay", params: { id } }), [router]);
 
   if (!isFislerLoaded && tumFisler.length === 0) return <Yukleniyor />;
@@ -58,13 +58,7 @@ export default function Harcamalar() {
     <View style={[s.ekran, { paddingTop: top + 18 }]}>
       <View style={s.ust}>
         <Yazi boy={26} kalin="baslik" accessibilityRole="header">Harcamalar</Yazi>
-        {!bos && (
-          <View style={s.arama}>
-            <Ikon ad="ara" renk={RENK.soluk} />
-            <TextInput accessibilityLabel="Mağaza ya da ürün ara" style={s.girdi} placeholder="Mağaza ya da ürün ara" placeholderTextColor={RENK.soluk} cursorColor={RENK.vurgu} selectionColor={RENK.cubuk} value={arama} onChangeText={setArama} returnKeyType="search" />
-            {arama !== "" && <IkonDugme ad="kapat" etiket="Aramayı temizle" bas={() => setArama("")} renk={RENK.soluk} style={s.temizle} />}
-          </View>
-        )}
+        {!bos && <AramaKutusu etiket="Mağaza ya da ürün ara" deger={arama} yaz={setArama} />}
       </View>
       {bos ? (
         <View style={[s.bos, { paddingBottom: bottom + MENU_YERI }]}>
@@ -114,9 +108,6 @@ export default function Harcamalar() {
 const s = StyleSheet.create({
   ekran: { flex: 1, backgroundColor: RENK.zemin },
   ust: { gap: 12, paddingHorizontal: KENAR },
-  arama: { flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingLeft: 16, borderRadius: 16, backgroundColor: RENK.panel },
-  girdi: { flex: 1, minWidth: 0, height: 52, paddingVertical: 0, color: RENK.yazi, fontFamily: YAZI.duz, fontSize: 16 },
-  temizle: { marginLeft: -12 },
   bos: { flex: 1, paddingHorizontal: KENAR },
   haplar: { flexGrow: 0, flexShrink: 0, marginTop: 12 },
   haplarIc: { gap: 8, paddingHorizontal: KENAR },

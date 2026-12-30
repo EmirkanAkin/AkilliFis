@@ -9,7 +9,7 @@ import { Ikon } from "../components/ortak/Ikon";
 import { useGeri } from "../lib/geri";
 import { paraYaz } from "../lib/para";
 import { gunAy, saatliGun } from "../lib/tarih";
-import { KENAR, RENK } from "../lib/tema";
+import { KENAR, PERDE, RENK } from "../lib/tema";
 import { taslakToplami, type Cekim } from "../lib/veri/kuyruk";
 import { useStore } from "../lib/veri/useStore";
 
@@ -69,7 +69,7 @@ const s = StyleSheet.create({
   satir: { flexDirection: "row", alignItems: "center", paddingRight: 6, borderRadius: 18, backgroundColor: RENK.panel },
   ic: { flex: 1, flexDirection: "row", alignItems: "center", gap: 14, padding: 12 },
   kucuk: { width: 56, height: 72, alignItems: "center", justifyContent: "center", borderRadius: 12, overflow: "hidden", backgroundColor: RENK.cizgi },
-  perde: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(16,17,16,0.6)" },
+  perde: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", backgroundColor: PERDE.kucukFoto },
   esnek: { flex: 1, minWidth: 0 },
   basili: { opacity: 0.6 },
   alt: { paddingHorizontal: KENAR, paddingTop: 12 },

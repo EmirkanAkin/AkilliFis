@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Modal, StyleSheet, View } from "react-native";
 
-import { RENK } from "../../lib/tema";
+import { PERDE, RENK } from "../../lib/tema";
 import { Dugme, Yazi } from "./arayuz";
 
 export interface UyariButonu { metin: string; bas: () => void; ana?: boolean; sil?: boolean }
@@ -39,7 +39,7 @@ export function UyariModal({ acik, baslik, mesaj, butonlar, mesgul, altAlta, chi
 }
 
 const s = StyleSheet.create({
-  zemin: { flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: 22, backgroundColor: "rgba(6,7,6,0.78)" },
+  zemin: { flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: 22, backgroundColor: PERDE.pencere },
   kutu: { width: "100%", maxWidth: 420, gap: 10, padding: 22, borderRadius: 24, borderWidth: 1, borderColor: RENK.cizgi, backgroundColor: RENK.panel },
   butonlar: { gap: 10, marginTop: 10 },
   yanYana: { flexDirection: "row" },

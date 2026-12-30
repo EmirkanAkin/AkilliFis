@@ -2,6 +2,7 @@ import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Animated, Easing, Image, StyleSheet, View } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CekimSilModal } from "../components/fis/CekimSilModal";
@@ -25,6 +26,7 @@ export default function Cekim() {
   const not = useStore((d) => d.okuma.not);
   const [silinecek, setSilinecek] = useState<string | null>(null);
   const [boy, setBoy] = useState(0);
+  const azHareket = useReducedMotion();
   const [cizgi] = useState(() => new Animated.Value(0));
   const okundu = !!cekim?.fis;
   const hata = cekim?.hata;
@@ -37,13 +39,13 @@ export default function Cekim() {
   useEffect(() => { if (hata) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {}); }, [hata]);
 
   useEffect(() => {
-    if (!mesgul || boy < 50) return;
+    if (!mesgul || azHareket || boy < 50) return;
     cizgi.setValue(0);
     const git = (toValue: number) => Animated.timing(cizgi, { toValue, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: true });
     const dongu = Animated.loop(Animated.sequence([git(boy - 4), git(0)]));
     dongu.start();
     return () => dongu.stop();
-  }, [mesgul, cizgi, boy]);
+  }, [mesgul, azHareket, cizgi, boy]);
 
   if (!cekim) return <View style={s.ekran} />;
   const { foto } = cekim;
@@ -59,7 +61,7 @@ export default function Cekim() {
             <Yazi kalin="kalin" numberOfLines={2} style={s.ortala}>{foto.pdf}</Yazi>
           </View>
         ) : <Image source={{ uri: foto?.uri }} resizeMode="contain" style={StyleSheet.absoluteFill} accessibilityLabel="Fişin fotoğrafı" />}
-        {mesgul && <Animated.View style={[s.cizgi, { transform: [{ translateY: cizgi }] }]} />}
+        {mesgul && !azHareket && <Animated.View style={[s.cizgi, { transform: [{ translateY: cizgi }] }]} />}
       </View>
       <View style={[s.alt, { paddingBottom: Math.max(20, bottom + 10) }]}>
         <Yazi boy={16} kalin="orta" style={s.ortala} accessibilityLiveRegion="polite">

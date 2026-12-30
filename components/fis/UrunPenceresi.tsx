@@ -1,15 +1,16 @@
 import { useState } from "react";
-import { Keyboard, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Keyboard, ScrollView, StyleSheet, View } from "react-native";
 
 import { kategoriAdi } from "../../lib/kategoriler";
 import { BIRIM_ADI, miktarAl, miktarOku, miktarYaz, paraGirdi, paraOku, paraYaz, type Birim, type Miktar } from "../../lib/para";
 import type { FisUrunu } from "../../lib/veri/kayit";
 import { AltPencere } from "../ortak/AltPencere";
 import { RENK } from "../../lib/tema";
-import { Dugme, Girdi, SecimKutusu, Yazi, titret } from "../ortak/arayuz";
+import { Dugme, Girdi, Secenekler, SecimKutusu, Yazi } from "../ortak/arayuz";
 import { KategoriSecici } from "./KategoriSecici";
 import { KategoriTasi } from "./Satirlar";
 
+const BIRIMLER = Object.entries(BIRIM_ADI) as [Birim, string][];
 interface Ozellikler {
   /** Verilmezse yeni ürün eklenir. */
   urun?: Miktar & { ad: string; fiyat: number | string; kategori?: string; okunamadi?: boolean };
@@ -43,13 +44,7 @@ export function UrunPenceresi({ urun, kategori, kaydet, sil, gecmis, kapat }: Oz
           <Girdi etiket="Fiyat" value={fiyat} onChangeText={(t) => setFiyat((eski) => paraGirdi(t, eski))} autoFocus={urun?.okunamadi} keyboardType="decimal-pad" placeholder="0,00" birim="TL" />
           <View style={s.olcu}>
             <Girdi etiket="Miktar" value={miktar} onChangeText={(t) => setMiktar(t.replace(/[^\d.,]/g, "").replace(".", ","))} hatali={miktarHatali} keyboardType="decimal-pad" maxLength={9} placeholder="1" kutu={s.esnek} />
-            <View style={s.birimler}>
-              {(Object.keys(BIRIM_ADI) as Birim[]).map((b) => (
-                <Pressable key={b} accessibilityRole="radio" aria-checked={b === birim} onPress={() => { titret(); setBirim(b); }} style={[s.birim, b === birim && s.birimSecili]}>
-                  <Yazi boy={14} kalin="kalin" renk={b === birim ? RENK.vurguUstu : RENK.soluk}>{BIRIM_ADI[b]}</Yazi>
-                </Pressable>
-              ))}
-            </View>
+            <Secenekler secenekler={BIRIMLER} secili={birim} sec={setBirim} dar />
           </View>
           {olcu.birimFiyat !== undefined && <Yazi boy={14} renk={RENK.soluk} style={s.birimFiyat}>1 {BIRIM_ADI[birim]} {paraYaz(olcu.birimFiyat)} TL</Yazi>}
           <SecimKutusu etiket="Kategori" bas={() => { Keyboard.dismiss(); setKategoriAcik(true); }}>
@@ -80,8 +75,5 @@ const s = StyleSheet.create({
   butonlar: { flexDirection: "row", gap: 12 },
   esnek: { flex: 1 },
   olcu: { flexDirection: "row", alignItems: "flex-end", gap: 10 },
-  birimler: { flexDirection: "row", height: 54, padding: 5, borderRadius: 16, backgroundColor: RENK.panel },
-  birim: { minWidth: 54, alignItems: "center", justifyContent: "center", paddingHorizontal: 8, borderRadius: 12 },
-  birimSecili: { backgroundColor: RENK.yazi },
   birimFiyat: { marginTop: -8 },
 });

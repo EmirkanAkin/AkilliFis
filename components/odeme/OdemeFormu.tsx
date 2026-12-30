@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Keyboard, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Keyboard, ScrollView, StyleSheet, View } from "react-native";
 
 import { siradakiGun, type Odeme } from "../../lib/odeme";
 import { paraGirdi, paraKisa, paraOku } from "../../lib/para";
@@ -8,7 +8,7 @@ import { RENK } from "../../lib/tema";
 import { KategoriSecici } from "../fis/KategoriSecici";
 import { KategoriTasi } from "../fis/Satirlar";
 import { AltPencere } from "../ortak/AltPencere";
-import { Dugme, Girdi, SecimKutusu, Yazi, titret } from "../ortak/arayuz";
+import { Dugme, Girdi, Secenekler, SecimKutusu, Yazi } from "../ortak/arayuz";
 import { TakvimModal } from "../ortak/TakvimModal";
 
 const SIKLIK = [["ay", "Her ay"], ["yil", "Her yıl"]] as const;
@@ -39,13 +39,7 @@ export function OdemeFormu({ odeme, kaydet, sil, kapat }: Ozellikler) {
             <Girdi etiket="Tutar" value={tutar} onChangeText={(t) => setTutar((eski) => paraGirdi(t, eski))} keyboardType="decimal-pad" maxLength={14} placeholder="Değişiyorsa boş bırak" birim="TL" />
             {tutar === "" && <Yazi boy={13} renk={RENK.soluk}>Elektrik gibi tutarı değişen ödemede boş bırak; öderken sorarız.</Yazi>}
           </View>
-          <View style={s.siklik}>
-            {SIKLIK.map(([id, metin]) => (
-              <Pressable key={id} accessibilityRole="radio" aria-checked={id === siklik} onPress={() => { titret(); setSiklik(id); }} style={[s.secenek, id === siklik && s.secili]}>
-                <Yazi kalin="kalin" renk={id === siklik ? RENK.vurguUstu : RENK.soluk}>{metin}</Yazi>
-              </Pressable>
-            ))}
-          </View>
+          <Secenekler secenekler={SIKLIK} secili={siklik} sec={setSiklik} />
           <SecimKutusu etiket="Sıradaki ödeme günü" bas={() => ac("gun")}>
             <Yazi boy={16} kalin="orta" renk={gun ? RENK.yazi : RENK.soluk}>{gun ? gunAyYil(gun) : "Gün seç"}</Yazi>
           </SecimKutusu>
@@ -68,9 +62,6 @@ export function OdemeFormu({ odeme, kaydet, sil, kapat }: Ozellikler) {
 const s = StyleSheet.create({
   ic: { gap: 16, paddingBottom: 4 },
   tutar: { gap: 6 },
-  siklik: { flexDirection: "row", padding: 4, borderRadius: 16, backgroundColor: RENK.panel },
-  secenek: { flex: 1, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 12 },
-  secili: { backgroundColor: RENK.yazi },
   butonlar: { flexDirection: "row", gap: 12 },
   esnek: { flex: 1 },
 });

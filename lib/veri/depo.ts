@@ -40,6 +40,8 @@ function parcala(d: Defter): { parcalar: string[]; eksik: boolean } {
 /** Yalnız saklanan alanlar değişince yazar; taslak düzenlenirken bütün liste yeniden yazılmaz. */
 export function defterDeposu<K extends Defter>(depo: Depo, hata: () => void): PersistStorage<K> {
   let sonYazilan: K | null = null;
+  /** Telefonda duran fiş listesi. Yalnız bir ayar değiştiyse fişler yeniden yazılmaz. */
+  let duran: { fisler: Defter["tumFisler"]; adet: number } | null = null;
   let sira: Promise<void> = Promise.resolve();
 
   /** Liste kısalınca ya da silinince artan parçalar telefonda kalmaz. */
@@ -75,21 +77,27 @@ export function defterDeposu<K extends Defter>(depo: Depo, hata: () => void): Pe
       return (sira = sira.then(async () => {
         if (sonYazilan !== y) return;
         const { tumFisler, ...durum } = y;
-        const { parcalar, eksik } = parcala(y);
+        const ayni = duran?.fisler === tumFisler ? duran : null;
+        const { parcalar, eksik } = ayni ? { parcalar: [], eksik: false } : parcala(y);
+        const adet = ayni?.adet ?? parcalar.length;
+        duran = null;
         try {
           // Tek işlemde yazılır: ya hepsi ya hiçbiri.
           await depo.multiSet([
             ...parcalar.map((p, i) => [parcaAdi(ad, i), p] as [string, string]),
-            [ad, JSON.stringify({ ...deger, state: { ...durum, imlec: eksik ? null : durum.imlec, parca: parcalar.length } })],
+            [ad, JSON.stringify({ ...deger, state: { ...durum, imlec: eksik ? null : durum.imlec, parca: adet } })],
           ]);
         } catch {
           if (sonYazilan === y) sonYazilan = null;
           hata();
           return;
         }
-        await artanlariSil(ad, parcalar.length).catch(() => {}); // kalırsa sonraki yazım temizler
+        if (ayni) { duran = ayni; return; }
+        // Yer darlığından atılan fiş varsa hangilerinin atılacağı değişebilir; o liste hep yeniden yazılır.
+        // Artan parça silinemediyse de öyle: sonraki yazım temizler.
+        await artanlariSil(ad, adet).then(() => { if (!eksik) duran = { fisler: tumFisler, adet }; }).catch(() => {});
       }));
     },
-    removeItem: (ad) => depo.removeItem(ad),
+    removeItem: (ad) => { duran = null; return depo.removeItem(ad); },
   };
 }

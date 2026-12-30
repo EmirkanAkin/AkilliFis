@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { KENAR, RENK } from "../../lib/tema";
+import { KENAR, PERDE, RENK } from "../../lib/tema";
 import { IkonDugme, Yazi } from "./arayuz";
 
 /** Pencerenin içi; ayrı sayfa olarak açılan düzenleme ekranları da bunu kullanır. */
@@ -30,7 +30,7 @@ export const AltPencere = ({ acik, ...ic }: { acik: boolean; baslik: string; kap
 );
 
 const s = StyleSheet.create({
-  zemin: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(6,7,6,0.72)" },
+  zemin: { flex: 1, justifyContent: "flex-end", backgroundColor: PERDE.altPencere },
   kutu: { maxHeight: "88%", gap: 16, paddingHorizontal: KENAR, paddingTop: 14, borderTopLeftRadius: 26, borderTopRightRadius: 26, borderTopWidth: 1, borderColor: RENK.cizgi, backgroundColor: RENK.zemin },
   ust: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   baslik: { flex: 1 },

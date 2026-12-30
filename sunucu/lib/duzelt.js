@@ -3,10 +3,12 @@ import sharp from "sharp";
 
 const EN = 700; // ölçüm için küçük kopya yeter
 const EN_COK = 15;
+/** Uygulama en çok 2000x2000 yollar. Dosyası küçük ama pikseli çok olan görsel açılırken belleği doldurmasın. */
+const SINIR = { limitInputPixels: 24_000_000 };
 
 /** Yazı satırlarının eğimi (derece). Satırlar hizalandığında koyu ve açık şeritler en belirgin olur. */
 export async function egimBul(jpeg) {
-  const { data, info } = await sharp(jpeg).greyscale().resize({ width: EN, height: EN * 3, fit: "inside", withoutEnlargement: true }).raw().toBuffer({ resolveWithObject: true });
+  const { data, info } = await sharp(jpeg, SINIR).greyscale().resize({ width: EN, height: EN * 3, fit: "inside", withoutEnlargement: true }).raw().toBuffer({ resolveWithObject: true });
   const { width: w, height: h } = info;
   const noktalar = [];
   for (let y = 1; y < h; y++) {
@@ -40,7 +42,7 @@ export async function duzelt(gorsel) {
     const jpeg = Buffer.from(gorsel, "base64");
     const aci = await egimBul(jpeg);
     if (Math.abs(aci) < 0.75) return gorsel;
-    return (await sharp(jpeg).rotate(-aci, { background: "#808080" }).jpeg({ quality: 80 }).toBuffer()).toString("base64");
+    return (await sharp(jpeg, SINIR).rotate(-aci, { background: "#808080" }).jpeg({ quality: 80 }).toBuffer()).toString("base64");
   } catch (e) {
     console.error("duzelt", e.message);
     return gorsel;

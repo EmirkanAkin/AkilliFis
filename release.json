@@ -1,5 +1,6 @@
 {
   "version": "3.0.0",
   "runtime": "2",
-  "apk": "https://expo.dev/artifacts/eas/WKAnYyrU-xkI5aVdn2FdqyYEdsM5rBdVGO_M977b40E.apk"
+  "apk": "https://expo.dev/artifacts/eas/WKAnYyrU-xkI5aVdn2FdqyYEdsM5rBdVGO_M977b40E.apk",
+  "sha256": "99fd1c94048193f71c756c2bc75b846ccb6121ead8303863d122b269ade1c729"
 }

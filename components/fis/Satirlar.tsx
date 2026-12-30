@@ -22,12 +22,16 @@ export function KategoriTasi({ kategori, boy = 44, kagitta }: { kategori?: strin
 
 /** `bulunan`: aramada eşleşen ürün; kategorinin yerinde yazar. */
 interface FisOzellik { fis: Fis; bulunan?: string; ac: (id: string) => void; sil: (id: string) => void; cizgili?: boolean }
+/** Basılı tutmanın ekran okuyucudaki karşılığı: eylemler menüsünde "Sil". */
+const SIL_EYLEMI = [{ name: "sil", label: "Sil" }];
 /** Listelerdeki harcama satırı. Basılı tutunca silmeyi sorar. */
 export const FisSatiri = memo(function FisSatiri({ fis, bulunan, ac, sil, cizgili }: FisOzellik) {
   return (
     <Pressable
       accessibilityRole="button"
       onPress={() => { titret(); ac(fis.id); }}
+      accessibilityActions={SIL_EYLEMI}
+      onAccessibilityAction={() => sil(fis.id)}
       onLongPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {}); sil(fis.id); }}
       style={({ pressed }) => [s.satir, cizgili && s.cizgili, pressed && s.basili]}
     >

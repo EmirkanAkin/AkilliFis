@@ -12,7 +12,7 @@ import { Dugme, IkonDugme, UstBar, Yazi, titret } from "../components/ortak/aray
 import { UyariModal } from "../components/ortak/UyariModal";
 import { useGeri } from "../lib/geri";
 import { TOPLU_EN_COK } from "../lib/paylasim";
-import { KENAR, RENK } from "../lib/tema";
+import { KENAR, PERDE, RENK } from "../lib/tema";
 import { cekimleriEkle } from "../lib/veri/cekimler";
 import { useStore } from "../lib/veri/useStore";
 
@@ -104,11 +104,11 @@ export default function Kamera() {
   return (
     <View style={s.ekran}>
       <CameraView style={StyleSheet.absoluteFill} facing="back" enableTorch={isik} ref={kamera} />
-      <LinearGradient colors={["rgba(10,11,10,0.85)", "rgba(10,11,10,0)"]} style={[s.ust, { paddingTop: top + 12 }]}>
+      <LinearGradient colors={PERDE.kameraUst} style={[s.ust, { paddingTop: top + 12 }]}>
         <View style={s.ustSatir}>
-          <IkonDugme ad="kapat" etiket="Kapat" bas={geri} zemin={KAPLAMA} />
+          <IkonDugme ad="kapat" etiket="Kapat" bas={geri} zemin={PERDE.kamera} />
           <Yazi boy={16} kalin="kalin" style={s.yonerge}>Fişin tamamı görünsün</Yazi>
-          <IkonDugme ad="isik" etiket={isik ? "Işığı kapat" : "Işığı aç"} bas={() => setIsik((x) => !x)} pasif={mesgul} renk={isik ? RENK.vurguUstu : RENK.yazi} zemin={isik ? RENK.vurgu : KAPLAMA} />
+          <IkonDugme ad="isik" etiket={isik ? "Işığı kapat" : "Işığı aç"} bas={() => setIsik((x) => !x)} pasif={mesgul} renk={isik ? RENK.vurguUstu : RENK.yazi} zemin={isik ? RENK.vurgu : PERDE.kamera} />
         </View>
         {bekleyen > 0 && <Dugme metin={`${bekleyen} fiş bekliyor`} ikon="liste" boy="kucuk" pasif={mesgul} bas={() => router.replace("/bekleyenler")} />}
       </LinearGradient>
@@ -122,7 +122,7 @@ export default function Kamera() {
         </View>
       </View>
 
-      <LinearGradient colors={["rgba(10,11,10,0)", "rgba(10,11,10,0.92)"]} style={[s.alt, { paddingBottom: bottom + 22 }]}>
+      <LinearGradient colors={PERDE.kameraAlt} style={[s.alt, { paddingBottom: bottom + 22 }]}>
         <AltDugme ad="galeri" metin="Galeri" bas={galeridenSec} pasif={mesgul} />
         <Pressable accessibilityRole="button" accessibilityLabel="Fotoğraf çek" aria-disabled={mesgul} disabled={mesgul} onPress={() => { titret(); fotografCek(); }} style={({ pressed }) => [s.deklansor, mesgul && s.pasif, pressed && s.basili]}>
           <View style={s.deklansorIc} />
@@ -141,7 +141,6 @@ const AltDugme = ({ ad, metin, bas, pasif }: { ad: "galeri" | "kalem"; metin: st
   </View>
 );
 
-const KAPLAMA = "rgba(16,17,16,0.7)";
 const KALIN = 5;
 const YAY = 26;
 const KOSELER = [

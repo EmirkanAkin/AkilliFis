@@ -1,10 +1,10 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from "react-native";
+import { ScrollView, StyleSheet, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 
-import { BosDurum, Dugme, IkonDugme, Tutar, Yazi, Yukleniyor, titret } from "../../components/ortak/arayuz";
+import { BosDurum, Dugme, IkonDugme, Secenekler, Tutar, Yazi, Yukleniyor } from "../../components/ortak/arayuz";
 import { KategoriTasi } from "../../components/fis/Satirlar";
 import { ZamSatiri } from "../../components/fiyat/Satirlar";
 import { fiyatDefteri } from "../../lib/fiyat";
@@ -20,6 +20,7 @@ const DONEMLER: { id: Donem; ad: string; bu: string; gecen: string; onceki: stri
   { id: "BU AY", ad: "Ay", bu: "Bu ay", gecen: "Geçen ay", onceki: "Önceki aya" },
   { id: "BU YIL", ad: "Yıl", bu: "Bu yıl", gecen: "Geçen yıl", onceki: "Önceki yıla" },
 ];
+const DONEM_SECENEKLERI = DONEMLER.map(({ id, ad }) => [id, ad] as const);
 /** "14-20 Aralık", "Kasım 2026" ya da "2025". */
 const donemAdi = (donem: Donem, bas: Date) => (donem === "BU HAFTA" ? haftaAraligi(bas) : donem === "BU AY" ? `${AYLAR[bas.getMonth()]} ${bas.getFullYear()}` : String(bas.getFullYear()));
 
@@ -67,13 +68,7 @@ export default function Analiz() {
     : `${gore} %${Math.abs(yuzde)} daha ${yuzde < 0 ? "az" : "çok"} harcadın`;
   return (
     <ScrollView ref={kaydirma} style={s.ekran} showsVerticalScrollIndicator={false} contentContainerStyle={[s.icerik, { paddingTop: top + 18, paddingBottom: bottom + MENU_YERI }]}>
-      <View style={s.donemler}>
-        {DONEMLER.map(({ id, ad }) => (
-          <Pressable key={id} accessibilityRole="button" aria-selected={id === donem} onPress={() => { titret(); setDonem(id); setGeri(0); }} style={[s.donem, id === donem && s.donemAktif]}>
-            <Yazi kalin="kalin" renk={id === donem ? RENK.vurguUstu : RENK.soluk}>{ad}</Yazi>
-          </Pressable>
-        ))}
-      </View>
+      <Secenekler secenekler={DONEM_SECENEKLERI} secili={donem} sec={(id) => { setDonem(id); setGeri(0); }} />
       <View style={s.gecis}>
         <IkonDugme ad="sol" etiket="Önceki dönem" bas={() => setGeri(geri + 1)} pasif={geri >= enCok} />
         <Yazi boy={16} kalin="kalin" accessibilityLiveRegion="polite">{geri ? donemAdi(donem, veri.bas) : bu}</Yazi>
@@ -171,9 +166,6 @@ const s = StyleSheet.create({
   ekran: { flex: 1, backgroundColor: RENK.zemin },
   icerik: { gap: 16, paddingHorizontal: KENAR },
   esnek: { flex: 1, minWidth: 0 },
-  donemler: { flexDirection: "row", padding: 4, borderRadius: 16, backgroundColor: RENK.panel },
-  donem: { flex: 1, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 12 },
-  donemAktif: { backgroundColor: RENK.yazi },
   gecis: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginVertical: -8, marginHorizontal: -8 },
   baslik: { letterSpacing: -0.5 },
   aciklama: { flexDirection: "row", flexWrap: "wrap", columnGap: 20, rowGap: 4, marginBottom: 10 },

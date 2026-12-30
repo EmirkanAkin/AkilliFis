@@ -183,12 +183,25 @@ export function mukerrerBul<T extends FisOzeti & { magaza_adi: string }>(
 const HARFLER: Record<string, string> = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u", â: "a", î: "i", û: "u" };
 export const aramaMetni = (m: string) => m.toLocaleLowerCase("tr-TR").replace(/[çğıöşüâîû]/g, (h) => HARFLER[h]);
 
+/** Fişin ya da ürünün adları aramaya bir kez hazırlanır; her harfte baştan çevrilmez. Kayıtlar değişince yeni nesne olur, eskisi kendiliğinden unutulur. */
+const hazirlanan = new WeakMap<object, string[]>();
+function aranacaklar(kayit: object, adlar: () => string[]): string[] {
+  let hazir = hazirlanan.get(kayit);
+  if (!hazir) hazirlanan.set(kayit, (hazir = adlar().map(aramaMetni)));
+  return hazir;
+}
+
 /** Fiş aranana uyuyor mu? Uymuyorsa null; ürün adıyla uyduysa o ürünün adı `urun`dedir. `aranan` aramaMetni'nden geçmiş olmalı. */
 export function fisteAra(f: { magaza_adi: string; urunler: { ad: string }[] }, kategori: string, aranan: string): { urun?: string } | null {
-  if (!aranan || aramaMetni(`${f.magaza_adi} ${kategori}`).includes(aranan)) return {};
-  const urun = f.urunler.find((u) => aramaMetni(u.ad).includes(aranan));
-  return urun ? { urun: urun.ad } : null;
+  if (!aranan) return {};
+  const [ust, ...urunler] = aranacaklar(f, () => [`${f.magaza_adi} ${kategori}`, ...f.urunler.map((u) => u.ad)]);
+  if (ust.includes(aranan)) return {};
+  const sira = urunler.findIndex((ad) => ad.includes(aranan));
+  return sira < 0 ? null : { urun: f.urunler[sira].ad };
 }
+
+/** Ürünün fişlerde geçen adlarından biri aranana uyuyor mu? */
+export const urundeAra = (u: { adlar: { ad: string }[] }, aranan: string) => aranacaklar(u, () => u.adlar.map((a) => a.ad)).some((ad) => ad.includes(aranan));
 
 /** Yeniden eskiye; tarihsizler en sonda. */
 export function fisSirala<T extends FisOzeti & { eklenme?: number }>(fisler: T[]): T[] {

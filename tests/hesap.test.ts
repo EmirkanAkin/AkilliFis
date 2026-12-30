@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { aramaMetni, ayOzeti, birikim, butceDurumu, butceNotu, butceToplami, donemFisleri, donemGunu, enCokGeri, fisSirala, fisteAra, fiyatOnerisi, duzenlenmisToplam, kategoriDagilimi, mukerrerBul, sonYediGun } from "../lib/istatistik.ts";
+import { aramaMetni, ayOzeti, birikim, butceDurumu, butceNotu, butceToplami, donemFisleri, donemGunu, enCokGeri, fisSirala, fisteAra, fiyatOnerisi, duzenlenmisToplam, kategoriDagilimi, mukerrerBul, sonYediGun, urundeAra } from "../lib/istatistik.ts";
 import { miktarAl, miktarMetni, miktarOku, paraGirdi, paraOku, paraYaz } from "../lib/para.ts";
 import { ayBasligi, fisTarihiOlur, gunAy, haftaBasi, tarihOku, tarihYaz } from "../lib/tarih.ts";
 
@@ -135,6 +135,8 @@ test("arama ürün adına da bakar, Türkçe harf aranmaz", () => {
   const fis = { magaza_adi: "ŞOK", urunler: [{ ad: "Süt 1 L" }, { ad: "Çay" }] };
   const ara = (m: string) => fisteAra(fis, "Market", aramaMetni(m));
   assert.deepEqual([ara(""), ara("sok"), ara("MARKET"), ara("sut"), ara("ÇAY"), ara("ekmek")], [{}, {}, {}, { urun: "Süt 1 L" }, { urun: "Çay" }, null]);
+  const urun = { adlar: [{ ad: "Süt 1 L" }, { ad: "SÜT 1LT" }] };
+  assert.deepEqual(["", "1lt", "cay"].map((m) => urundeAra(urun, m)), [true, true, false]);
 });
 
 test("geçmiş dönem: biten ay, öncekinin tamamıyla karşılaştırılır", () => {

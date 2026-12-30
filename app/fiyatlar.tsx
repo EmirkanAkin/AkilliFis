@@ -1,15 +1,14 @@
 import { useRouter } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
-import { FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
+import { FlatList, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FiyatSatiri, ZamSatiri } from "../components/fiyat/Satirlar";
 import { SoruKarti } from "../components/fiyat/SoruKarti";
-import { BosDurum, IkonDugme, UstBar, Yazi, titret } from "../components/ortak/arayuz";
-import { Ikon } from "../components/ortak/Ikon";
+import { AramaKutusu, BosDurum, Secenekler, UstBar, Yazi } from "../components/ortak/arayuz";
 import { fiyatDefteri, type Urun, type Zam } from "../lib/fiyat";
-import { aramaMetni } from "../lib/istatistik";
-import { KENAR, RENK, YAZI } from "../lib/tema";
+import { aramaMetni, urundeAra } from "../lib/istatistik";
+import { KENAR, RENK } from "../lib/tema";
 import { useStore } from "../lib/veri/useStore";
 
 const BOLUMLER = [["zam", "Zam gelenler"], ["hepsi", "Bütün ürünler"]] as const;
@@ -22,12 +21,13 @@ export default function Fiyatlar() {
   const kararlar = useStore((d) => d.ayarlar.kararlar);
   const [bolum, setBolum] = useState<"zam" | "hepsi">("zam");
   const [arama, setArama] = useState("");
+  const gecikmeli = useDeferredValue(arama); // yazarken klavye beklemesin
   const { urunler, zamlar, sorular } = useMemo(() => fiyatDefteri(tumFisler, kararlar), [tumFisler, kararlar]);
   const liste = useMemo<(Zam | Urun)[]>(() => {
     if (bolum === "zam") return zamlar;
-    const aranan = aramaMetni(arama.trim());
-    return [...urunler.values()].filter((u) => u.adlar.some((a) => aramaMetni(a.ad).includes(aranan)));
-  }, [bolum, arama, urunler, zamlar]);
+    const aranan = aramaMetni(gecikmeli.trim());
+    return [...urunler.values()].filter((u) => urundeAra(u, aranan));
+  }, [bolum, gecikmeli, urunler, zamlar]);
   const ac = useCallback((id: string) => router.push({ pathname: "/urun", params: { id } }), [router]);
 
   if (!urunler.size) {
@@ -48,20 +48,8 @@ export default function Fiyatlar() {
         ListHeaderComponent={
           <View style={s.ust}>
             {sorular.length > 0 && <SoruKarti soru={sorular[0]} kalan={sorular.length - 1} />}
-            <View style={s.bolumler}>
-              {BOLUMLER.map(([id, ad]) => (
-                <Pressable key={id} accessibilityRole="button" aria-selected={id === bolum} onPress={() => { titret(); setBolum(id); }} style={[s.bolum, id === bolum && s.aktif]}>
-                  <Yazi kalin="kalin" renk={id === bolum ? RENK.vurguUstu : RENK.soluk}>{ad}</Yazi>
-                </Pressable>
-              ))}
-            </View>
-            {bolum === "zam" ? zamlar.length > 0 && <Yazi boy={14} renk={RENK.soluk}>Son üç ayda aldıklarının, bir önceki alışına göre farkı.</Yazi> : (
-              <View style={s.arama}>
-                <Ikon ad="ara" renk={RENK.soluk} />
-                <TextInput accessibilityLabel="Ürün ara" style={s.girdi} placeholder="Ürün ara" placeholderTextColor={RENK.soluk} cursorColor={RENK.vurgu} selectionColor={RENK.cubuk} value={arama} onChangeText={setArama} returnKeyType="search" />
-                {arama !== "" && <IkonDugme ad="kapat" etiket="Aramayı temizle" bas={() => setArama("")} renk={RENK.soluk} style={s.temizle} />}
-              </View>
-            )}
+            <Secenekler secenekler={BOLUMLER} secili={bolum} sec={setBolum} />
+            {bolum === "zam" ? zamlar.length > 0 && <Yazi boy={14} renk={RENK.soluk}>Son üç ayda aldıklarının, bir önceki alışına göre farkı.</Yazi> : <AramaKutusu etiket="Ürün ara" deger={arama} yaz={setArama} />}
           </View>
         }
         ListEmptyComponent={<Yazi boy={16} renk={RENK.soluk} style={s.bos}>{bolum === "zam" ? "Son üç ayda, yeniden aldığın hiçbir ürüne zam gelmemiş." : "Buna uyan ürün yok."}</Yazi>}
@@ -78,11 +66,5 @@ export default function Fiyatlar() {
 const s = StyleSheet.create({
   ekran: { flex: 1, backgroundColor: RENK.zemin },
   ust: { gap: 14, paddingTop: 4, paddingBottom: 8 },
-  bolumler: { flexDirection: "row", padding: 4, borderRadius: 16, backgroundColor: RENK.panel },
-  bolum: { flex: 1, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 12 },
-  aktif: { backgroundColor: RENK.yazi },
-  arama: { flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingLeft: 16, borderRadius: 16, backgroundColor: RENK.panel },
-  girdi: { flex: 1, minWidth: 0, height: 52, paddingVertical: 0, color: RENK.yazi, fontFamily: YAZI.duz, fontSize: 16 },
-  temizle: { marginLeft: -12 },
   bos: { paddingTop: 28, textAlign: "center" },
 });

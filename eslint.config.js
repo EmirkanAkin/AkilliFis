@@ -7,4 +7,8 @@ module.exports = defineConfig([
   {
     ignores: ['dist/*'],
   },
+  {
+    files: ['sunucu/**/*.js'],
+    languageOptions: { globals: { Buffer: 'readonly' } },
+  },
 ]);

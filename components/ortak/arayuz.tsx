@@ -102,6 +102,30 @@ export function Girdi({ etiket, etiketGizli, hatali, birim, kutu, style, ...kala
   );
 }
 
+/** Yan yana birkaç seçenekten biri. `dar`: girdinin yanında durur, satırı doldurmaz. */
+export function Secenekler<T extends string>({ secenekler, secili, sec, dar }: { secenekler: readonly (readonly [T, string])[]; secili: T; sec: (id: T) => void; dar?: boolean }) {
+  return (
+    <View style={[s.secenekler, dar && s.seceneklerDar]}>
+      {secenekler.map(([id, ad]) => (
+        <Pressable key={id} accessibilityRole="radio" aria-checked={id === secili} onPress={() => { titret(); sec(id); }} style={[s.secenek, dar && s.secenekDar, id === secili && s.secenekSecili]}>
+          <Yazi boy={dar ? 14 : 15} kalin="kalin" renk={id === secili ? RENK.vurguUstu : RENK.soluk}>{ad}</Yazi>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** Listelerin üstündeki arama satırı. */
+export function AramaKutusu({ etiket, deger, yaz }: { etiket: string; deger: string; yaz: (metin: string) => void }) {
+  return (
+    <View style={s.arama}>
+      <Ikon ad="ara" renk={RENK.soluk} />
+      <TextInput accessibilityLabel={etiket} style={s.aramaGirdi} placeholder={etiket} placeholderTextColor={RENK.soluk} cursorColor={RENK.vurgu} selectionColor={RENK.cubuk} value={deger} onChangeText={yaz} returnKeyType="search" />
+      {deger !== "" && <IkonDugme ad="kapat" etiket="Aramayı temizle" bas={() => yaz("")} renk={RENK.soluk} style={s.aramaTemizle} />}
+    </View>
+  );
+}
+
 /** Basınca seçim açan satır: girdiyle aynı görünür. */
 export function SecimKutusu({ etiket, bas, children }: { etiket: string; bas: () => void; children: ReactNode }) {
   return (
@@ -148,6 +172,14 @@ const s = StyleSheet.create({
   grup: { gap: 7 },
   girdiKutu: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 54, borderWidth: 1.5, borderRadius: 16, paddingHorizontal: 16, backgroundColor: RENK.panel },
   girdi: { flex: 1, minWidth: 0, minHeight: 50, paddingVertical: 0, color: RENK.yazi, fontFamily: YAZI.orta, fontSize: 16 },
+  secenekler: { flexDirection: "row", padding: 4, borderRadius: 16, backgroundColor: RENK.panel },
+  seceneklerDar: { height: 54, padding: 5 },
+  secenek: { flex: 1, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 12 },
+  secenekDar: { flex: 0, minWidth: 54, paddingHorizontal: 8 },
+  secenekSecili: { backgroundColor: RENK.yazi },
+  arama: { flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingLeft: 16, borderRadius: 16, backgroundColor: RENK.panel },
+  aramaGirdi: { flex: 1, minWidth: 0, height: 52, paddingVertical: 0, color: RENK.yazi, fontFamily: YAZI.duz, fontSize: 16 },
+  aramaTemizle: { marginLeft: -12 },
   secim: { justifyContent: "space-between" },
   secimIc: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
   ustBar: { flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: 8, paddingRight: KENAR - 8, paddingBottom: 10 },

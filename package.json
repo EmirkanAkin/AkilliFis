@@ -7,7 +7,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "lint": "tsc --noEmit && expo lint --max-warnings 0",
+    "lint": "tsc --noEmit && eslint . --max-warnings 0",
     "guncelle": "node scripts/guncelle.mjs",
     "test": "node scripts/apk-imza.mjs && node --test tests/hesap.test.ts tests/fiyat.test.ts tests/odeme.test.ts tests/ayarlar.test.ts tests/kayit.test.ts tests/depo.test.ts tests/kuyruk.test.ts tests/kategori.test.ts tests/paylasim.test.ts tests/tablo.test.ts tests/guncelleme.test.ts tests/izinler.test.mjs && npm --prefix sunucu test",
     "test:kurallar": "npx --yes firebase-tools@16 emulators:exec --only firestore,auth --project demo-akillifis \"node --test --test-concurrency=1 tests/kurallar.test.mjs tests/esitle.test.mjs tests/hak.test.mjs\""

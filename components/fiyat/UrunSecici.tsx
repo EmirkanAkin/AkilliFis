@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { FlatList, StyleSheet } from "react-native";
 
 import { fiyatDefteri, type Urun } from "../../lib/fiyat";
-import { aramaMetni } from "../../lib/istatistik";
+import { aramaMetni, urundeAra } from "../../lib/istatistik";
 import { RENK } from "../../lib/tema";
 import { useStore } from "../../lib/veri/useStore";
 import { AltPencere } from "../ortak/AltPencere";
@@ -17,7 +17,7 @@ export function UrunSecici({ haric, sec, kapat }: { haric: string; sec: (u: Urun
   const { urunler } = fiyatDefteri(tumFisler, kararlar);
   const liste = useMemo(() => {
     const aranan = aramaMetni(arama.trim());
-    return [...urunler.values()].filter((u) => u.id !== haric && u.adlar.some((a) => aramaMetni(a.ad).includes(aranan)));
+    return [...urunler.values()].filter((u) => u.id !== haric && urundeAra(u, aranan));
   }, [urunler, haric, arama]);
   return (
     <AltPencere acik baslik="Öbür adı seç" kapat={kapat}>

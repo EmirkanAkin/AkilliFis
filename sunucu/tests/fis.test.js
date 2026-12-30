@@ -91,6 +91,10 @@ test("eğik fiş düzeltilir, düz fişe dokunulmaz", async () => {
   const duz = await duzelt(egik);
   assert.ok(duz.startsWith("/9j/") && Math.abs(await egimBul(Buffer.from(duz, "base64"))) < 0.75);
   assert.equal(await duzelt("bozuk"), "bozuk");
+  // Dosyası küçük, pikseli çok görsel açılmaz; olduğu gibi yollanır.
+  const dev = await sharp({ create: { width: 6000, height: 5000, channels: 3, background: "#fff" } }).jpeg().toBuffer();
+  await assert.rejects(egimBul(dev), /pixel limit/);
+  assert.equal(await duzelt(dev.toString("base64")), dev.toString("base64"));
 });
 
 const cagir = async (req) => {

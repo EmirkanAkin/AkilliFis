@@ -53,5 +53,5 @@ Gemini anahtarını asla `EXPO_PUBLIC_` ile başlatma; o değişkenler APK'nın 
 - **Ekran ya da davranış değiştiyse:** `package.json` ve `app.json` sürümünü artır (Profil'de bu yazar), commit et, `npm run guncelle -- "Ne değişti"` çalıştır. Telefonlar uygulama
   içinden alır.
 - **Telefona kurulan bir parça değiştiyse** (`npm test` bunu söyler): `app.json` içindeki `runtimeVersion` değerini bir
-  artır, `node scripts/apk-imza.mjs --yaz` ve `eas build -p android --profile preview` çalıştır, APK adresini ve aynı
-  `runtime` değerini `release.json` dosyasına yaz, `v2.3.0` gibi bir etiket gönder.
+  artır, `node scripts/apk-imza.mjs --yaz` ve `eas build -p android --profile preview` çalıştır, APK adresini, inen
+  dosyanın parmak izini (`sha256sum AkilliFis.apk`) ve aynı `runtime` değerini `release.json` dosyasına yaz, `v2.3.0` gibi bir etiket gönder.

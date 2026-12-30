@@ -2,7 +2,7 @@ import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { Calendar, LocaleConfig } from "react-native-calendars";
 
 import { AYLAR, AYLAR_KISA, GUNLER_KISA, isodanTarih, isoYaz, tarihOku } from "../../lib/tarih";
-import { RENK, YAZI } from "../../lib/tema";
+import { PERDE, RENK, YAZI } from "../../lib/tema";
 import { IkonDugme, Yazi, titret } from "./arayuz";
 
 LocaleConfig.locales.tr = {
@@ -49,7 +49,7 @@ export function TakvimModal({ acik, tarih, sec, kapat, ileri }: { acik: boolean;
 }
 
 const s = StyleSheet.create({
-  zemin: { flex: 1, justifyContent: "center", paddingHorizontal: 20, backgroundColor: "rgba(6,7,6,0.78)" },
+  zemin: { flex: 1, justifyContent: "center", paddingHorizontal: 20, backgroundColor: PERDE.pencere },
   kutu: { borderRadius: 24, borderWidth: 1, borderColor: RENK.cizgi, padding: 16, backgroundColor: RENK.panel },
   ust: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingLeft: 6 },
   kapat: { marginRight: -6 },

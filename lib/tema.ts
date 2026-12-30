@@ -6,6 +6,11 @@ export const RENK = {
   kagit: "#f7f7f5", murekkep: "#161616", murekkepSoluk: "#5f5f5c", kagitCizgi: "#cfcfca", kagitDugme: "#e9e9e5", kagitDolu: "#1f7a45",
   uyari: "#ffe3a6", uyariCizgi: "#8a6516", kagitHata: "#b3261e",
 };
+/** Arkadaki görüntünün üstüne çekilen yarı saydam karartmalar. */
+export const PERDE = {
+  pencere: "rgba(6,7,6,0.78)", altPencere: "rgba(6,7,6,0.72)", kucukFoto: "rgba(16,17,16,0.6)",
+  kamera: "rgba(16,17,16,0.7)", kameraUst: ["rgba(10,11,10,0.85)", "rgba(10,11,10,0)"], kameraAlt: ["rgba(10,11,10,0)", "rgba(10,11,10,0.92)"],
+} as const;
 /** `app/_layout.tsx` içinde yüklenir. */
 export const YAZI = { duz: "Figtree", orta: "Figtree-Medium", kalin: "Figtree-SemiBold", baslik: "Figtree-Bold" };
 /** Ekranın iki yanındaki boşluk. */
