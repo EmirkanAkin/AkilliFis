@@ -37,6 +37,15 @@ export function paraYaz(deger: unknown, hane = 2): string {
 export const paraKisa = (deger: unknown) =>
   paraYaz(deger, Number.isInteger(paraOku(deger) ?? 0) ? 0 : 2);
 
+/**
+ * Büyük yazılan tutarın `yer` genişliğine tek satırda sığacağı yazı boyu; sığıyorsa `enCok`.
+ * Oranlar Figtree Bold'un ölçüsüdür: rakam 0,64, nokta ve virgül 0,26, sondaki küçük " TL" 0,63.
+ */
+export function sigacakBoy(tutar: string, enCok: number, yer: number): number {
+  const rakam = tutar.replace(/\D/g, "").length;
+  return Math.min(enCok, Math.floor(yer / (rakam * 0.64 + (tutar.length - rakam) * 0.26 + 0.63)));
+}
+
 export type Birim = "adet" | "kg" | "lt";
 /** `fiyat` satırın tamamıdır. Tek adet üründe miktar yazılmaz; `birimFiyat` fişte yazan, indirimden önceki fiyattır. */
 export interface Miktar { miktar?: number; birim?: Birim; birimFiyat?: number }

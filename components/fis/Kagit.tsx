@@ -4,6 +4,8 @@ import Svg, { Line, Path } from "react-native-svg";
 
 import { RENK } from "../../lib/tema";
 
+/** Kâğıdın iki yanındaki iç boşluk. */
+export const KAGIT_BOSLUK = 20;
 const DIS = 16;
 const BOY = 8;
 
@@ -30,6 +32,6 @@ export const Kesik = ({ style }: { style?: StyleProp<ViewStyle> }) => (
 );
 
 const s = StyleSheet.create({
-  kagit: { backgroundColor: RENK.kagit, borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 18 },
+  kagit: { backgroundColor: RENK.kagit, borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingHorizontal: KAGIT_BOSLUK, paddingTop: 20, paddingBottom: 18 },
   dis: { marginTop: -0.5 },
 });

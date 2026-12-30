@@ -13,9 +13,11 @@ export const titret = () => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Li
 
 type YaziOzellik = TextProps & { boy?: number; kalin?: keyof typeof YAZI; renk?: string };
 export function Yazi({ boy = 15, kalin = "duz", renk = RENK.yazi, style, ...kalan }: YaziOzellik) {
-  return <Text maxFontSizeMultiplier={1.3} {...kalan} style={[{ fontFamily: YAZI[kalin], fontSize: boy, lineHeight: Math.round(boy * (boy > 20 ? 1.2 : 1.4)), color: renk }, style]} />;
+  return <Text maxFontSizeMultiplier={EN_COK_YAZI} {...kalan} style={[{ fontFamily: YAZI[kalin], fontSize: boy, lineHeight: Math.round(boy * (boy > 20 ? 1.2 : 1.4)), color: renk }, style]} />;
 }
 
+/** Telefonun yazı boyu ayarı yazıları en çok bu kadar büyütür. */
+export const EN_COK_YAZI = 1.3;
 /** "1.250,50 TL": sayı büyük, birim küçük. */
 export function Tutar({ deger, boy = 16, renk = RENK.yazi, hane = 2, kalin = "kalin", style }: { deger: unknown; boy?: number; renk?: string; hane?: number; kalin?: keyof typeof YAZI; style?: YaziOzellik["style"] }) {
   return (
@@ -90,7 +92,7 @@ export function Girdi({ etiket, etiketGizli, hatali, birim, kutu, style, ...kala
           placeholderTextColor={RENK.soluk}
           cursorColor={RENK.vurgu}
           selectionColor={RENK.cubuk}
-          maxFontSizeMultiplier={1.3}
+          maxFontSizeMultiplier={EN_COK_YAZI}
           {...kalan}
           onFocus={(e) => { setOdakta(true); kalan.onFocus?.(e); }}
           onBlur={(e) => { setOdakta(false); kalan.onBlur?.(e); }}

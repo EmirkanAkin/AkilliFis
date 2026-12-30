@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { aramaMetni, ayOzeti, birikim, butceDurumu, butceNotu, butceToplami, donemFisleri, donemGunu, enCokGeri, fisSirala, fisteAra, fiyatOnerisi, duzenlenmisToplam, kategoriDagilimi, mukerrerBul, sonYediGun, urundeAra } from "../lib/istatistik.ts";
-import { miktarAl, miktarMetni, miktarOku, paraGirdi, paraOku, paraYaz } from "../lib/para.ts";
+import { miktarAl, miktarMetni, miktarOku, paraGirdi, paraOku, paraYaz, sigacakBoy } from "../lib/para.ts";
 import { ayBasligi, fisTarihiOlur, gunAy, haftaBasi, tarihOku, tarihYaz } from "../lib/tarih.ts";
 
 test("para okuma: kuruş ve binlik kaybolmaz", () => {
@@ -151,4 +151,15 @@ test("geçmiş dönem: biten ay, öncekinin tamamıyla karşılaştırılır", (
   assert.equal(donemFisleri(liste, "BU AY", donemGunu("BU AY", 11, bugun)).length, 2);
   assert.deepEqual([enCokGeri(liste, "BU AY", bugun), enCokGeri(liste, "BU YIL", bugun), enCokGeri(liste, "BU HAFTA", bugun), enCokGeri([], "BU AY", bugun)], [11, 0, 50, 0]);
   assert.equal(enCokGeri([f("ileri", "05.01.2027", 1)], "BU AY", bugun), 0);
+});
+
+test("büyük tutar kâğıda sığana kadar küçülür", () => {
+  const yer = 280; // 360 genişlikte ekran
+  assert.equal(sigacakBoy("4.850,25", 46, yer), 46);
+  assert.equal(sigacakBoy("0,00", 46, yer / 1.3), 46);
+  for (const tutar of ["45.678,90", "123.456,78", "1.234.567,89", "-12.345.678,90"]) {
+    const boy = sigacakBoy(tutar, 46, yer / 1.3);
+    const rakam = tutar.replace(/\D/g, "").length;
+    assert.ok(boy < 46 && boy * (rakam * 0.632 + (tutar.length - rakam) * 0.25 + 0.61) <= yer / 1.3, tutar);
+  }
 });

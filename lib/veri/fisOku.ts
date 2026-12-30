@@ -8,7 +8,9 @@ import { miktarAl, paraOku } from "../para";
 import { fisTarihiOlur, tarihOku, tarihYaz } from "../tarih";
 
 const ADRES = process.env.EXPO_PUBLIC_API_URL;
-const SURE = 45_000;
+const SURE = 45_000; // sunucu en çok 38 saniye okur
+/** Yavaş bağlantıda fotoğraf yollanırken süre bitmesin (400 kbit/s). Erken vazgeçilirse sunucu yine okur, hak boşa gider. */
+const YOLLAMA_HIZI = 50; // bayt/ms
 const BAGLANTI_YOK = "İnternet yok. Bağlantı gelince kendiliğinden okunacak.";
 
 const basHarfler = (metin: string) =>
@@ -27,11 +29,12 @@ export async function fisiOku(foto: Foto, iptal: AbortSignal): Promise<Taslak> {
   if (!ADRES) throw new OkumaHatasi("Bu kurulumda fiş okuma sunucusu tanımlı değil. Harcamayı elle ekleyebilirsin.");
   const gorsel = await base64Oku(foto);
   const jeton = await oturumJetonu();
+  if (iptal.aborted) throw new OkumaHatasi(BAGLANTI_YOK, "baglanti"); // hazırlanırken silinen fiş yollanmaz
 
   const denetim = new AbortController();
   const durdur = () => denetim.abort();
   iptal.addEventListener("abort", durdur);
-  const sayac = setTimeout(durdur, SURE);
+  const sayac = setTimeout(durdur, SURE + gorsel.length / YOLLAMA_HIZI);
   let yanit: Response;
   let veri: any;
   try {

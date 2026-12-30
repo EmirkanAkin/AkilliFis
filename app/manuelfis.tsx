@@ -1,6 +1,6 @@
 import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -12,13 +12,14 @@ import { MukerrerUyari } from "../components/fis/MukerrerUyari";
 import { KategoriTasi, UrunSatiri } from "../components/fis/Satirlar";
 import { TakvimModal } from "../components/ortak/TakvimModal";
 import { UrunPenceresi } from "../components/fis/UrunPenceresi";
+import { UyariModal } from "../components/ortak/UyariModal";
 import { cekimiKaydet } from "../lib/veri/cekimler";
 import { mukerrerBul } from "../lib/istatistik";
 import type { FisUrunu } from "../lib/veri/kayit";
-import { paraGirdi, paraOku, paraYaz } from "../lib/para";
+import { kurusla, paraGirdi, paraOku, paraYaz } from "../lib/para";
 import { gunAyYil, tarihYaz } from "../lib/tarih";
 import { KENAR, RENK } from "../lib/tema";
-import { useGeri } from "../lib/geri";
+import { useGeri, useGeriTusu } from "../lib/geri";
 import { useStore } from "../lib/veri/useStore";
 
 export default function ManuelEkle() {
@@ -30,20 +31,29 @@ export default function ManuelEkle() {
   const { bottom } = useSafeAreaInsets();
   const [magaza, setMagaza] = useState("");
   const [miktar, setMiktar] = useState("");
+  /** Tutarı kullanıcı yazdı; ürün eklenince değişmez. */
+  const [elleTutar, setElleTutar] = useState(false);
   const [tarih, setTarih] = useState(() => tarihYaz(new Date()));
   const [kategori, setKategori] = useState("");
   const [urunler, setUrunler] = useState<FisUrunu[]>([]);
   const [secim, setSecim] = useState<"tarih" | "kategori" | null>(null);
   const [acikUrun, setAcikUrun] = useState<number | "yeni" | null>(null);
   const [mukerrer, setMukerrer] = useState(false);
+  const [cikiyor, setCikiyor] = useState(false);
   const ac = (hangi: "tarih" | "kategori") => { Keyboard.dismiss(); setSecim(hangi); };
 
-  /** Ürün listesi değişince tutarı ürünlerden yeniden hesaplar. */
+  const tutarYaz = (yeni: string) => { setMiktar((eski) => paraGirdi(yeni, eski)); setElleTutar(/\d/.test(yeni)); };
+  /** Ürün listesi değişince tutar, elle yazılmadıysa ürünlerden hesaplanır. */
   const urunleriYaz = (liste: FisUrunu[]) => {
     setUrunler(liste);
-    setMiktar(liste.length ? paraYaz(liste.reduce((t, u) => t + u.fiyat, 0)) : "");
+    if (!elleTutar) setMiktar(liste.length ? paraYaz(liste.reduce((t, u) => t + u.fiyat, 0)) : "");
   };
   const toplam = paraOku(miktar) ?? 0;
+  const urunToplami = kurusla(urunler.reduce((t, u) => t + u.fiyat, 0));
+  // Yazılanlar sormadan silinmesin.
+  const dolu = miktar !== "" || magaza.trim() !== "" || urunler.length > 0;
+  const cikisiSor = useCallback(() => setCikiyor(true), []);
+  useGeriTusu(cikisiSor, dolu);
   const eksikler = [toplam <= 0 && "tutar", !magaza.trim() && "mağaza", !kategori && "kategori"].filter(Boolean);
 
   const kaydet = (mukerrereRagmen = false) => {
@@ -57,10 +67,10 @@ export default function ManuelEkle() {
 
   return (
     <KeyboardAvoidingView style={s.ekran} behavior="padding">
-      <UstBar baslik="Harcama ekle" ikon="kapat" geri={geri} />
+      <UstBar baslik="Harcama ekle" ikon="kapat" geri={dolu ? cikisiSor : geri} />
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.icerik}>
         {cekim && foto && <FisFotosu foto={foto} nerede={{ cekim }} />}
-        <Girdi etiket="Tutar" value={miktar} onChangeText={(t) => setMiktar((eski) => paraGirdi(t, eski))} keyboardType="decimal-pad" placeholder="0,00" maxLength={14} birim="TL" style={s.buyuk} />
+        <Girdi etiket="Tutar" value={miktar} onChangeText={tutarYaz} keyboardType="decimal-pad" placeholder="0,00" maxLength={14} birim="TL" style={s.buyuk} />
         <Girdi etiket="Mağaza" value={magaza} onChangeText={setMagaza} autoCapitalize="words" maxLength={80} placeholder="Örn. Migros" />
         <SecimKutusu etiket="Tarih" bas={() => ac("tarih")}>
           <Yazi boy={16} kalin="orta">{gunAyYil(tarih)}</Yazi>
@@ -72,6 +82,12 @@ export default function ManuelEkle() {
         <View style={s.urunler}>
           <Yazi boy={14} kalin="orta" renk={RENK.soluk}>Ürünler, istersen</Yazi>
           {urunler.length > 0 && <Kagit style={s.kagit}>{urunler.map((u, i) => <UrunSatiri key={i} {...u} bas={() => setAcikUrun(i)} />)}</Kagit>}
+          {elleTutar && urunler.length > 0 && toplam !== urunToplami && (
+            <View style={s.fark}>
+              <Yazi boy={14} renk={RENK.soluk} style={s.esnek}>Ürünlerin toplamı {paraYaz(urunToplami)} TL, yazdığın tutar {paraYaz(toplam)} TL.</Yazi>
+              <Dugme metin="Ürünlerden al" boy="kucuk" bas={() => { setMiktar(paraYaz(urunToplami)); setElleTutar(false); }} />
+            </View>
+          )}
           <Dugme metin="Ürün ekle" ikon="arti" bas={() => { Keyboard.dismiss(); setAcikUrun("yeni"); }} />
         </View>
       </ScrollView>
@@ -90,6 +106,13 @@ export default function ManuelEkle() {
           kapat={() => setAcikUrun(null)}
         />
       )}
+      <UyariModal
+        acik={cikiyor}
+        baslik="Kaydetmeden çıkılsın mı?"
+        mesaj={cekim ? "Yazdıkların silinir. Fişin ana sayfada seni bekler." : "Yazdıkların silinir."}
+        kapat={() => setCikiyor(false)}
+        butonlar={[{ metin: "Çık", bas: () => { setCikiyor(false); geri(); } }, { metin: "Devam et", bas: () => setCikiyor(false), ana: true }]}
+      />
       <MukerrerUyari acik={mukerrer} kapat={() => setMukerrer(false)} ekle={() => kaydet(true)} />
     </KeyboardAvoidingView>
   );
@@ -101,5 +124,7 @@ const s = StyleSheet.create({
   buyuk: { minHeight: 66, fontSize: 30 },
   urunler: { gap: 10 },
   kagit: { paddingTop: 10, paddingBottom: 6 },
+  fark: { flexDirection: "row", alignItems: "center", gap: 12 },
+  esnek: { flex: 1 },
   alt: { paddingHorizontal: KENAR, paddingTop: 12 },
 });

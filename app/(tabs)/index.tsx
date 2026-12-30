@@ -1,20 +1,20 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from "react-native";
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Dugme, Tutar, Yazi, Yukleniyor, titret } from "../../components/ortak/arayuz";
+import { Dugme, EN_COK_YAZI, Tutar, Yazi, Yukleniyor, titret } from "../../components/ortak/arayuz";
 import { BaglantiNotu } from "../../components/ortak/BaglantiNotu";
 import { Hatirlatmalar } from "../../components/ortak/Hatirlatmalar";
 import { FisSilModal } from "../../components/fis/FisSilModal";
 import { GooglesizModal } from "../../components/giris/GooglesizModal";
-import { Kagit, Kesik } from "../../components/fis/Kagit";
+import { Kagit, KAGIT_BOSLUK, Kesik } from "../../components/fis/Kagit";
 import { FisSatiri } from "../../components/fis/Satirlar";
 import { YarimKalan } from "../../components/fis/YarimKalan";
 import { UyariModal } from "../../components/ortak/UyariModal";
 import { GOOGLE_VAR, googleIleGir } from "../../lib/veri/google";
 import { ayOzeti, sonYediGun } from "../../lib/istatistik";
-import { kurusla, paraKisa, paraOku, paraYaz } from "../../lib/para";
+import { kurusla, paraKisa, paraOku, paraYaz, sigacakBoy } from "../../lib/para";
 import { AYLAR, GUNLER_KISA } from "../../lib/tarih";
 import { KENAR, MENU_YERI, RENK } from "../../lib/tema";
 import { useStore, type Fis } from "../../lib/veri/useStore";
@@ -98,7 +98,10 @@ export default function AnaSayfa() {
 
 /** Bu ayın harcaması ve bütçesi, fiş kâğıdında. */
 function AyFisi({ fisler, butce }: { fisler: Fis[]; butce: number }) {
+  const { width, fontScale } = useWindowDimensions();
   const ozet = ayOzeti(fisler);
+  // Toplam kesilmesin: büyük yazı ayarında ve uzun tutarda küçülür.
+  const boy = sigacakBoy(paraYaz(ozet.buAy), 46, (width - 2 * (KENAR + KAGIT_BOSLUK)) / Math.min(fontScale, EN_COK_YAZI));
   const kalan = kurusla(butce - ozet.buAy);
   const asildi = butce > 0 && kalan < 0;
   const dolu = butce > 0 ? Math.min(100, (ozet.buAy / butce) * 100) : 0;
@@ -112,7 +115,7 @@ function AyFisi({ fisler, butce }: { fisler: Fis[]; butce: number }) {
   return (
     <Kagit>
       <Yazi kalin="orta" renk={RENK.murekkepSoluk}>{AYDA[new Date().getMonth()]} harcadığın</Yazi>
-      <Tutar deger={ozet.buAy} boy={46} kalin="baslik" renk={RENK.murekkep} style={s.buyukTutar} />
+      <Tutar deger={ozet.buAy} boy={boy} kalin="baslik" renk={RENK.murekkep} style={s.buyukTutar} />
       <View style={s.butceCubugu}><View style={[s.butceDolu, { width: `${dolu}%` }, asildi && s.asildi]} /></View>
       <View style={s.butceSatiri}>
         <Yazi boy={14} kalin="kalin" renk={asildi ? RENK.kagitHata : RENK.murekkep}>{asildi ? `Bütçeyi ${paraYaz(-kalan)} TL aştın` : `${paraYaz(kalan)} TL kaldı`}</Yazi>
