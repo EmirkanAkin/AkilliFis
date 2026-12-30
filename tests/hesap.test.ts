@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { aramaMetni, ayOzeti, birikim, butceDurumu, butceNotu, butceToplami, donemFisleri, donemGunu, enCokGeri, fisSirala, fisteAra, fiyatOnerisi, duzenlenmisToplam, kategoriDagilimi, mukerrerBul, sonYediGun, urundeAra } from "../lib/istatistik.ts";
-import { miktarAl, miktarMetni, miktarOku, paraGirdi, paraOku, paraYaz, sigacakBoy } from "../lib/para.ts";
+import { miktarAl, miktarMetni, miktarOku, paraGirdi, paraOku, paraYaz, sigacakBoy, TUTAR_EN_COK, tutarOlur } from "../lib/para.ts";
 import { ayBasligi, fisTarihiOlur, gunAy, haftaBasi, tarihOku, tarihYaz } from "../lib/tarih.ts";
 
 test("para okuma: kuruş ve binlik kaybolmaz", () => {
@@ -162,4 +163,14 @@ test("büyük tutar kâğıda sığana kadar küçülür", () => {
     const rakam = tutar.replace(/\D/g, "").length;
     assert.ok(boy < 46 && boy * (rakam * 0.632 + (tutar.length - rakam) * 0.25 + 0.61) <= yer / 1.3, tutar);
   }
+});
+
+test("tutar kutusuna Firestore'un almayacağı sayı yazılamaz", () => {
+  let kutu = "";
+  for (const h of "9999999999,99") kutu = paraGirdi(kutu + h, kutu);
+  assert.equal(kutu, "99.999.999,99");
+  assert.ok(tutarOlur(paraOku(kutu)!) && !tutarOlur(0) && !tutarOlur(TUTAR_EN_COK + 1));
+  assert.equal(paraGirdi("250000000", "12"), "12"); // yapıştırma
+  const kural = readFileSync("firebase/firestore.rules", "utf8");
+  assert.match(kural, new RegExp(`v <= ${TUTAR_EN_COK}\\)`));
 });

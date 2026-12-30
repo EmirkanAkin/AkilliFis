@@ -6,7 +6,7 @@ import { db } from "./firebase";
 import { useStore } from "./useStore";
 import { fisKaldir, fisYaz, type Fis, type FisUrunu } from "./kayit";
 import { simdiGonder } from "./oturum";
-import { kurusla, miktarAl } from "../para";
+import { kurusla, miktarAl, TUTAR_EN_COK } from "../para";
 
 export interface YeniFis { magaza: string; tarih: string; kategori: string; toplam: number }
 
@@ -39,7 +39,7 @@ function degistir(fisId: string, degisen: Partial<Fis>) {
   defteriYaz((d) => fisYaz(d, { ...fis, ...degisen }));
   simdiGonder();
 }
-export const urunleriGuncelle = (fisId: string, urunler: FisUrunu[], toplam: number) => degistir(fisId, { urunler: temizUrunler(urunler), toplam_tutar: kurusla(toplam) });
+export const urunleriGuncelle = (fisId: string, urunler: FisUrunu[], toplam: number) => degistir(fisId, { urunler: temizUrunler(urunler), toplam_tutar: Math.min(kurusla(toplam), TUTAR_EN_COK) });
 export const bilgiGuncelle = (fisId: string, b: { magaza: string; tarih: string; kategori: string }) =>
   degistir(fisId, { magaza_adi: b.magaza.trim().slice(0, 80), tarih: b.tarih, kategori: b.kategori });
 

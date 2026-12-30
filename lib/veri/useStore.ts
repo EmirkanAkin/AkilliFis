@@ -10,19 +10,18 @@ import type { Okuma } from "./okuyucu";
 
 export type { Fis, Taslak, TaslakUrun };
 
-/** `googlesizBilgi`: Google bağlamamanın sonuçları kullanıcıya bir kez gösterildi. `fotoBilgisi`: fotoğrafın Google'a gittiği söylendi. `fotoSakla`: kaydedilen fişin fotoğrafı telefonda dursun. `eskiHesap`: başka hesaba geçildi, öncekinin buluttaki kopyası silinecek. */
-interface Profil { uid: string | null; isim: string; butce: string; profilBekliyor: boolean; googlesizBilgi: boolean; fotoBilgisi: boolean; fotoSakla: boolean; eskiHesap: boolean }
+/** `googlesizBilgi`: Google bağlamamanın sonuçları kullanıcıya bir kez gösterildi. `fotoBilgisi`: fotoğrafın Google'a gittiği söylendi. `fotoSakla`: kaydedilen fişin fotoğrafı telefonda dursun. `eskiHesap`: başka hesaba geçildi, öncekinin buluttaki kopyası silinecek. `oturumDustu`: Google'a bağlı hesabın oturumu kapandı (öbür telefonda silinmiş olabilir); ne yapılacağı kullanıcıya sorulur. */
+interface Profil { uid: string | null; isim: string; butce: string; profilBekliyor: boolean; googlesizBilgi: boolean; fotoBilgisi: boolean; fotoSakla: boolean; eskiHesap: boolean; googleBagli: boolean; oturumDustu: boolean }
 type Kalici = Profil & Defter & AyarDefteri;
 interface Durum extends Kalici {
   /** İlk kurulum tamamlandı mı (isim + bütçe girildi). */
   kuruldu: boolean;
-  googleBagli: boolean;
   isFislerLoaded: boolean;
   baglantiNotu: string | null;
   /** Çekilip daha kaydedilmemiş fişler; işlemleri cekimler.ts'tedir. */
   kuyruk: Cekim[];
   okuma: Okuma;
-  profilYaz: (p: Partial<Profil & { googleBagli: boolean }>) => void;
+  profilYaz: (p: Partial<Profil>) => void;
   defteriYaz: (degistir: (d: Defter) => Defter) => void;
   ayarlariYaz: (degistir: (d: AyarDefteri) => AyarDefteri) => void;
   yuklendi: () => void;
@@ -31,7 +30,7 @@ interface Durum extends Kalici {
   okumaYaz: (o: Okuma) => void;
   sifirla: () => void;
 }
-const BOS: Kalici = { uid: null, isim: "", butce: "0", profilBekliyor: false, googlesizBilgi: false, fotoBilgisi: false, fotoSakla: false, eskiHesap: false, ...BOS_DEFTER, ...BOS_AYARLAR };
+const BOS: Kalici = { uid: null, isim: "", butce: "0", profilBekliyor: false, googlesizBilgi: false, fotoBilgisi: false, fotoSakla: false, eskiHesap: false, googleBagli: false, oturumDustu: false, ...BOS_DEFTER, ...BOS_AYARLAR };
 
 const OKUMA_YOK: Okuma = { okunan: null, not: null };
 const depo = defterDeposu<Kalici>(AsyncStorage, () => useStore.getState().baglantiYaz("Telefona kaydedilemedi. Depolama alanı dolmuş olabilir."));
@@ -43,7 +42,6 @@ export const useStore = create<Durum>()(
     (set) => ({
       ...BOS,
       kuruldu: false,
-      googleBagli: false,
       isFislerLoaded: false,
       baglantiNotu: null,
       kuyruk: [],
@@ -64,12 +62,12 @@ export const useStore = create<Durum>()(
       baglantiYaz: (baglantiNotu) => set((s) => (s.baglantiNotu === baglantiNotu ? s : { baglantiNotu })),
       kuyruguYaz: (degistir) => set((s) => ({ kuyruk: degistir(s.kuyruk) })),
       okumaYaz: (okuma) => set({ okuma }),
-      sifirla: () => set({ ...BOS, kuruldu: false, googleBagli: false, kuyruk: [], okuma: OKUMA_YOK, baglantiNotu: null }),
+      sifirla: () => set({ ...BOS, kuruldu: false, kuyruk: [], okuma: OKUMA_YOK, baglantiNotu: null }),
     }),
     {
       name: "fis-takip-deposu",
       storage: depo,
-      partialize: ({ uid, isim, butce, profilBekliyor, googlesizBilgi, fotoBilgisi, fotoSakla, eskiHesap, tumFisler, bekleyen, imlec, ayarlar, ayarBekleyen }) => ({ uid, isim, butce, profilBekliyor, googlesizBilgi, fotoBilgisi, fotoSakla, eskiHesap, tumFisler, bekleyen, imlec, ayarlar, ayarBekleyen }),
+      partialize: ({ uid, isim, butce, profilBekliyor, googlesizBilgi, fotoBilgisi, fotoSakla, eskiHesap, googleBagli, oturumDustu, tumFisler, bekleyen, imlec, ayarlar, ayarBekleyen }) => ({ uid, isim, butce, profilBekliyor, googlesizBilgi, fotoBilgisi, fotoSakla, eskiHesap, googleBagli, oturumDustu, tumFisler, bekleyen, imlec, ayarlar, ayarBekleyen }),
       merge: (kayitli, simdiki) => {
         const { tumUrunler, ...eski } = (kayitli ?? {}) as Partial<Kalici> & { tumUrunler?: unknown[] };
         const k: Kalici = { ...BOS, ...eski };

@@ -3,16 +3,20 @@ import { auth } from "./firebase";
 import { base64Oku } from "./dosya";
 import { OkumaHatasi } from "./hata";
 import type { Foto, Taslak } from "./kuyruk";
+import { useStore } from "./useStore";
 import { kategoriAdi } from "../kategoriler";
-import { miktarAl, paraOku } from "../para";
+import { miktarAl, paraOku, tutarOlur } from "../para";
 import { fisTarihiOlur, tarihOku, tarihYaz } from "../tarih";
 
 const ADRES = process.env.EXPO_PUBLIC_API_URL;
 const SURE = 45_000; // sunucu en çok 38 saniye okur
 /** Yavaş bağlantıda fotoğraf yollanırken süre bitmesin (400 kbit/s). Erken vazgeçilirse sunucu yine okur, hak boşa gider. */
 const YOLLAMA_HIZI = 50; // bayt/ms
+const OTURUM_YOK = "Google oturumun kapalı. Yeniden girince okunacak.";
 const BAGLANTI_YOK = "İnternet yok. Bağlantı gelince kendiliğinden okunacak.";
 
+/** Yanlış okunup sınırı aşan tutar okunmamış sayılır; kullanıcı yazar. */
+const tutarAl = (v: unknown) => { const n = paraOku(v) ?? 0; return tutarOlur(n) ? n : 0; };
 const basHarfler = (metin: string) =>
   metin.trim().toLocaleLowerCase("tr-TR").replace(/(^|\s)(\S)/g, (_, b, h) => b + h.toLocaleUpperCase("tr-TR"))
     .replace(/(\d)l(?!\p{L})/gu, "$1L") // "1l" rakam gibi okunuyor
@@ -21,7 +25,7 @@ const basHarfler = (metin: string) =>
 async function oturumJetonu(): Promise<string> {
   await auth.authStateReady();
   const jeton = await auth.currentUser?.getIdToken().catch(() => null); // süresi dolmuş jeton internet ister
-  if (!jeton) throw new OkumaHatasi(BAGLANTI_YOK, "baglanti");
+  if (!jeton) throw new OkumaHatasi(useStore.getState().oturumDustu ? OTURUM_YOK : BAGLANTI_YOK, "baglanti");
   return jeton;
 }
 
@@ -59,11 +63,11 @@ export async function fisiOku(foto: Foto, iptal: AbortSignal): Promise<Taslak> {
   return {
     magazaAdi: basHarfler(String(veri.magazaAdi ?? "")),
     tarih: tarih && fisTarihiOlur(tarih) ? tarihYaz(tarih) : "",
-    toplamTutar: paraOku(veri.toplamTutar) ?? 0,
+    toplamTutar: tutarAl(veri.toplamTutar),
     kategori: kategoriAdi(veri.kategori),
     urunler: (Array.isArray(veri.urunler) ? veri.urunler : []).map((u: any) => ({
       ad: basHarfler(String(u?.ad ?? "")) || "Bilinmeyen Ürün",
-      fiyat: paraOku(u?.fiyat) ?? 0,
+      fiyat: tutarAl(u?.fiyat),
       ...(u?.okunamadi ? { okunamadi: true } : {}),
       kategori: kategoriAdi(u?.kategori),
       ...miktarAl(u ?? {}),

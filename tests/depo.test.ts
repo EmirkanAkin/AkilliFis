@@ -77,3 +77,24 @@ test("fişler aynıyken yalnız ana kayıt yazılır; araya giren hatadan sonra 
   assert.deepEqual(t.yazilan, ["d:0", "d"]);
   assert.deepEqual([(await t.oku())!.tumFisler.length, (await t.oku())!.imlec], [2, 4]);
 });
+
+test("bozuk parçada ötekiler ve gönderilmemiş fişler durur; okunamayan buluttan gelir", async () => {
+  const t = kur();
+  const bekleyen = { a: { surum: 1 }, e: { surum: 2 }, silinen: { surum: 1, silindi: true as const } };
+  await t.yaz({ tumFisler: ["a", "b", "c", "e"].map((id) => f(id)), bekleyen, imlec: 5 });
+  assert.deepEqual(parcalar(t.kayit), ["d:0", "d:1"]);
+  t.kayit.set("d:1", "[{yarım");
+  const d = (await t.oku())!;
+  assert.deepEqual([d.tumFisler.map((x) => x.id), Object.keys(d.bekleyen), d.imlec], [["a", "b"], ["a", "silinen"], null]);
+});
+
+test("ana kayıt bozulursa fişler parçalardan geri gelir ve gönderilmeyi bekler", async () => {
+  const t = kur();
+  await t.yaz({ tumFisler: [f("a"), f("b")], imlec: 5 });
+  t.kayit.set("d", "{yarım");
+  const d = (await t.oku())!;
+  assert.deepEqual([d.tumFisler.map((x) => x.id), Object.keys(d.bekleyen), d.imlec], [["a", "b"], ["a", "b"], null]);
+  const bos = kur();
+  bos.kayit.set("d", "{yarım");
+  assert.equal(await bos.oku(), undefined);
+});

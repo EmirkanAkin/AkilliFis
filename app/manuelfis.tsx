@@ -16,7 +16,7 @@ import { UyariModal } from "../components/ortak/UyariModal";
 import { cekimiKaydet } from "../lib/veri/cekimler";
 import { mukerrerBul } from "../lib/istatistik";
 import type { FisUrunu } from "../lib/veri/kayit";
-import { kurusla, paraGirdi, paraOku, paraYaz } from "../lib/para";
+import { kurusla, paraGirdi, paraOku, paraYaz, tutarOlur } from "../lib/para";
 import { gunAyYil, tarihYaz } from "../lib/tarih";
 import { KENAR, RENK } from "../lib/tema";
 import { useGeri, useGeriTusu } from "../lib/geri";
@@ -54,7 +54,7 @@ export default function ManuelEkle() {
   const dolu = miktar !== "" || magaza.trim() !== "" || urunler.length > 0;
   const cikisiSor = useCallback(() => setCikiyor(true), []);
   useGeriTusu(cikisiSor, dolu);
-  const eksikler = [toplam <= 0 && "tutar", !magaza.trim() && "mağaza", !kategori && "kategori"].filter(Boolean);
+  const eksikler = [!tutarOlur(toplam) && "tutar", !magaza.trim() && "mağaza", !kategori && "kategori"].filter(Boolean);
 
   const kaydet = (mukerrereRagmen = false) => {
     if (eksikler.length) return;

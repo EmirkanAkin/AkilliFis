@@ -1,5 +1,10 @@
 // Para metni okuma/yazma. Türkçe biçim: 1.250,50
 
+/** Firestore kuralı bundan büyük tutarı almaz (firestore.rules, `tutar`). */
+export const TUTAR_EN_COK = 100_000_000;
+/** Kaydedilebilir tutar: sıfırdan büyük, sınırı aşmıyor. */
+export const tutarOlur = (n: number) => n > 0 && n <= TUTAR_EN_COK;
+
 /** İki haneye yuvarlar; toplamlardaki kayan nokta artıklarını temizler. */
 export const kurusla = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
@@ -73,17 +78,17 @@ export function miktarAl(u: { miktar?: unknown; birim?: unknown; birimFiyat?: un
 export const miktarMetni = ({ miktar, birim = "adet", birimFiyat }: Miktar) =>
   miktar ? `${miktarYaz(miktar)}${birim === "adet" ? (birimFiyat ? "" : " adet") : ` ${BIRIM_ADI[birim]}`}${birimFiyat ? ` x ${paraYaz(birimFiyat)}` : ""}` : "";
 
-/** Yazarken biçimlendirir: "1250,5" → "1.250,5". Yapıştırılan "45.90" da doğru okunur. */
+/** Yazarken biçimlendirir: "1250,5" → "1.250,5". Yapıştırılan "45.90" da doğru okunur. Sınırı aşan rakam yazılmaz. */
 export function paraGirdi(yeni: string, onceki = ""): string {
   if (yeni.length - onceki.length > 1) {
     const n = paraOku(yeni);
-    return n === null ? "" : paraKisa(Math.abs(n));
+    return n === null ? "" : Math.abs(n) > TUTAR_EN_COK ? onceki : paraKisa(Math.abs(n));
   }
   // Bazı klavyelerde ondalık tuşu noktadır.
   let m = yeni.length > onceki.length && yeni.endsWith(".") ? yeni.slice(0, -1) + "," : yeni;
   m = m.replace(/[^\d,]/g, "");
   const virgul = m.indexOf(",");
-  const tam = (virgul < 0 ? m : m.slice(0, virgul)).replace(/^0+(?=\d)/, "").slice(0, 9);
+  const tam = (virgul < 0 ? m : m.slice(0, virgul)).replace(/^0+(?=\d)/, "").slice(0, 8);
   if (virgul < 0) return grupla(tam);
   return grupla(tam || "0") + "," + m.slice(virgul + 1).replace(/,/g, "").slice(0, 2);
 }

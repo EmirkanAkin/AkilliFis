@@ -43,6 +43,7 @@ export async function pdfAl(id: string, uri: string, ad: string): Promise<Foto> 
 export const base64Oku = (foto: Foto) => new File(foto.uri).base64();
 export const fotoVar = (foto: Foto) => new File(foto.uri).exists;
 export const fotoSil = (foto: Foto) => sil(new File(foto.uri));
+export const bekleyenDosyalar = (): { id: string; foto: Foto }[] => dosyalar(bekleyenler()).map((f) => ({ id: uzantisiz(f), foto: { uri: f.uri, ...(f.extension === ".pdf" ? { pdf: "Fiş.pdf" } : {}) } }));
 /** Kuyrukta karşılığı kalmamış dosyaları siler. */
 export function bekleyenleriTemizle(idler: Set<string>) {
   for (const f of dosyalar(bekleyenler())) if (!idler.has(uzantisiz(f))) sil(f);

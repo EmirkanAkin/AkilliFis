@@ -1,12 +1,12 @@
 // Bekleyen fişlerin yaşam döngüsü: çekilir, sırası gelince okunur, kontrol edilip kaydedilir ya da silinir.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import { bekleyenleriTemizle, fotografiAl, fotoSakla, fotoSil, fotoVar, pdfAl } from "./dosya";
+import { bekleyenDosyalar, bekleyenleriTemizle, fotografiAl, fotoSakla, fotoSil, fotoVar, pdfAl } from "./dosya";
 import { fisKaydet, type YeniFis } from "./fisler";
 import { fisiOku } from "./fisOku";
 import { OkumaHatasi } from "./hata";
 import type { FisUrunu } from "./kayit";
-import { bastanOkunacak, kuyrukDeposu, okumaBitti, oncekineDonen, type Cekim, type Foto, type Taslak } from "./kuyruk";
+import { bastanOkunacak, dosyalardanKur, kuyrukDeposu, okumaBitti, oncekineDonen, type Cekim, type Foto, type Taslak } from "./kuyruk";
 import { okuyucu } from "./okuyucu";
 import { useStore } from "./useStore";
 
@@ -26,15 +26,19 @@ export const simdiOku = okur.simdi;
 
 /** Kapanmadan önce bekleyen fişleri geri getirir, sonra her değişikliği telefona yazar. Açılışta bir kez çağrılır. */
 export async function kuyruguGetir() {
+  const { kuyruk: kayitli, bozuk } = await depo.oku();
+  // Kayıt bozuksa çekilen fişler kaybolmasın: listede olmayan fotoğraflar klasörden geri alınır.
+  if (bozuk) try { kayitli.push(...dosyalardanKur(bekleyenDosyalar().filter((f) => !kayitli.some((c) => c.id === f.id)))); } catch { /* klasöre ulaşılamadı, dosyalara dokunulmaz */ }
   // Dosyası kaybolmuş ve okunmamış çekimin kurtarılacak bir şeyi yoktur.
-  const kuyruk = (await depo.oku()).map((c) => (c.foto && !fotoVar(c.foto) ? { ...c, foto: null } : c)).filter((c) => c.foto || c.fis);
+  const kuyruk = kayitli.map((c) => (c.foto && !fotoVar(c.foto) ? { ...c, foto: null } : c)).filter((c) => c.foto || c.fis);
   s().kuyruguYaz(() => kuyruk);
+  if (bozuk && kuyruk.length) depo.yaz(kuyruk);
   useStore.subscribe((yeni, eski) => {
     if (yeni.kuyruk === eski.kuyruk) return;
     depo.yaz(yeni.kuyruk);
     for (const { id } of eski.kuyruk) if (!yeni.kuyruk.some((c) => c.id === id)) okur.birak(id);
   });
-  try { bekleyenleriTemizle(new Set(kuyruk.map((c) => c.id))); } catch { /* artık dosyalar sonraki açılışta silinir */ }
+  if (!bozuk) try { bekleyenleriTemizle(new Set(kuyruk.map((c) => c.id))); } catch { /* artık dosyalar sonraki açılışta silinir */ }
 }
 
 /** `gerekli`: dosya hazırlanana kadar kullanıcı vazgeçtiyse false döner ve fiş sıraya girmez. */

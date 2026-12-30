@@ -18,6 +18,7 @@ export async function base64Oku({ uri }: Foto): Promise<string> {
 }
 export const fotoVar = (_foto: Foto) => true;
 export const fotoSil = (_foto: Foto) => {};
+export const bekleyenDosyalar = (): { id: string; foto: Foto }[] => [];
 export const bekleyenleriTemizle = (_idler: Set<string>) => {};
 
 export const fotoSakla = (foto: Foto, fisId: string) => localStorage.setItem(ON + fisId, JSON.stringify(foto));

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { OkumaHatasi } from "../lib/veri/hata.ts";
-import { bastanOkunacak, kuyrukDeposu, okumaBitti, oncekineDonen, siradaki, type Cekim, type Taslak } from "../lib/veri/kuyruk.ts";
+import { bastanOkunacak, dosyalardanKur, kuyrukDeposu, okumaBitti, oncekineDonen, siradaki, type Cekim, type Taslak } from "../lib/veri/kuyruk.ts";
 import { okuyucu, type Okuma } from "../lib/veri/okuyucu.ts";
 
 const fis: Taslak = { magazaAdi: "Bim", tarih: "", toplamTutar: 45.9, kategori: "Market", urunler: [{ ad: "Süt", fiyat: 0, kategori: "Temel Gıda", okunamadi: true }] };
@@ -13,20 +13,32 @@ test("kuyruk uygulama kapanınca durur, boşalınca silinir", async () => {
   const kayit = new Map<string, string>();
   let hata = 0;
   const depo = kuyrukDeposu({ getItem: async (a) => kayit.get(a) ?? null, setItem: async (a, d) => { await bekle(5); if (d.includes("dolu")) throw new Error(); kayit.set(a, d); }, removeItem: async (a) => { kayit.delete(a); } }, () => { hata++; });
-  assert.deepEqual(await depo.oku(), []);
+  assert.deepEqual(await depo.oku(), { kuyruk: [], bozuk: false });
   await depo.yaz([cekim("a"), { ...cekim("b"), fis }]);
-  assert.deepEqual(await depo.oku(), [cekim("a"), { ...cekim("b"), fis }]);
+  assert.deepEqual((await depo.oku()).kuyruk, [cekim("a"), { ...cekim("b"), fis }]);
   // Silme, süren yazımdan önce bitmez.
   await Promise.all([depo.yaz([cekim("a")]), depo.yaz([])]);
   assert.equal(kayit.size, 0);
   // Yazma hatası sonrakini engellemez.
   await depo.yaz([cekim("dolu")]);
   await depo.yaz([cekim("c")]);
-  assert.deepEqual([hata, (await depo.oku())[0].id], [1, "c"]);
+  assert.deepEqual([hata, (await depo.oku()).kuyruk[0].id], [1, "c"]);
   for (const bozuk of ["{bozuk", "5", '[null,{"id":"x"},{"id":"y","fis":{}}]']) {
     kayit.set("fis-takip-kuyruk", bozuk);
-    assert.deepEqual(await depo.oku(), []);
+    assert.deepEqual(await depo.oku(), { kuyruk: [], bozuk: true });
   }
+  kayit.set("fis-takip-kuyruk", JSON.stringify([cekim("a"), null]));
+  assert.deepEqual(await depo.oku(), { kuyruk: [cekim("a")], bozuk: true });
+});
+
+test("kuyruk okunamazsa boş sayılmaz; fişler klasördeki fotoğraflardan geri gelir", async () => {
+  let kez = 0;
+  const okunmaz = (kac: number) => kuyrukDeposu({ getItem: async () => { if (kez++ < kac) throw new Error("okunamadı"); return JSON.stringify([cekim("a")]); }, setItem: async () => {}, removeItem: async () => {} }, () => {});
+  assert.deepEqual(await okunmaz(1).oku(), { kuyruk: [cekim("a")], bozuk: false }); // geçici hata
+  kez = 0;
+  assert.deepEqual(await okunmaz(9).oku(), { kuyruk: [], bozuk: true });
+  const foto = (id: string) => ({ id, foto: { uri: `file:///${id}.jpg` } });
+  assert.deepEqual(dosyalardanKur([foto("1700000002000-b"), foto("1700000001000-a")]).map((c) => [c.id, c.an, !!siradaki([c])]), [["1700000001000-a", 1700000001000, true], ["1700000002000-b", 1700000002000, true]]);
 });
 
 function kur(kuyruk: Cekim[], oku: (uri: string, iptal: AbortSignal) => Promise<Taslak>) {

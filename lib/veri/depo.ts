@@ -50,23 +50,47 @@ export function defterDeposu<K extends Defter>(depo: Depo, hata: () => void): Pe
     if (artan.length) await depo.multiRemove(artan);
   }
 
+  /** Okunabilen parçalardaki fişler. `eksik`: en az biri okunamadı. */
+  async function parcalariOku(adlar: string[]): Promise<{ fisler: Defter["tumFisler"]; eksik: boolean }> {
+    let eksik = false;
+    const satirlar = await depo.multiGet(adlar).catch(() => Promise.all(adlar.map(async (k) => [k, await depo.getItem(k).catch(() => null)] as const)));
+    const fisler = satirlar.flatMap(([, v]) => {
+      try {
+        const liste = JSON.parse(v ?? "");
+        if (Array.isArray(liste)) return liste;
+      } catch { /* bozuk parça */ }
+      eksik = true;
+      return [];
+    });
+    return { fisler, eksik };
+  }
+  /** Ana kayıt okunamadı. Fişler ayrı parçalarda durur: bulunanlar buluta gönderilmek üzere geri gelir, kullanıcı yalnız adını yeniden yazar. */
+  async function kurtar(ad: string) {
+    const adlar = (await depo.getAllKeys().catch(() => [])).filter((k) => k.startsWith(`${ad}:`));
+    const { fisler } = await parcalariOku(adlar);
+    if (!fisler.length) return null;
+    return { state: { ...BOS_DEFTER, tumFisler: fisler, bekleyen: Object.fromEntries(fisler.map((f) => [f.id, { surum: 1, kopya: true }])) } as unknown as K, version: 0 };
+  }
+
   return {
     getItem: async (ad) => {
+      let kayit;
       try {
-        const ham = await depo.getItem(ad);
+        const ham = await depo.getItem(ad).catch(() => depo.getItem(ad)); // geçici hataysa ikincide okunur
         if (!ham) return null;
-        const kayit = JSON.parse(ham);
-        const { parca, ...durum } = kayit.state;
-        if (parca === undefined) return kayit; // 2.1.0 ve öncesi
-        try {
-          const satirlar = await depo.multiGet(Array.from({ length: parca }, (_, i) => parcaAdi(ad, i)));
-          return { ...kayit, state: { ...durum, tumFisler: satirlar.flatMap(([, v]) => { if (v === null) throw new Error("parça eksik"); return JSON.parse(v); }) } };
-        } catch {
-          return { ...kayit, state: { ...durum, ...BOS_DEFTER } }; // liste bozuksa buluttan yeniden alınır
-        }
+        kayit = JSON.parse(ham);
+        if (!kayit?.state) throw new Error("kayıt bozuk");
       } catch {
-        return null;
+        return kurtar(ad);
       }
+      const { parca, ...durum } = kayit.state;
+      if (parca === undefined) return kayit; // 2.1.0 ve öncesi
+      const { fisler, eksik } = await parcalariOku(Array.from({ length: parca }, (_, i) => parcaAdi(ad, i)));
+      if (!eksik) return { ...kayit, state: { ...durum, tumFisler: fisler } };
+      // Kalanı buluttan yeniden alınır. Gönderilmemişlerden okunabilenler bekler; okunamayanın işareti buluttakini gizlemesin.
+      const okunan = new Set(fisler.map((f) => f.id));
+      const bekleyen = Object.fromEntries(Object.entries((durum.bekleyen ?? {}) as Defter["bekleyen"]).filter(([id, b]) => b.silindi || okunan.has(id)));
+      return { ...kayit, state: { ...durum, tumFisler: fisler, bekleyen, imlec: null } };
     },
     setItem: (ad, deger) => {
       const y = deger.state;

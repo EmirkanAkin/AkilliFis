@@ -79,6 +79,7 @@ export async function geriBildirimGonder(baslik: string, mesaj: string) {
  */
 export async function herSeyiSil(): Promise<boolean> {
   const user = auth.currentUser;
+  if (!user && useStore.getState().oturumDustu) { telefondakiniSil(); return true; }
   if (!user) throw new Error("oturum-yok");
   durdur(); // bekleyen fiş, silmeden sonra yeniden gönderilmesin
   try {
@@ -92,8 +93,7 @@ export async function herSeyiSil(): Promise<boolean> {
   }
   // Önce yerel profil: oturum kapanınca dinleyici "kurulmuş ama oturumsuz" sanıp yeni hesap açmasın.
   const google = googleBagliMi();
-  useStore.getState().sifirla();
-  dosyaIsi(() => { bekleyenleriTemizle(new Set()); saklananlariTemizle(new Set()); });
+  telefondakiniSil();
   try {
     await deleteUser(user);
     return true;
@@ -101,6 +101,12 @@ export async function herSeyiSil(): Promise<boolean> {
     await signOut(auth);
     return !google; // isimsiz hesapta geriye kişisel bilgi kalmaz
   }
+}
+
+/** Yalnız bu telefondaki kayıtları ve fotoğrafları siler; buluta dokunmaz. */
+export function telefondakiniSil() {
+  useStore.getState().sifirla();
+  dosyaIsi(() => { bekleyenleriTemizle(new Set()); saklananlariTemizle(new Set()); });
 }
 
 /** Fotoğraf klasörüne ulaşılamaması hesabı ve kayıtları etkilemez. */
@@ -151,6 +157,7 @@ function durdur() {
 /** Bekleyen kayıtları yollar; bir süre gitmezse kullanıcıya kayıtların güvende olduğunu söyler. */
 export function simdiGonder() {
   clearTimeout(notSayaci);
+  if (useStore.getState().oturumDustu) return; // neden gitmediği ana sayfada yazıyor
   notSayaci = setTimeout(() => {
     const s = useStore.getState();
     if (Object.keys(s.bekleyen).length) s.baglantiYaz(INTERNET_YOK);
@@ -192,14 +199,17 @@ export function dinle() {
   const s = useStore.getState;
   const kapat = onAuthStateChanged(auth, (user) => {
     durdur();
-    s().profilYaz({ googleBagli: googleBagliMi() });
     if (!user) {
-      // Daha önce kurulum yapılmış ama oturum kaybolmuşsa yeniden aç.
-      const { isim, butce, kuruldu } = s();
-      if (kuruldu) hesapKur(isim, butce).catch(() => s().baglantiYaz(INTERNET_YOK));
+      const { isim, butce, kuruldu, googleBagli, oturumDustu } = s();
+      // Google'a bağlı hesap öbür telefonda silinmiş olabilir. Kendiliğinden yeni hesap açılırsa silinen fişler buluta geri gider; kullanıcıya sorulur.
+      if (kuruldu && (googleBagli || oturumDustu)) s().profilYaz({ googleBagli: false, oturumDustu: true });
+      // İsimsiz hesap yalnız bu telefondadır: oturum kaybolmuşsa yeniden aç.
+      else if (kuruldu) hesapKur(isim, butce).catch(() => s().baglantiYaz(INTERNET_YOK));
       s().yuklendi();
       return;
     }
+    const dustu = s().oturumDustu;
+    s().profilYaz({ googleBagli: googleBagliMi(), oturumDustu: false });
     if (s().uid && s().uid !== user.uid) {
       const eski = s().tumFisler;
       s().defteriYaz((d) => hesabaTasi(d, fisKimligi));
@@ -209,6 +219,8 @@ export function dinle() {
       s().ayarlariYaz(hepsiniGonder);
     }
     s().profilYaz({ uid: user.uid });
+    // Silinen hesabın yerine açılan yeni hesapta ad ve bütçe yoktur.
+    if (dustu) profiliGetir().then((bulundu) => { if (!bulundu) profilGuncelle({}); }, () => {});
     esitlemeyiBaslat(user);
   });
   return () => { kapat(); durdur(); };

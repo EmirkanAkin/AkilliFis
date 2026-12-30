@@ -1,7 +1,7 @@
 import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
-import { BackHandler, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useState } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Dugme, Tutar, UstBar, Yazi, titret } from "../components/ortak/arayuz";
@@ -18,7 +18,8 @@ import { useCekim } from "../lib/cekim";
 import { bastanOku, cekimiKaydet, cekimSil, taslagiYaz } from "../lib/veri/cekimler";
 import { fiyatOnerisi, mukerrerBul } from "../lib/istatistik";
 import { kategoriAdi } from "../lib/kategoriler";
-import { kurusla, paraKisa, paraYaz } from "../lib/para";
+import { useGeriTusu } from "../lib/geri";
+import { kurusla, paraKisa, paraYaz, tutarOlur } from "../lib/para";
 import { KENAR, RENK } from "../lib/tema";
 import type { Foto, Taslak, TaslakUrun } from "../lib/veri/kuyruk";
 import { useStore } from "../lib/veri/useStore";
@@ -40,11 +41,9 @@ function Kontrol({ id, fis, foto }: { id: string; fis: Taslak; foto: Foto | null
   const [acikUrun, setAcikUrun] = useState<number | "yeni" | null>(null);
   const [uyari, setUyari] = useState<"mukerrer" | "cik" | null>(null);
 
-  // Telefonun geri tuşu da okunan fişi sormadan silmesin.
-  useEffect(() => {
-    const abonelik = BackHandler.addEventListener("hardwareBackPress", () => { setUyari("cik"); return true; });
-    return () => abonelik.remove();
-  }, []);
+  // Telefonun geri tuşu da okunan fişi sormadan bırakmasın.
+  const cikisiSor = () => setUyari("cik");
+  useGeriTusu(cikisiSor);
 
   // Fişte yazan toplam ile ürünlerin toplamı farklıysa hangisinin kaydedileceğini kullanıcı seçer.
   const urunToplami = kurusla(urunler.reduce((t, u) => t + u.fiyat, 0));
@@ -53,7 +52,7 @@ function Kontrol({ id, fis, foto }: { id: string; fis: Taslak; foto: Foto | null
   const toplam = fark !== 0 && fistekiniKullan ? toplamTutar : urunToplami;
   const oneri = fiyatOnerisi(urunler, toplamTutar);
   const fiyatsiz = urunler.filter((u) => u.okunamadi).length;
-  const eksikler = [!magazaAdi && "mağaza adı", !tarih && "tarih", toplam <= 0 && "tutar"].filter(Boolean);
+  const eksikler = [!magazaAdi && "mağaza adı", !tarih && "tarih", !tutarOlur(toplam) && "tutar"].filter(Boolean);
 
   const urunYaz = (sira: number, degisen: Partial<TaslakUrun>) =>
     setTempFis({ urunler: urunler.map((u, i) => (i === sira ? { ...u, ...degisen, okunamadi: undefined } : u)) });
@@ -75,7 +74,7 @@ function Kontrol({ id, fis, foto }: { id: string; fis: Taslak; foto: Foto | null
 
   return (
     <View style={s.ekran}>
-      <UstBar baslik="Fişi kontrol et" geri={() => setUyari("cik")} />
+      <UstBar baslik="Fişi kontrol et" geri={cikisiSor} />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.icerik}>
         {foto && <FisFotosu foto={foto} nerede={{ cekim: id }} />}
         <Kagit>

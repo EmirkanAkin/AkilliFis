@@ -8,6 +8,7 @@ import { BaglantiNotu } from "../../components/ortak/BaglantiNotu";
 import { Hatirlatmalar } from "../../components/ortak/Hatirlatmalar";
 import { FisSilModal } from "../../components/fis/FisSilModal";
 import { GooglesizModal } from "../../components/giris/GooglesizModal";
+import { OturumDustu } from "../../components/giris/OturumDustu";
 import { Kagit, KAGIT_BOSLUK, Kesik } from "../../components/fis/Kagit";
 import { FisSatiri } from "../../components/fis/Satirlar";
 import { YarimKalan } from "../../components/fis/YarimKalan";
@@ -33,7 +34,7 @@ export default function AnaSayfa() {
   const [silinecekFisId, setSilinecekFisId] = useState<string | null>(null);
 
   // 2.2.0'dan önce kurulum yapanlar, Google bağlamamanın sonucunu bir kez burada görür.
-  const googleSor = useStore((d) => GOOGLE_VAR && d.uid !== null && !d.googleBagli && !d.googlesizBilgi);
+  const googleSor = useStore((d) => GOOGLE_VAR && d.uid !== null && !d.googleBagli && !d.oturumDustu && !d.googlesizBilgi);
   const [baglaniyor, setBaglaniyor] = useState(false);
   const [googleHata, setGoogleHata] = useState(false);
   const googleGec = () => useStore.getState().profilYaz({ googlesizBilgi: true });
@@ -58,6 +59,7 @@ export default function AnaSayfa() {
       <ScrollView ref={kaydirma} showsVerticalScrollIndicator={false} contentContainerStyle={[s.icerik, { paddingTop: top + 20, paddingBottom: bottom + MENU_YERI }]}>
         <Yazi boy={24} kalin="kalin" accessibilityRole="header">Merhaba {isim}</Yazi>
         <BaglantiNotu />
+        <OturumDustu />
         <YarimKalan />
         <AyFisi fisler={tumFisler} butce={paraOku(butce) ?? 0} />
         <Hatirlatmalar />

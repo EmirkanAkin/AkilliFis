@@ -31,15 +31,22 @@ const AD = "fis-takip-kuyruk";
 const gecerli = (c: any): c is Cekim => typeof c?.id === "string" && (typeof c.foto?.uri === "string" || Array.isArray(c.fis?.urunler));
 interface Depo { getItem(ad: string): Promise<string | null>; setItem(ad: string, deger: string): Promise<void>; removeItem(ad: string): Promise<void> }
 
+/** Kuyruk kaydı okunamadığında klasörde duran fotoğraflardan yeniden kurulur; hepsi baştan okunur. */
+export const dosyalardanKur = (dosyalar: { id: string; foto: Foto }[]): Cekim[] =>
+  dosyalar.map(({ id, foto }) => ({ id, an: Number.parseInt(id, 10) || Date.now(), foto })).sort((a, b) => a.an - b.an);
+
 export function kuyrukDeposu(depo: Depo, hata: () => void) {
   let sira: Promise<void> = Promise.resolve();
   return {
-    async oku(): Promise<Cekim[]> {
+    /** `bozuk`: kayıt okunamadı ya da bir kısmı anlaşılmadı. Boş kuyruk değildir, karşılığı olmayan fotoğraf silinmemeli. */
+    async oku(): Promise<{ kuyruk: Cekim[]; bozuk: boolean }> {
       try {
-        const v = JSON.parse((await depo.getItem(AD)) ?? "[]");
-        return Array.isArray(v) ? v.filter(gecerli) : [];
+        const ham = await depo.getItem(AD).catch(() => depo.getItem(AD)); // geçici hataysa ikincide okunur
+        const v = JSON.parse(ham ?? "[]");
+        const kuyruk = Array.isArray(v) ? v.filter(gecerli) : [];
+        return { kuyruk, bozuk: !Array.isArray(v) || kuyruk.length < v.length };
       } catch {
-        return [];
+        return { kuyruk: [], bozuk: true };
       }
     },
     /** Yazımlar sıraya girer; en son verilen kalır. */
