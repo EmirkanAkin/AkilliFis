@@ -10,10 +10,12 @@ import { esitle } from "../lib/veri/esitle.ts";
 import { BOS_DEFTER, fisKaldir, fisYaz, hesabaTasi } from "../lib/veri/kayit.ts";
 import { bulutuSil } from "../lib/veri/silme.ts";
 
+// Emülatörün adresini firebase-tools verir; 8080 doluysa başka kapıda da çalışır.
+const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST ??= "127.0.0.1:8080").split(":");
 let env;
 before(async () => {
   setLogLevel("silent");
-  env = await initializeTestEnvironment({ projectId: "demo-akillifis-esitle", firestore: { rules: await readFile("firebase/firestore.rules", "utf8"), host: "127.0.0.1", port: 8080 } });
+  env = await initializeTestEnvironment({ projectId: "demo-akillifis-esitle", firestore: { rules: await readFile("firebase/firestore.rules", "utf8"), host, port: Number(port) } });
 });
 beforeEach(() => env.clearFirestore());
 after(() => env.cleanup());
@@ -129,7 +131,7 @@ test("sunucunun almadığı kayıt, yeni değişiklik olmadan yeniden denenir", 
   await bosta(t);
   // Kural önce reddeder, sonra düzelir: geçici sunucu hatasının yerine geçer.
   const kural = await readFile("firebase/firestore.rules", "utf8");
-  const yukle = (rules) => fetch("http://127.0.0.1:8080/emulator/v1/projects/demo-akillifis-esitle:securityRules", { method: "PUT", body: JSON.stringify({ rules: { files: [{ name: "r", content: rules }] } }) });
+  const yukle = (rules) => fetch(`http://${host}:${port}/emulator/v1/projects/demo-akillifis-esitle:securityRules`, { method: "PUT", body: JSON.stringify({ rules: { files: [{ name: "r", content: rules }] } }) });
   await yukle(kural.replace("allow create: if benim(request.resource.data) && gecerliFis", "allow create: if false && gecerliFis"));
   t.degistir((d) => fisYaz(d, f("a")));
   await olana(() => t.hatalar.length > 0, "ret");

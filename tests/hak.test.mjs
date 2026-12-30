@@ -1,28 +1,27 @@
-// Firestore emülatörü ister: npm run test:kurallar. Sunucunun sayaç işlemlerini gerçek kurallarla dener.
+// Firestore emülatörü ister: npm run test:kurallar. Sunucunun sayaç işlemlerini, emülatörün yönetici yetkisiyle dener.
 import assert from "node:assert/strict";
-import { Buffer } from "node:buffer";
 import { readFile } from "node:fs/promises";
 import { after, before, beforeEach, test } from "node:test";
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, setLogLevel } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, setDoc, setLogLevel } from "firebase/firestore";
 
 const PROJE = "demo-akillifis-hak";
 process.env.FIREBASE_PROJECT_ID = PROJE;
-process.env.FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080";
-const { gunBasi, hakIade, hakKullan, HIZ_SINIRI, IADE_SINIRI, KISI_SINIRI, TOPLAM_SINIRI } = await import("../sunucu/lib/hak.js");
+// Emülatörün adresini firebase-tools verir; 8080 doluysa başka kapıda da çalışır.
+const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST ??= "127.0.0.1:8080").split(":");
+const { ADRES_SINIRI, gunBasi, hakIade, hakKullan, HIZ_SINIRI, IADE_SINIRI, KISI_SINIRI, TOPLAM_SINIRI } = await import("../sunucu/lib/hak.js");
 
 let env;
 before(async () => {
   setLogLevel("silent");
-  env = await initializeTestEnvironment({ projectId: PROJE, firestore: { rules: await readFile("firebase/firestore.rules", "utf8"), host: "127.0.0.1", port: 8080 } });
+  env = await initializeTestEnvironment({ projectId: PROJE, firestore: { rules: await readFile("firebase/firestore.rules", "utf8"), host, port: Number(port) } });
 });
 beforeEach(() => env.clearFirestore());
 after(() => env.cleanup());
 
-const kod = (v) => Buffer.from(JSON.stringify(v)).toString("base64url");
-const kisi = (uid, adres = uid) => ({ uid, adres, jeton: `${kod({ alg: "none" })}.${kod({ sub: uid, user_id: uid, iat: 0, exp: 9e9, aud: PROJE, iss: `https://securetoken.google.com/${PROJE}` })}.` });
+const kisi = (uid, adres = uid) => ({ uid, adres });
 const kuralsiz = async (is) => { let s; await env.withSecurityRulesDisabled(async (c) => { s = await is(c.firestore()); }); return s; };
-const sayac = async (yol) => { const { gun, pencere, ...d } = (await kuralsiz((db) => getDoc(doc(db, yol)))).data(); return d; };
+const sayac = async (yol) => { const { gun, pencere, gunluk, ...d } = (await kuralsiz((db) => getDoc(doc(db, yol)))).data(); return d; };
 const GUN = gunBasi();
 
 test("okuma iki sayacı artırır; okunamayan fişin hakkı kişiye döner, toplam durur", async () => {
@@ -68,4 +67,15 @@ test("aynı adresten gelen farklı hesaplar tek sayaçta toplanır", async () =>
   for (let i = 0; i < HIZ_SINIRI; i++) await hakKullan(kisi(`h${i}`, "1.2.3.4"));
   await assert.rejects(hakKullan(kisi("yeni", "1.2.3.4")), { kod: 429, message: /Çok hızlı/ });
   await hakKullan(kisi("yeni", "5.6.7.8"));
+});
+
+test("aynı adresten günde 150 okuma; ertesi gün sayaç baştan başlar", async () => {
+  await hakKullan(kisi("ali", "1.2.3.4"));
+  const [ad] = (await kuralsiz((db) => getDocs(collection(db, "HizSiniri")))).docs.map((d) => d.id);
+  const yaz = (gun) => kuralsiz((db) => setDoc(doc(db, "HizSiniri", ad), { pencere: 0, adet: 1, gun, gunluk: ADRES_SINIRI }));
+  await yaz(GUN);
+  await assert.rejects(hakKullan(kisi("yeni", "1.2.3.4")), { kod: 429, message: /bağlantısından/ });
+  await yaz(GUN - 86_400_000);
+  await hakKullan(kisi("yeni", "1.2.3.4"));
+  assert.equal((await kuralsiz((db) => getDoc(doc(db, "HizSiniri", ad)))).data().gunluk, 1);
 });

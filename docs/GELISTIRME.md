@@ -42,9 +42,10 @@ EXPO_PUBLIC_EMULATOR=127.0.0.1 EXPO_PUBLIC_FIREBASE_API_KEY=demo EXPO_PUBLIC_FIR
 
 ## Kendi sunucunu kurma
 1. `sunucu` klasörünü Vercel'e kök dizin olarak ekle, `GEMINI_API_KEY` ve `FIREBASE_PROJECT_ID` değişkenlerini gir.
+   Google Cloud'da yalnız "Cloud Datastore User" yetkisi olan bir servis hesabı aç, JSON anahtarını `FIREBASE_SERVIS_HESABI` değişkenine yapıştır. Günlük okuma sayaçlarını sunucu bununla yazar.
 2. Sunucunun adresini uygulamada `EXPO_PUBLIC_API_URL` yap.
-3. Firestore kurallarını ve dizinini `firebase deploy --only firestore` ile yükle. Kurallardaki gün ve sınırlar sunucudaki `sunucu/lib/hak.js` ile aynı olmalı; ikisi değişirse
-   kurallardan hemen sonra sunucuyu da yükle, arada fiş okunmaz.
+3. Firestore kurallarını ve dizinini `firebase deploy --only firestore` ile yükle. Okuma sınırları `sunucu/lib/hak.js` içindedir. Kurallar
+   sayaçlara kullanıcıların yazmasını engeller; bu yüzden önce servis hesabı tanımlı sunucuyu, sonra kuralları yükle, yoksa fiş okunmaz.
 4. Google düğmesi `EXPO_PUBLIC_GOOGLE_CLIENT_ID` yazılınca görünür.
 
 Gemini anahtarını asla `EXPO_PUBLIC_` ile başlatma; o değişkenler APK'nın içinden okunabilir.

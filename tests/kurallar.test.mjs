@@ -4,6 +4,8 @@ import { after, before, beforeEach, test } from "node:test";
 import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, setLogLevel, updateDoc, where, writeBatch } from "firebase/firestore";
 
+// Emülatörün adresini firebase-tools verir; 8080 doluysa başka kapıda da çalışır.
+const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST ??= "127.0.0.1:8080").split(":");
 let env;
 const ben = (uid) => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore();
 const fis = { kullanici_id: "ali", magaza_adi: "Bim", tarih: "01.12.2026", kategori: "Market", toplam_tutar: 45.9 };
@@ -14,7 +16,7 @@ const bugun = () => Math.floor((Date.now() + SAAT3) / GUN) * GUN - SAAT3;
 
 before(async () => {
   setLogLevel("silent");
-  env = await initializeTestEnvironment({ projectId: "demo-akillifis", firestore: { rules: await readFile("firebase/firestore.rules", "utf8"), host: "127.0.0.1", port: 8080 } });
+  env = await initializeTestEnvironment({ projectId: "demo-akillifis", firestore: { rules: await readFile("firebase/firestore.rules", "utf8"), host, port: Number(port) } });
 });
 beforeEach(async () => {
   await env.clearFirestore();
@@ -85,74 +87,18 @@ test("geri bildirimi yalnız sahibi görür ve siler", async () => {
   await assertFails(setDoc(doc(db, "GeriBildirimler/h"), { ...g, mesaj: "x".repeat(3000) }));
 });
 
-test("okuma sayacı yalnız birer artar, 40'ta durur, geriye alınamaz", async () => {
+test("okuma sayaçlarını hiçbir kullanıcı yazamaz, silemez; yalnız kendininkini okur", async () => {
+  const sayaclar = { "Kullanim/ali": { gun: bugun(), adet: 5, iade: 0 }, "GunlukToplam/okuma": { gun: bugun(), adet: 5 }, [`HizSiniri/${"a".repeat(64)}`]: { pencere: Math.floor(Date.now() / 600000) * 600000, adet: 5 } };
   const db = ben("ali");
-  const ref = doc(db, "Kullanim/ali");
-  await assertFails(setDoc(ref, { gun: bugun(), adet: 0 }));
-  await assertFails(setDoc(ref, { gun: bugun() + GUN, adet: 1 }));
-  await assertSucceeds(setDoc(ref, { gun: bugun(), adet: 1 }));
-  await assertFails(setDoc(ref, { gun: bugun(), adet: 1 }));
-  await assertFails(setDoc(ref, { gun: bugun() - GUN, adet: 1 }));
-  await assertFails(deleteDoc(ref));
-  await assertFails(setDoc(doc(ben("veli"), "Kullanim/ali"), { gun: bugun(), adet: 2 }));
-  for (let i = 2; i <= 40; i++) await assertSucceeds(setDoc(ref, { gun: bugun(), adet: i }));
-  await assertFails(setDoc(ref, { gun: bugun(), adet: 41 }));
-  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "Kullanim/ali"), { gun: bugun() - GUN, adet: 40 }));
-  await assertSucceeds(deleteDoc(ref)); // dünün sayacı silinebilir
-  await assertSucceeds(setDoc(ref, { gun: bugun(), adet: 1 })); // yeni gün
-});
-
-test("okunamayan fişin hakkı geri verilir, günde en çok 20 kez", async () => {
-  const db = ben("ali");
-  const ref = doc(db, "Kullanim/ali");
-  await assertFails(setDoc(ref, { gun: bugun(), adet: 0, iade: 1 }));
-  for (let i = 1; i <= 20; i++) {
-    await assertSucceeds(setDoc(ref, { gun: bugun(), adet: 1, iade: i - 1 }));
-    await assertFails(setDoc(ref, { gun: bugun(), adet: 0, iade: i - 1 }));
-    await assertSucceeds(setDoc(ref, { gun: bugun(), adet: 0, iade: i }));
+  // Sayaç daha yokken de yazılamaz: birkaç hesap açan biri ortak sayacı dolduramaz.
+  for (const [yol, d] of Object.entries(sayaclar)) await assertFails(setDoc(doc(db, yol), { ...d, adet: 1 }));
+  await assertFails(writeBatch(db).set(doc(db, "Kullanim/ali"), { gun: bugun(), adet: 1, iade: 0 }).set(doc(db, "GunlukToplam/okuma"), { gun: bugun(), adet: 1 }).commit());
+  await env.withSecurityRulesDisabled((c) => Promise.all(Object.entries(sayaclar).map(([yol, d]) => setDoc(doc(c.firestore(), yol), d))));
+  for (const [yol, d] of Object.entries(sayaclar)) {
+    await assertFails(setDoc(doc(db, yol), { ...d, adet: 6 }));
+    await assertFails(setDoc(doc(db, yol), { ...d, adet: 4, iade: 1 }));
+    await assertFails(deleteDoc(doc(db, yol)));
+    await assertFails(getDoc(doc(ben("veli"), yol)));
   }
-  await assertFails(setDoc(ref, { gun: bugun(), adet: 1, iade: 0 }));
-  await assertSucceeds(setDoc(ref, { gun: bugun(), adet: 1, iade: 20 }));
-  await assertFails(setDoc(ref, { gun: bugun(), adet: 0, iade: 21 }));
-});
-
-test("herkesin toplamı yalnız kişinin sayacıyla birlikte artar, 500'de durur", async () => {
-  const birlikte = (uid, kisi, toplam) => {
-    const db = ben(uid);
-    return writeBatch(db).set(doc(db, `Kullanim/${uid}`), { gun: bugun(), adet: kisi, iade: 0 }).set(doc(db, "GunlukToplam/okuma"), { gun: bugun(), adet: toplam }).commit();
-  };
-  await assertFails(setDoc(doc(ben("ali"), "GunlukToplam/okuma"), { gun: bugun(), adet: 1 }));
-  await assertSucceeds(birlikte("ali", 1, 1));
-  await assertFails(setDoc(doc(ben("ali"), "GunlukToplam/okuma"), { gun: bugun(), adet: 2 }));
-  await assertFails(birlikte("ali", 2, 3));
-  await assertSucceeds(birlikte("veli", 1, 2));
-  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "GunlukToplam/okuma"), { gun: bugun(), adet: 499 }));
-  await assertSucceeds(birlikte("ali", 2, 500));
-  await assertFails(birlikte("ali", 3, 501));
-  await assertFails(deleteDoc(doc(ben("ali"), "GunlukToplam/okuma")));
-  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "GunlukToplam/okuma"), { gun: bugun() - GUN, adet: 500 }));
-  await assertSucceeds(birlikte("ali", 3, 1)); // yeni gün
-});
-
-test("gün Türkiye saatiyle başlar, UTC gününe yazılamaz", async () => {
-  await assertFails(setDoc(doc(ben("ali"), "Kullanim/ali"), { gun: Math.floor(Date.now() / GUN) * GUN, adet: 1 }));
-});
-
-test("adres sayacı yalnız kişinin sayacıyla birer birer artar, 20'de durur", async () => {
-  const pencere = Math.floor(Date.now() / 600000) * 600000;
-  const yol = `HizSiniri/${"a".repeat(64)}`;
-  const birlikte = (uid, kisi, adet, ek = {}) => {
-    const db = ben(uid);
-    return writeBatch(db).set(doc(db, `Kullanim/${uid}`), { gun: bugun(), adet: kisi }).set(doc(db, yol), { pencere, adet, ...ek }).commit();
-  };
-  await assertFails(setDoc(doc(ben("ali"), yol), { pencere, adet: 1 }));
-  await assertSucceeds(birlikte("ali", 1, 1));
-  await assertFails(birlikte("ali", 2, 1)); // geri alınamaz
-  await assertFails(birlikte("ali", 2, 2, { pencere: pencere - 600000 }));
-  await assertSucceeds(birlikte("veli", 1, 2));
-  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), yol), { pencere, adet: 20 }));
-  await assertFails(birlikte("ali", 2, 21));
-  await assertFails(deleteDoc(doc(ben("ali"), yol)));
-  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), yol), { pencere: pencere - 600000, adet: 20 }));
-  await assertSucceeds(birlikte("ali", 2, 1)); // yeni pencere
+  await assertSucceeds(getDoc(doc(db, "Kullanim/ali")));
 });
