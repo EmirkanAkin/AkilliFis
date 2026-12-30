@@ -43,6 +43,7 @@ export default function Profil() {
   const butceSayisi = useStore((d) => Object.keys(d.ayarlar.kategori_butce).length);
   const odemeSayisi = useStore((d) => Object.keys(d.ayarlar.duzenli).length);
   const googleBagli = useStore((d) => d.googleBagli);
+  const oturumDustu = useStore((d) => d.oturumDustu);
   const fotoSakla = useStore((d) => d.fotoSakla);
   const [fotoSor, setFotoSor] = useState(0);
   const [baglaniyor, setBaglaniyor] = useState(false);
@@ -152,7 +153,7 @@ export default function Profil() {
       <UyariModal
         acik={silmeAcik}
         baslik="Her şey silinsin mi?"
-        mesaj={`Bütün fişlerin, bütçelerin, düzenli ödemelerin, bize yazdıkların, profilin ve hesabın silinir. Geri getirilemez.${googleBagli ? " Senin olduğundan emin olmak için Google hesabını bir kez daha seçmen istenecek." : ""}`}
+        mesaj={oturumDustu ? "Google oturumun kapalı olduğu için yalnız bu telefondaki kayıtlar ve fotoğraflar silinir. Geri getirilemez. Google hesabındaki kopyayı da silmek için önce yeniden gir." : `Bütün fişlerin, bütçelerin, düzenli ödemelerin, bize yazdıkların, profilin ve hesabın silinir. Geri getirilemez.${googleBagli ? " Senin olduğundan emin olmak için Google hesabını bir kez daha seçmen istenecek." : ""}`}
         mesgul={siliniyor}
         kapat={() => setSilmeAcik(false)}
         butonlar={[{ metin: "Vazgeç", bas: () => setSilmeAcik(false) }, { metin: "Hepsini sil", bas: sifirla, ana: true, sil: true }]}
@@ -204,7 +205,7 @@ function BizeYaz({ acik, kapat, sonuc }: { acik: boolean; kapat: () => void; son
       sonuc({ baslik: "Teşekkürler", mesaj: "Mesajın bize ulaştı." });
     } catch {
       titresim(false);
-      sonuc({ baslik: "Gönderilemedi", mesaj: "Mesajın duruyor. Bağlantını kontrol edip yeniden gönder." });
+      sonuc({ baslik: "Gönderilemedi", mesaj: useStore.getState().oturumDustu ? "Mesajın duruyor. Google oturumun kapalı; yeniden girince gönder." : "Mesajın duruyor. Bağlantını kontrol edip yeniden gönder." });
     } finally {
       kapat();
       setGonderiliyor(false);
