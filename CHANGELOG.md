@@ -1,3 +1,20 @@
+## 3.0.1
+
+Uygulama içinden gelir, yeni APK gerekmez.
+
+**Kayıtların güvende**
+- Google oturumun kapanırsa fişlerin telefonda kalır; yeniden girmek isteyip istemediğin sorulur. Hesabını başka telefonda sildiysen fişler kendiliğinden buluta geri dönmez.
+- Telefondaki kayıt bozulursa okunabilen fişler ve okunmayı bekleyen fotoğraflar geri gelir.
+- Fişi kontrol ederken ve elle eklerken geri tuşu yazdıklarını sormadan silmez.
+
+**Elle ekleme**
+- Yazdığın tutar, ürün ekleyince değişmez. Ürünlerin toplamı farklıysa söylenir, istersen "Ürünlerden al" ile alırsın.
+
+**Küçük düzeltmeler**
+- Yavaş internette fotoğraf yollanırken okuma yarıda kesilmez.
+- Ana sayfada büyük tutarlar kesilmez, uzun pencerelerde düğmeler ekranda kalır.
+- Çok fişi olanlarda arama daha hızlı.
+
 ## 3.0.0
 
 Bu sürüm için yeni APK gerekir. Eskisini silmeden üzerine kur, kayıtların yerinde kalır.
