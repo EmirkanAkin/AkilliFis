@@ -6,11 +6,11 @@ const YETKI = "https://www.googleapis.com/auth/datastore";
 const JETON_ADRESI = "https://oauth2.googleapis.com/token";
 let eldeki = { jeton: "", biter: 0 };
 
-/** Servis hesabının geçiş jetonu; bir saat geçerlidir, bitmeden yenilenir. Anahtar tanımlı değilse null. */
+/** Servis hesabının geçiş jetonu; bir saat geçerlidir, bitmeden yenilenir. */
 export async function servisJetonu() {
   if (process.env.FIRESTORE_EMULATOR_HOST) return "owner"; // emülatörde yönetici
-  if (!process.env.FIREBASE_SERVIS_HESABI) return null;
   if (eldeki.biter > Date.now()) return eldeki.jeton;
+  if (!process.env.FIREBASE_SERVIS_HESABI) throw new Error("FIREBASE_SERVIS_HESABI tanımlı değil");
   const { client_email, private_key } = JSON.parse(process.env.FIREBASE_SERVIS_HESABI);
   const istek = await new SignJWT({ scope: YETKI })
     .setProtectedHeader({ alg: "RS256" }).setIssuer(client_email).setAudience(JETON_ADRESI).setIssuedAt().setExpirationTime("1h")

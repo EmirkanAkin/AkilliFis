@@ -1,7 +1,8 @@
 // Bir kullanıcının buluttaki bütün belgelerini siler. Hangi bağlantıyla çağrıldıysa onun yetkisiyle çalışır.
 import { collection, doc, getDocsFromServer, query, where, writeBatch, type DocumentReference, type Firestore } from "firebase/firestore";
 
-const PAKET = 450; // Firestore sınırı 500
+/** Bir pakette en çok yazma. Firestore sınırı 500. */
+export const PAKET = 450;
 const BEKLEME = 12_000;
 
 /** Bağlantı yokken Firestore yazımı sonsuza kadar bekler; ekran kilitlenmesin diye süre koyarız. */

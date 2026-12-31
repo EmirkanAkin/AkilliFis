@@ -25,7 +25,6 @@ export interface Defter {
 export const BOS_DEFTER: Defter = { tumFisler: [], bekleyen: {}, imlec: null };
 
 const isaretle = (d: Defter, id: string, ek: Partial<Bekleyen> = {}) => ({ ...d.bekleyen, [id]: { surum: (d.bekleyen[id]?.surum ?? 0) + 1, ...ek } });
-const haric = <T>(kayit: Record<string, T>, id: string) => Object.fromEntries(Object.entries(kayit).filter(([k]) => k !== id));
 
 export const fisYaz = (d: Defter, fis: Fis): Defter => ({
   ...d,
@@ -39,13 +38,18 @@ export const fisKaldir = (d: Defter, id: string): Defter => ({
   bekleyen: isaretle(d, id, { silindi: true }),
 });
 
-/** Gönderim bitti. Bu arada yeniden değiştiyse (sürüm ilerlediyse) beklemeye devam eder. */
-export const gonderildi = (d: Defter, id: string, surum: number): Defter =>
-  d.bekleyen[id]?.surum === surum ? { ...d, bekleyen: haric(d.bekleyen, id) } : d;
+/** Gönderim bitti; `giden`: kimlik -> gönderilen sürüm. Bu arada yeniden değişen (sürümü ilerleyen) kayıt beklemeye devam eder. */
+export const gonderildi = (d: Defter, giden: Map<string, number>): Defter =>
+  ({ ...d, bekleyen: Object.fromEntries(Object.entries(d.bekleyen).filter(([id, b]) => giden.get(id) !== b.surum)) });
 
-/** Buluttan gelen değişiklikler. Telefonda gönderilmeyi bekleyen kaydın üstüne yazmaz. */
+/** Alanların sırası önemsizdir; buluttan gelen fişte sıra farklı olur. */
+const ayni = (a: any, b: any): boolean => a === b || (!!a && !!b && typeof a === "object" && typeof b === "object"
+  && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => ayni(a[k], b[k])));
+
+/** Buluttan gelen değişiklikler. Telefonda gönderilmeyi bekleyen kaydın üstüne yazmaz. Kendi gönderdiğimiz fiş geri gelince liste yeniden kurulmaz. */
 export function uzaktanAl(d: Defter, gelen: Fis[], silinen: string[], imlec: number): Defter {
-  const yeni = new Map(gelen.filter((f) => !d.bekleyen[f.id]).map((f) => [f.id, f]));
+  const eldeki = new Map(d.tumFisler.map((f) => [f.id, f]));
+  const yeni = new Map(gelen.filter((f) => !d.bekleyen[f.id] && !ayni(eldeki.get(f.id), f)).map((f) => [f.id, f]));
   const giden = new Set(silinen.filter((id) => !d.bekleyen[id]));
   if (!yeni.size && !d.tumFisler.some((f) => giden.has(f.id))) return { ...d, imlec };
   return { ...d, imlec, tumFisler: fisSirala([...d.tumFisler.filter((f) => !yeni.has(f.id) && !giden.has(f.id)), ...yeni.values()]) };

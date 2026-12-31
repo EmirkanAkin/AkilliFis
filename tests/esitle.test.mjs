@@ -115,6 +115,30 @@ test("Google hesabına geçince telefondaki fişler o hesaba taşınır, tekrar 
   t.kapat();
 });
 
+test("çok fişli hesabın hepsi gider; sunucunun almadığı fiş ötekileri bekletmez", async () => {
+  const fisler = Array.from({ length: 130 }, (_, i) => f(`f${i}`, i + 1, 1000 + i));
+  fisler[60].magaza_adi = "x".repeat(200); // kurallar bunu almaz
+  let n = 0;
+  const t = telefon("ali", hesabaTasi({ ...BOS_DEFTER, tumFisler: fisler }, () => `t${n++}`));
+  await olana(() => t.hatalar.length > 0 && Object.keys(t.defter.bekleyen).length === 1, "gönderim");
+  assert.deepEqual(Object.keys(t.defter.bekleyen), ["t60"]);
+  assert.equal((await bulut()).length, 129);
+  t.degistir((d) => fisYaz(d, { ...d.tumFisler.find((x) => x.id === "t60"), magaza_adi: "Bim" }));
+  await bosta(t);
+  assert.equal((await bulut()).length, 130);
+  t.kapat();
+});
+
+test("kaydedilen fiş buluttan geri gelince liste ikinci kez kurulmaz", async () => {
+  const t = telefon("ali");
+  await bosta(t);
+  t.degistir((d) => fisYaz(d, f("a")));
+  const { tumFisler, imlec } = t.defter;
+  await olana(() => t.defter.imlec > imlec, "geri gelme");
+  assert.ok(t.defter.tumFisler === tumFisler);
+  t.kapat();
+});
+
 test("bağlantı uygulama açıkken gelirse kendiliğinden gönderilir", async () => {
   const t = telefon("ali", { ...BOS_DEFTER, imlec: 0 }, { internet: false });
   await t.acildi;

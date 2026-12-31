@@ -58,7 +58,7 @@ test("sahibi listeler, fişle ürünleri tek pakette yazar ve siler", async () =
 
 test("bozuk veri reddedilir", async () => {
   const db = ben("ali");
-  for (const kotu of [{ toplam_tutar: -5 }, { magaza_adi: "x".repeat(200) }, { baska: 1 }, { tarih: 5 }]) await assertFails(setDoc(doc(db, "Fisler/k"), { ...fis, ...kotu }));
+  for (const kotu of [{ toplam_tutar: -5 }, { magaza_adi: "x".repeat(200) }, { baska: 1 }, { tarih: 5 }, { olusturulma_tarihi: "dün" }]) await assertFails(setDoc(doc(db, "Fisler/k"), { ...fis, ...kotu }));
   await assertFails(setDoc(doc(db, "Baska/k"), { kullanici_id: "ali" }));
 });
 
@@ -84,7 +84,9 @@ test("geri bildirimi yalnız sahibi görür ve siler", async () => {
   await assertFails(deleteDoc(doc(ben("veli"), "GeriBildirimler/g")));
   await assertSucceeds(benimkiler(db, "ali"));
   await assertSucceeds(deleteDoc(doc(db, "GeriBildirimler/g")));
-  await assertFails(setDoc(doc(db, "GeriBildirimler/h"), { ...g, mesaj: "x".repeat(3000) }));
+  for (const kotu of [{ mesaj: "x".repeat(3000) }, { tarih: "bugün" }]) await assertFails(setDoc(doc(db, "GeriBildirimler/h"), { ...g, ...kotu }));
+  const { tarih: _tarih, ...tarihsiz } = g;
+  await assertFails(setDoc(doc(db, "GeriBildirimler/h"), tarihsiz));
 });
 
 test("okuma sayaçlarını hiçbir kullanıcı yazamaz, silemez; yalnız kendininkini okur", async () => {

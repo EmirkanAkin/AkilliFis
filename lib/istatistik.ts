@@ -3,7 +3,7 @@ import { kurusla, paraOku, paraYaz } from "./para.ts";
 import { haftaBasi, tarihOku } from "./tarih.ts";
 
 export type Donem = "BU HAFTA" | "BU AY" | "BU YIL";
-export interface FisOzeti { id: string; tarih: string; toplam_tutar: number | string; kategori?: string; urunler?: { fiyat: number | string; kategori?: string }[] }
+interface FisOzeti { id: string; tarih: string; toplam_tutar: number | string; kategori?: string; urunler?: { fiyat: number | string; kategori?: string }[] }
 
 const tutar = (f: FisOzeti) => paraOku(f.toplam_tutar) ?? 0;
 const topla = (liste: FisOzeti[]) => kurusla(liste.reduce((t, f) => t + tutar(f), 0));
@@ -22,11 +22,9 @@ export function ayOzeti(fisler: FisOzeti[], bugun = new Date()) {
   const fark = kurusla(buAy - gecenAy);
   return {
     buAy,
-    gecenAy,
     fark,
     fisSayisi: buAyFisleri.length,
     durum: gecenAy === 0 ? "yok" : fark > 0 ? "fazla" : fark < 0 ? "az" : "esit",
-    yuzde: gecenAy === 0 ? 0 : Math.round(Math.abs(fark / gecenAy) * 100),
   } as const;
 }
 
@@ -141,7 +139,7 @@ export function kategoriDagilimi(fisler: FisOzeti[]) {
 /** Bu kategoriler fişindir: içindeki ürünler kendi kategorilerine dağılır, bütçesinde fişin tamamı sayılır. */
 export const FIS_BUTCESI = ["Market", "Alışveriş"];
 /** Her ay aşağı yukarı aynı gelenler; günlük harcamayı görünmez yapmasınlar diye Analiz'de ayrı durur. */
-export const SABIT_GIDERLER = ["Kira/Ev", "Fatura", "Abonelik"];
+const SABIT_GIDERLER = ["Kira/Ev", "Fatura", "Abonelik"];
 export const sabitMi = (f: FisOzeti) => SABIT_GIDERLER.includes(f.kategori ?? "");
 /**
  * İki katlı dağılım: Market ve Alışveriş fişinin tamamı üst satırda, içindeki ürün türleri `alt`ta.
@@ -179,14 +177,16 @@ export const butceNotu = (kalan: number) => (kalan < 0 ? `${paraYaz(-kalan)} TL 
 export function mukerrerBul<T extends FisOzeti & { magaza_adi: string }>(
   fisler: T[], yeni: { magaza: string; tarih: string; toplam: number },
 ): T | undefined {
-  const sade = (m: string) => m.trim().toLocaleLowerCase("tr-TR");
   return fisler.find((f) =>
-    f.tarih === yeni.tarih && tutar(f) === kurusla(yeni.toplam) && sade(f.magaza_adi || "") === sade(yeni.magaza));
+    f.tarih === yeni.tarih && tutar(f) === kurusla(yeni.toplam) && magazaAnahtari(f.magaza_adi || "") === magazaAnahtari(yeni.magaza));
 }
 
 /** Aramada büyük küçük harf ve Türkçe harf farkı gözetilmez: "sut" yazınca "Süt" bulunur. */
 const HARFLER: Record<string, string> = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u", â: "a", î: "i", û: "u" };
 export const aramaMetni = (m: string) => m.toLocaleLowerCase("tr-TR").replace(/[çğıöşüâîû]/g, (h) => HARFLER[h]);
+
+/** Aynı mağazanın farklı yazılışları tek sayılır: "MIGROS", "Mıgros" ve "Migros". */
+export const magazaAnahtari = (ad: string) => aramaMetni(ad.trim());
 
 /** Fişin ya da ürünün adları aramaya bir kez hazırlanır; her harfte baştan çevrilmez. Kayıtlar değişince yeni nesne olur, eskisi kendiliğinden unutulur. */
 const hazirlanan = new WeakMap<object, string[]>();

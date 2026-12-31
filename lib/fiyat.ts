@@ -1,4 +1,5 @@
 // Fiyat hafızası: fişlerdeki satırları ürünlere toplar, fiyatın nasıl değiştiğini hesaplar. Saf işlevler.
+import { magazaAnahtari } from "./istatistik.ts";
 import { kategoriAdi } from "./kategoriler.ts";
 import { kurusla, paraOku, paraYaz, type Birim } from "./para.ts";
 import { tarihOku } from "./tarih.ts";
@@ -66,7 +67,7 @@ export function urunleriTopla(fisler: Fis[], kararlar: Kararlar): Map<string, Ur
   return urunler;
 }
 
-export interface Degisim { onceki: Alis; fark: number; /** Eksiyse ucuzlamış. */ yuzde: number }
+interface Degisim { onceki: Alis; fark: number; /** Eksiyse ucuzlamış. */ yuzde: number }
 /** `sira` numaralı alışın, aynı birimle bir önceki alışına göre farkı. İlk alışta null. */
 export function degisim(urun: Urun, sira = 0): Degisim | null {
   const alis = urun.alislar[sira];
@@ -82,7 +83,6 @@ const ZAM_AYI = 3;
 /** Bundan küçük artış zam sayılmaz. */
 export const ZAM_ORANI = 5;
 const MAGAZA_AYI = 2;
-const magazaAnahtari = (a: Alis) => a.magaza.trim().toLocaleLowerCase("tr-TR");
 export interface Zam extends Degisim { urun: Urun }
 /** Son üç ayda alınıp AYNI MAĞAZADAKİ bir önceki alışından belirgin pahalıya gelenler; en çok artan başta. */
 export function zamGelenler(urunler: Iterable<Urun>, bugun = new Date()): Zam[] {
@@ -91,8 +91,8 @@ export function zamGelenler(urunler: Iterable<Urun>, bugun = new Date()): Zam[] 
     const [son] = urun.alislar;
     const tarih = tarihOku(son.tarih);
     if (!tarih || tarih < sinir) return [];
-    const magaza = magazaAnahtari(son);
-    const onceki = urun.alislar.find((a, i) => i > 0 && a.birim === son.birim && magazaAnahtari(a) === magaza);
+    const magaza = magazaAnahtari(son.magaza);
+    const onceki = urun.alislar.find((a, i) => i > 0 && a.birim === son.birim && magazaAnahtari(a.magaza) === magaza);
     const d = onceki && degisim({ ...urun, alislar: [son, onceki] });
     return d && d.yuzde >= ZAM_ORANI ? [{ urun, ...d }] : [];
   }).sort((a, b) => b.yuzde - a.yuzde);
@@ -106,12 +106,12 @@ export function magazaFarklari(urunler: Iterable<Urun>, bugun = new Date()): Zam
     const yeni = (a: Alis) => (tarihOku(a.tarih)?.getTime() ?? 0) >= sinir.getTime();
     if (!yeni(son)) return [];
     // Alışlar yeniden eskiye sıralı: her mağazanın ilk görüleni son fiyatıdır, sınırdan eskisine bakılmaz.
-    const gorulen = new Set([magazaAnahtari(son)]);
+    const gorulen = new Set([magazaAnahtari(son.magaza)]);
     let ucuz: Alis | undefined;
     for (const a of urun.alislar) {
-      if (a.birim !== son.birim || gorulen.has(magazaAnahtari(a))) continue;
+      if (a.birim !== son.birim || gorulen.has(magazaAnahtari(a.magaza))) continue;
       if (!yeni(a)) break;
-      gorulen.add(magazaAnahtari(a));
+      gorulen.add(magazaAnahtari(a.magaza));
       if (a.birimFiyat > 0 && (!ucuz || a.birimFiyat < ucuz.birimFiyat)) ucuz = a;
     }
     if (!ucuz) return [];
@@ -157,9 +157,9 @@ export function sorular(urunler: Map<string, Urun>, kararlar: Kararlar): [Urun, 
       for (const d of digerleri) {
         if (bakilan.has(d)) continue;
         bakilan.add(d);
-        if (sonuc.length < EN_COK_SORU && olabilir(d, u)) sonuc.push([d, u]);
+        if (olabilir(d, u) && sonuc.push([d, u]) === EN_COK_SORU) return sonuc;
       }
-      dizin.set(bas, [...digerleri, u]);
+      if (digerleri.push(u) === 1) dizin.set(bas, digerleri);
     }
   }
   return sonuc;
@@ -184,7 +184,7 @@ export function ayir(kararlar: Kararlar, urunId: string, anahtar: string): Degis
 }
 
 /** Ekranların ortak hesabı; fişler ve cevaplar değişmedikçe yeniden yapılmaz. */
-export interface FiyatDefteri { urunler: Map<string, Urun>; zamlar: Zam[]; farklar: Zam[]; sorular: [Urun, Urun][] }
+interface FiyatDefteri { urunler: Map<string, Urun>; zamlar: Zam[]; farklar: Zam[]; sorular: [Urun, Urun][] }
 let son: { fisler: Fis[]; kararlar: Kararlar; gun: string; defter: FiyatDefteri } | undefined;
 export function fiyatDefteri(fisler: Fis[], kararlar: Kararlar, bugun = new Date()): FiyatDefteri {
   const gun = bugun.toDateString();

@@ -52,7 +52,7 @@ const f = (id: string, tarih: string, toplam_tutar: number | string, kategori = 
 
 test("ay karşılaştırması aynı güne kadar yapılır, ocakta yıl döner", () => {
   const o = ayOzeti([f("a", "05.01.2027", 100), f("b", "03.12.2026", 200), f("c", "28.12.2026", 900), f("d", "", 50)], new Date(2027, 0, 10));
-  assert.deepEqual([o.buAy, o.gecenAy, o.durum, o.yuzde, o.fisSayisi], [100, 200, "az", 50, 1]);
+  assert.deepEqual([o.buAy, o.fark, o.durum, o.fisSayisi], [100, -100, "az", 1]);
   assert.equal(ayOzeti([], new Date()).durum, "yok");
 });
 
@@ -87,6 +87,8 @@ test("mükerrer fiş ve sıralama", () => {
   const liste = [f("a", "01.01.2026", 45.9)];
   assert.equal(mukerrerBul(liste, { magaza: " BİM ", tarih: "01.01.2026", toplam: 45.9 })?.id, "a");
   assert.equal(mukerrerBul(liste, { magaza: "Bim", tarih: "02.01.2026", toplam: 45.9 }), undefined);
+  // Fişte "MIGROS" yazınca okunan ad "Mıgros" olur.
+  for (const [eski, yeni] of [["Migros", "MIGROS"], ["Migros", "Mıgros"], ["Şok", "SOK"]]) assert.ok(mukerrerBul([{ ...liste[0], magaza_adi: eski }], { magaza: yeni, tarih: "01.01.2026", toplam: 45.9 }), `${eski} / ${yeni}`);
   assert.deepEqual(fisSirala([f("tarihsiz", "", 1), f("eski", "01.01.2025", 1), f("yeni", "01.01.2026", 1)]).map((x) => x.id), ["yeni", "eski", "tarihsiz"]);
 });
 

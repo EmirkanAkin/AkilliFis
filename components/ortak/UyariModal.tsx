@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PERDE, RENK } from "../../lib/tema";
 import { Dugme, Yazi } from "./arayuz";
 
-export interface UyariButonu { metin: string; bas: () => void; ana?: boolean; sil?: boolean }
+interface UyariButonu { metin: string; bas: () => void; ana?: boolean; sil?: boolean }
 interface Ozellikler {
   acik: boolean;
   baslik: string;

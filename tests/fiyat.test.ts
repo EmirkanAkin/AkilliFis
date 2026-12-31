@@ -114,3 +114,18 @@ test("binlerce fişte hesap uzamaz, değişmeyen veride yenilenmez", () => {
   assert.equal(fiyatDefteri(fisler, k), defter);
   assert.notEqual(fiyatDefteri([...fisler], k), defter);
 });
+
+test("mağazanın farklı yazılışı başka mağaza sayılmaz: zam görünür, kendisi kendinden ucuz çıkmaz", () => {
+  for (const [eski, yeni] of [["Migros", "MIGROS"], ["Migros", "Mıgros"], ["Şok", "Sok"]]) {
+    const urunler = urunleriTopla([f("b", yeni, "20.12.2026", u("Süt 1 L", 50)), f("a", eski, "10.12.2026", u("Süt 1 L", 40))], {}).values().toArray();
+    assert.deepEqual([zamGelenler(urunler, BUGUN).length, magazaFarklari(urunler, BUGUN).length], [1, 0], `${eski} / ${yeni}`);
+  }
+});
+
+test("soru sayısı 20'de durur, hep aynı sorular gelir", () => {
+  const harf = (i: number) => String.fromCharCode(97 + Math.floor(i / 26), 97 + (i % 26)).repeat(3);
+  const fisler = Array.from({ length: 60 }, (_, i) => f(`f${i}`, "Bim", "20.12.2026", u(`${i % 2 ? "" : "Pınar "}${harf(i >> 1)} 1 kg`, 50)));
+  const hepsi = sorular(urunleriTopla(fisler, {}), {});
+  assert.equal(hepsi.length, 20);
+  assert.deepEqual(sorular(urunleriTopla(fisler.slice(0, 20), {}), {}).map(([a, b]) => a.id + b.id), hepsi.slice(0, 10).map(([a, b]) => a.id + b.id));
+});

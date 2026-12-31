@@ -1,7 +1,7 @@
 // Fişteki ürün adından ürünün kimliğini çıkarır. Marketler aynı ürünü başka başka kısaltır; emin olunamayan adlar kullanıcıya sorulur.
 import { aramaMetni } from "./istatistik.ts";
 
-export interface UrunAdi {
+interface UrunAdi {
   /** Aynı ürünün adları burada birleşir: "PINAR SÜT 1LT" ve "Pınar Süt 1 L" için "pinarsut|1000ml". */
   anahtar: string;
   sozcukler: string[];

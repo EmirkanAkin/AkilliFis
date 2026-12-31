@@ -8,7 +8,7 @@ import { RENK } from "../../lib/tema";
 import { KategoriTasi } from "../fis/Satirlar";
 import { Tutar, Yazi, titret } from "../ortak/arayuz";
 
-export const BIRIM_EKI: Record<Birim, string> = { adet: "", kg: "/kg", lt: "/litre" };
+const BIRIM_EKI: Record<Birim, string> = { adet: "", kg: "/kg", lt: "/litre" };
 /** "45,90" ya da "45,90/kg" */
 export const birimFiyatYaz = (a: Alis) => `${paraYaz(a.birimFiyat)}${BIRIM_EKI[a.birim]}`;
 

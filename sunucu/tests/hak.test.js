@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 process.env.FIREBASE_PROJECT_ID = "demo";
 const { hakKullan } = await import("../lib/hak.js");
-const kisi = { uid: "ali", jeton: "kullanici", adres: "1.2.3.4" };
+const kisi = { uid: "ali", adres: "1.2.3.4" };
 
 function taklit(t, { jetonDurumu = 200 } = {}) {
   const istekler = [];
@@ -16,14 +16,13 @@ function taklit(t, { jetonDurumu = 200 } = {}) {
   });
   return istekler;
 }
-const hizSayaci = (istekler) => Object.keys(JSON.parse(istekler.at(-1).body).writes[2].update.fields);
 
-test("servis hesabı yokken kullanıcının jetonuyla yazılır, günlük adres sayacı eklenmez", async (t) => {
+test("servis hesabı yokken okuma durur, Firestore'a hiç gidilmez", async (t) => {
   delete process.env.FIREBASE_SERVIS_HESABI;
+  t.mock.method(console, "error", () => {});
   const istekler = taklit(t);
-  await hakKullan(kisi);
-  assert.ok(istekler.every((i) => i.yetki === "Bearer kullanici"));
-  assert.deepEqual(hizSayaci(istekler), ["pencere", "adet"]);
+  await assert.rejects(hakKullan(kisi), { kod: 503 });
+  assert.equal(istekler.length, 0);
 });
 
 test("servis hesabıyla yazılır; jeton alınamazsa okuma durur, alınan jeton yeniden kullanılır", async (t) => {
@@ -37,5 +36,4 @@ test("servis hesabıyla yazılır; jeton alınamazsa okuma durur, alınan jeton 
   await hakKullan(kisi);
   assert.equal(istekler.filter((i) => i.adres.startsWith("https://oauth2")).length, 1);
   assert.ok(istekler.filter((i) => i.yetki).every((i) => i.yetki === "Bearer servis"));
-  assert.deepEqual(hizSayaci(istekler), ["pencere", "adet", "gun", "gunluk"]);
 });

@@ -1,18 +1,19 @@
 // Telefondaki defteri Firestore ile eşitler. Kayıt telefonda durduğu için uygulama kapansa da bekleyen gönderilir;
 // buluttan da yalnız son açılıştan beri değişenler okunur.
 import {
-  collection, doc, getDocsFromServer, onSnapshot, orderBy, query, serverTimestamp, setDoc, Timestamp, where, writeBatch,
+  collection, doc, getDocsFromServer, onSnapshot, orderBy, query, serverTimestamp, Timestamp, where, writeBatch,
   type DocumentData, type Firestore, type FirestoreError,
 } from "firebase/firestore";
 
 import { eskidenCevir, gonderildi, tamListe, uzaktanAl, type Defter, type Fis } from "./kayit.ts";
+import { PAKET } from "./silme.ts";
 
 const ORTUSME = 60_000; // aynı anda yazılan iki kayıttan geç işlenen atlanmasın
-const PAKET = 450; // Firestore sınırı 500
+const GONDERIM = 50; // bir pakette giden fiş
 const YENIDEN = 15_000;
 const EN_UZUN_ARA = 10 * 60_000;
 
-export interface EsitlemeAyari {
+interface EsitlemeAyari {
   db: Firestore;
   uid: string;
   oku: () => Defter;
@@ -51,23 +52,31 @@ export function esitle({ db, uid, oku, yaz, hazir, hata, tamam, ara = YENIDEN }:
   let gonderSayaci: ReturnType<typeof setTimeout> | undefined;
   let sonrakiAra = ara;
 
-  /** `false`: sunucu kaydı almadı, yeniden denenmeli. */
-  const birini = async (id: string): Promise<boolean> => {
+  /** Kayıtları tek pakette yollar. `false`: sunucu en az birini almadı, yeniden denenmeli. */
+  const yolla = async (idler: string[]): Promise<boolean> => {
     const { bekleyen, tumFisler } = oku();
-    const b = bekleyen[id];
-    const fis = tumFisler.find((f) => f.id === id);
-    if (yolda.get(id) === b.surum || (!fis && !b.silindi)) return true;
-    yolda.set(id, b.surum);
-    try {
-      await setDoc(doc(fisler, id), fis && !b.silindi ? belge(uid, fis) : iz(uid));
-      if (!durdu) yaz(gonderildi(oku(), id, b.surum));
-      return true;
-    } catch (e) {
-      if (!durdu) hata(e as FirestoreError);
-      return false;
-    } finally {
-      if (yolda.get(id) === b.surum) yolda.delete(id);
+    const eldeki = new Map(tumFisler.map((f) => [f.id, f]));
+    const giden = new Map(idler.filter((id) => bekleyen[id] && yolda.get(id) !== bekleyen[id].surum && (bekleyen[id].silindi || eldeki.has(id))).map((id) => [id, bekleyen[id].surum]));
+    if (!giden.size) return true;
+    const paket = writeBatch(db);
+    for (const [id, surum] of giden) {
+      yolda.set(id, surum);
+      paket.set(doc(fisler, id), bekleyen[id].silindi ? iz(uid) : belge(uid, eldeki.get(id)!));
     }
+    const birak = () => { for (const [id, surum] of giden) if (yolda.get(id) === surum) yolda.delete(id); };
+    try {
+      await paket.commit();
+    } catch (e) {
+      birak();
+      if (durdu) return false;
+      // Paket ya hep ya hiç yazılır; alınmayan tek kayıt ötekileri bekletmesin diye tek tek denenir.
+      if (giden.size > 1) return !(await Promise.all([...giden.keys()].map((id) => yolla([id])))).includes(false);
+      hata(e as FirestoreError);
+      return false;
+    }
+    birak();
+    if (!durdu) yaz(gonderildi(oku(), giden));
+    return true;
   };
 
   /** Bekleyenleri yollar. İlk tam okuma bitmeden göndermeyiz; taşınan fiş bulutta zaten olabilir. */
@@ -75,7 +84,8 @@ export function esitle({ db, uid, oku, yaz, hazir, hata, tamam, ara = YENIDEN }:
     if (durdu || oku().imlec === null) return;
     const idler = Object.keys(oku().bekleyen);
     if (!idler.length) return;
-    const sonuc = await Promise.all(idler.map(birini));
+    const paketler = Array.from({ length: Math.ceil(idler.length / GONDERIM) }, (_, i) => idler.slice(i * GONDERIM, (i + 1) * GONDERIM));
+    const sonuc = await Promise.all(paketler.map(yolla));
     if (durdu) return;
     if (sonuc.includes(false)) {
       clearTimeout(gonderSayaci);

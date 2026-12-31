@@ -1,6 +1,6 @@
 // Geçmişteki seçimleri yeni harcamaya taşır: ürünün ve mağazanın son kategorisi, mağaza adları. Saf işlevler.
 import { kok, type Kararlar } from "./fiyat.ts";
-import { aramaMetni } from "./istatistik.ts";
+import { magazaAnahtari } from "./istatistik.ts";
 import { kategoriAdi } from "./kategoriler.ts";
 import { urunAdi } from "./urunAdi.ts";
 import type { Fis } from "./veri/kayit.ts";
@@ -8,7 +8,6 @@ import type { Taslak } from "./veri/kuyruk.ts";
 
 /** Ürünün ne olduğunu söylemeyen kategoriler; bunlar okunanın yerine geçmez. */
 const GENEL = new Set(["Market", "Alışveriş", "Diğer"]);
-const magazaAnahtari = (ad: string) => aramaMetni(ad.trim());
 
 /** Mağazanın son harcamadaki kategorisi. Fişler yeniden eskiye sıralı durur. */
 export function magazaKategorisi(fisler: Fis[], magaza: string): string | undefined {

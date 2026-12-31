@@ -1,8 +1,8 @@
 import { createStore } from "zustand/vanilla";
 
-export type GuncellemeDurumu = "bos" | "bakiyor" | "iniyor" | "guncel" | "hazir" | "apk" | "hata";
+type GuncellemeDurumu = "bos" | "bakiyor" | "iniyor" | "guncel" | "hazir" | "apk" | "hata";
 
-export interface GuncellemeKaynagi {
+interface GuncellemeKaynagi {
   /** Telefondaki kurulum artık yetmiyor, yeni APK gerekiyor. */
   apkGerekli: () => Promise<boolean>;
   yeniVarMi: () => Promise<boolean>;
