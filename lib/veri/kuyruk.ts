@@ -9,9 +9,10 @@ export interface Taslak { magazaAdi: string; tarih: string; toplamTutar: number;
 export interface Foto { uri: string; pdf?: string }
 /**
  * `fis` yoksa daha okunmamıştır. `hata`: okunamadı, kullanıcı yeniden denemeden bir daha yollanmaz.
+ * `elle`: kullanıcı okunan fişi düzeltmeye başladı, artık kendiliğinden değişmez.
  * `onceki`: fiş baştan okutulurken eldeki okuma; yenisi daha kötüyse ya da olmazsa ona dönülür.
  */
-export interface Cekim { id: string; an: number; foto: Foto | null; fis?: Taslak; hata?: string; onceki?: Taslak }
+export interface Cekim { id: string; an: number; foto: Foto | null; fis?: Taslak; elle?: true; hata?: string; onceki?: Taslak }
 
 /** Okunmayı bekleyen en eski çekim. */
 export const siradaki = (kuyruk: Cekim[]) => kuyruk.find((c) => !c.fis && !c.hata && c.foto);
@@ -22,7 +23,9 @@ const fiyatsiz = (t: Taslak) => t.urunler.filter((u) => u.okunamadi).length;
 export function okumaBitti({ onceki, ...c }: Cekim, sonuc: { fis: Taslak } | { hata: string }): Cekim {
   if (!onceki) return { ...c, ...sonuc };
   if ("hata" in sonuc) return { ...c, ...sonuc, onceki };
-  return { ...c, fis: sonuc.fis.urunler.length > 0 && fiyatsiz(sonuc.fis) <= fiyatsiz(onceki) ? sonuc.fis : onceki };
+  if (!sonuc.fis.urunler.length || fiyatsiz(sonuc.fis) > fiyatsiz(onceki)) return { ...c, fis: onceki };
+  const { elle: _elle, ...yeni } = c;
+  return { ...yeni, fis: sonuc.fis };
 }
 export const bastanOkunacak = ({ fis, hata: _hata, ...c }: Cekim): Cekim => (fis && c.foto ? { ...c, onceki: fis } : fis ? { ...c, fis } : c);
 export const oncekineDonen = ({ onceki, hata, ...c }: Cekim): Cekim => (onceki ? { ...c, fis: onceki } : hata ? { ...c, hata } : c);

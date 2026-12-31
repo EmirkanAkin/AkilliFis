@@ -46,18 +46,6 @@ const GUN_MS = 86_400_000;
 /** İki tarih arasındaki gün sayısı; yaz saati geçişi sonucu bozmaz. */
 const gunFarki = (d: Date, bas: Date) => Math.round((d.getTime() - bas.getTime()) / GUN_MS);
 
-/** Bugün en sonda olmak üzere son yedi günün toplamları. */
-export function sonYediGun(fisler: FisOzeti[], bugun = new Date()) {
-  const bas = new Date(bugun.getFullYear(), bugun.getMonth(), bugun.getDate() - 6);
-  const gunler = Array.from({ length: 7 }, (_, i) => ({ gun: new Date(bas.getFullYear(), bas.getMonth(), bas.getDate() + i), tutar: 0 }));
-  for (const f of fisler) {
-    const d = tarihOku(f.tarih);
-    const gun = d && gunler[gunFarki(d, bas)];
-    if (gun) gun.tutar = kurusla(gun.tutar + tutar(f));
-  }
-  return gunler;
-}
-
 /** `geri` dönem öncesinin son günü; 0 ise bugün. Bütün dönem hesapları bu günle yapılır. */
 export function donemGunu(donem: Donem, geri: number, bugun = new Date()): Date {
   if (geri === 0) return bugun;

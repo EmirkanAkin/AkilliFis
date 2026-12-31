@@ -6,8 +6,6 @@ import Svg, { Circle, Line, Path } from "react-native-svg";
 
 import { BosDurum, Dugme, IkonDugme, Secenekler, Tutar, Yazi, Yukleniyor } from "../../components/ortak/arayuz";
 import { KategoriTasi } from "../../components/fis/Satirlar";
-import { ZamSatiri } from "../../components/fiyat/Satirlar";
-import { fiyatDefteri } from "../../lib/fiyat";
 import { birikim, butceAzaldi, butceDurumu, butceNotu, donemFisleri, donemGunu, enCokGeri, gruplaDagilim, sabitMi, type Donem } from "../../lib/istatistik";
 import { kategoriStili } from "../../lib/kategoriler";
 import { kurusla, paraYaz } from "../../lib/para";
@@ -29,7 +27,7 @@ export default function Analiz() {
   const kaydirma = useRef<ScrollViewInstance>(null);
   const { top, bottom } = useSafeAreaInsets();
   const tumFisler = useStore((d) => d.tumFisler);
-  const { kategori_butce, kararlar } = useStore((d) => d.ayarlar);
+  const kategori_butce = useStore((d) => d.ayarlar.kategori_butce);
   const isFislerLoaded = useStore((d) => d.isFislerLoaded);
   const [donem, setDonem] = useState<Donem>("BU AY");
   /** Kaç dönem geriye bakılıyor? 0: içinde bulunduğumuz dönem. */
@@ -45,8 +43,6 @@ export default function Analiz() {
   }, [tumFisler, donem, geri]);
   /** Bütçe aylıktır; yalnız içinde bulunulan ayda karşılaştırılır. */
   const butceler = useMemo(() => new Map(donem === "BU AY" && !geri ? butceDurumu(tumFisler, kategori_butce).map((b) => [b.ad, b.kalan]) : []), [tumFisler, kategori_butce, donem, geri]);
-  const { zamlar, sorular } = useMemo(() => fiyatDefteri(tumFisler, kararlar), [tumFisler, kararlar]);
-  const urunAc = useCallback((id: string) => router.push({ pathname: "/urun", params: { id } }), [router]);
   useFocusEffect(useCallback(() => kaydirma.current?.scrollTo({ y: 0, animated: false }), []));
 
   if (!isFislerLoaded && tumFisler.length === 0) return <Yukleniyor />;
@@ -138,15 +134,6 @@ export default function Analiz() {
           ))}
         </View>
       )}
-      <View>
-        <View style={s.baslikSatiri}>
-          <Yazi boy={18} kalin="kalin" accessibilityRole="header">Zam gelenler</Yazi>
-          <Dugme metin="Fiyatlar" boy="kucuk" bas={() => router.push("/fiyatlar")} />
-        </View>
-        {zamlar.slice(0, 3).map((zam) => <ZamSatiri key={zam.urun.id} zam={zam} ac={urunAc} />)}
-        {zamlar.length === 0 && <Yazi boy={16} renk={RENK.soluk}>Aynı ürünü yeniden alıp daha çok ödediğinde burada görürsün.</Yazi>}
-        {sorular.length > 0 && <Yazi boy={14} renk={RENK.soluk} style={s.butceNotu}>{sorular.length} üründe emin olamadık, Fiyatlar sayfasında soruyoruz.</Yazi>}
-      </View>
     </ScrollView>
   );
 }

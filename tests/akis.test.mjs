@@ -1,13 +1,14 @@
 // Hesap ve fiş akışları: oturum kapanması, bütün verileri silme, bekleyen fotoğraflar, sunucuya yollama.
 import assert from "node:assert/strict";
-import { beforeEach, test } from "node:test";
+import { after, beforeEach, test } from "node:test";
 
 import { kisi, oturum, t } from "./yardimci/taklit.mjs";
 
 const { useStore } = await import("../lib/veri/useStore.ts");
 const { dinle, herSeyiSil } = await import("../lib/veri/oturum.ts");
-const { cekimEkle, cekimiKaydet, kuyruguGetir } = await import("../lib/veri/cekimler.ts");
+const { cekimEkle, cekimiKaydet, kuyruguGetir, taslagiYaz } = await import("../lib/veri/cekimler.ts");
 const { fisiOku } = await import("../lib/veri/fisOku.ts");
+const { odemeYaz, odendi } = await import("../lib/veri/islemler.ts");
 
 const s = useStore.getState;
 const bekle = (ms = 5) => new Promise((c) => setTimeout(c, ms));
@@ -19,6 +20,7 @@ const ac = (user, durum = {}) => {
   kapat = dinle();
   oturum(user);
 };
+after(() => kapat()); // bekleyen sayaç testi açık tutmasın
 beforeEach(() => {
   kapat();
   s().sifirla();
@@ -93,6 +95,11 @@ test("çekilen fiş okunur, kaydedilince deftere geçer ve fotoğrafı silinir",
   assert.deepEqual([okunan.magazaAdi, okunan.toplamTutar, okunan.urunler.map((u) => u.fiyat)], ["Bim", 45.9, [45.9, 0]]); // sınırı aşan fiyat okunmamış sayılır
   cekimiKaydet(id, { magaza: "Bim", tarih: "01.12.2026", kategori: "Market", toplam: 45.9 }, okunan.urunler);
   assert.deepEqual([s().kuyruk.length, s().tumFisler.length, t.bekleyen.size], [0, 1, 0]);
+  // Kategorisi düzeltilen ürün bir daha okununca düzeltilmiş hâliyle gelir.
+  cekimiKaydet(undefined, { magaza: "Bim", tarih: "02.12.2026", kategori: "Market", toplam: 45.9 }, [{ ...okunan.urunler[0], kategori: "Atıştırmalık/İçecek" }]);
+  await cekimEkle({ uri: "y" });
+  await bekle(20);
+  assert.equal(s().kuyruk[0].fis.urunler[0].kategori, "Atıştırmalık/İçecek");
 });
 
 test("sunucuya yollama: süre fotoğrafın boyuna göre uzar, silinen fiş yollanmaz, hata türü ayrılır", async (c) => {
@@ -118,4 +125,22 @@ test("sunucuya yollama: süre fotoğrafın boyuna göre uzar, silinen fiş yolla
   await assert.rejects(fisiOku(foto, new AbortController().signal), { tur: "baglanti", message: /İnternet yok/ });
   s().profilYaz({ oturumDustu: true });
   await assert.rejects(fisiOku(foto, new AbortController().signal), { tur: "baglanti", message: /oturumun kapalı/ });
+});
+
+test("art arda okunan fişlerde kategori düzeltmesi, düzeltilmemiş ötekilere de geçer", () => {
+  const taslak = (kategori) => ({ magazaAdi: "Şok", tarih: "01.12.2026", toplamTutar: 10, kategori: "Market", urunler: [{ ad: "Islak Mendil", fiyat: 10, kategori }] });
+  const cekim = (id) => ({ id, an: 1, foto: null, fis: taslak("Diğer") });
+  s().kuyruguYaz(() => [cekim("1"), cekim("2"), cekim("3")]);
+  taslagiYaz("3", { urunler: [{ ad: "Islak Mendil", fiyat: 10, kategori: "Sağlık" }] });
+  cekimiKaydet("1", { magaza: "Şok", tarih: "01.12.2026", kategori: "Market", toplam: 10 }, taslak("Temizlik").urunler);
+  assert.deepEqual(s().kuyruk.map((c) => [c.id, c.fis.urunler[0].kategori]), [["2", "Temizlik"], ["3", "Sağlık"]]);
+  s().kuyruguYaz(() => []);
+});
+
+test("son taksit ödenince ödeme listeden kalkar, harcaması kalır", () => {
+  odemeYaz("t", { ad: "Telefon", tutar: 2000, kategori: "Teknoloji", siklik: "ay", ilk: "05.11.2026", kez: 2 });
+  odendi("t", new Date(2026, 10, 5), 2000, "05.11.2026");
+  assert.equal(s().ayarlar.duzenli.t.son, "05.11.2026");
+  odendi("t", new Date(2026, 11, 5), 2000, "05.12.2026");
+  assert.deepEqual([s().ayarlar.duzenli.t, s().tumFisler.map((f) => [f.magaza_adi, f.urunler[0].ad])], [undefined, [["Telefon", "Genel Harcama"], ["Telefon", "Genel Harcama"]]]);
 });

@@ -114,5 +114,9 @@ test("baştan okutulan fişte fiyatı daha çok okunan kalır, vazgeçilince ön
   // Okunamazsa ekranda hata görünür, eldeki okuma kaybolmaz.
   assert.deepEqual(oncekineDonen(okumaBitti(sirada, { hata: "Okunamadı." })), eski);
   assert.deepEqual(okumaBitti(cekim("b"), { fis }), { ...cekim("b"), fis });
+  // Yeniden okunan fiş düzeltilmemiş sayılır; öncekinde kalınırsa düzeltmeler korunur.
+  const duzeltilen = { ...eski, elle: true as const };
+  assert.equal(okumaBitti(bastanOkunacak(duzeltilen), { fis: okunan }).elle, undefined);
+  assert.deepEqual(okumaBitti(bastanOkunacak(duzeltilen), { fis: { ...fis, urunler: [] } }), duzeltilen);
   assert.deepEqual(bastanOkunacak({ ...eski, foto: null }), { ...eski, foto: null }); // fotoğrafı yoksa okutulamaz
 });

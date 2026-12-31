@@ -24,7 +24,7 @@
   olduğundan emin değilse sana sorar, cevabını unutmaz.
 - **Bütçeni izler:** Bu ay ne kadar harcadığını, ne kadar kaldığını ve geçen ayın aynı gününe göre farkı gösterir.
   Kategorilere ayrı bütçe de verebilirsin.
-- **Düzenli ödemeleri hatırlatır:** Kira, fatura ve aboneliklerin günü gelince ana sayfada çıkar, "Ödedim" deyince
+- **Düzenli ödemeleri hatırlatır:** Kira, fatura, abonelik ve taksitlerin günü gelince ana sayfada çıkar, "Ödedim" deyince
   harcamalarına eklenir.
 - **Paranın yerini gösterir:** Haftayı, ayı ve yılı öncekiyle kıyaslar, harcamayı kategorilere ayırır; geçmiş dönemlere
   de bakabilirsin.

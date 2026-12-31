@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { aramaMetni, ayOzeti, birikim, butceDurumu, butceNotu, butceToplami, donemFisleri, donemGunu, enCokGeri, fisSirala, fisteAra, fiyatOnerisi, duzenlenmisToplam, gruplaDagilim, butceAzaldi, kategoriDagilimi, mukerrerBul, sonYediGun, urundeAra } from "../lib/istatistik.ts";
+import { aramaMetni, ayOzeti, birikim, butceDurumu, butceNotu, butceToplami, donemFisleri, donemGunu, enCokGeri, fisSirala, fisteAra, fiyatOnerisi, duzenlenmisToplam, gruplaDagilim, butceAzaldi, kategoriDagilimi, mukerrerBul, urundeAra } from "../lib/istatistik.ts";
 import { miktarAl, miktarMetni, miktarOku, paraGirdi, paraOku, paraYaz, sigacakBoy, TUTAR_EN_COK, tutarOlur } from "../lib/para.ts";
 import { ayBasligi, fisTarihiOlur, gunAy, haftaBasi, tarihOku, tarihYaz } from "../lib/tarih.ts";
 
@@ -56,14 +56,11 @@ test("ay karşılaştırması aynı güne kadar yapılır, ocakta yıl döner", 
   assert.equal(ayOzeti([], new Date()).durum, "yok");
 });
 
-test("dönem ve son yedi gün", () => {
+test("dönemin fişleri", () => {
   const bugun = new Date(2026, 11, 26);
   const liste = [f("a", "21.12.2026", 10), f("b", "20.12.2026", 20), f("c", "01.12.2026", 5), f("d", "bozuk", 99), f("e", "28.12.2026", 7)];
   assert.deepEqual(donemFisleri(liste, "BU HAFTA", bugun).map((x) => x.id), ["a"]);
   assert.equal(donemFisleri(liste, "BU AY", bugun).length, 4);
-  const g = sonYediGun(liste, bugun);
-  assert.deepEqual(g.map((x) => x.tutar), [20, 10, 0, 0, 0, 0, 0]);
-  assert.equal(g[6].gun.getDate(), 26);
 });
 
 test("kategori dağılımı fiş toplamına eşittir", () => {

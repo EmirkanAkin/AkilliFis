@@ -60,7 +60,10 @@ export default function Harcamalar() {
   return (
     <View style={[s.ekran, { paddingTop: top + 18 }]}>
       <View style={s.ust}>
-        <Yazi boy={26} kalin="baslik" accessibilityRole="header">Harcamalar</Yazi>
+        <View style={s.baslik}>
+          <Yazi boy={26} kalin="baslik" accessibilityRole="header">Harcamalar</Yazi>
+          {!bos && <Dugme metin="Fiyatlar" ikon="etiket" boy="kucuk" etiket="Ürün fiyatları" bas={() => router.push("/fiyatlar")} />}
+        </View>
         {!bos && <AramaKutusu etiket="Mağaza ya da ürün ara" deger={arama} yaz={setArama} />}
       </View>
       {bos ? (
@@ -119,6 +122,7 @@ export default function Harcamalar() {
 const s = StyleSheet.create({
   ekran: { flex: 1, backgroundColor: RENK.zemin },
   ust: { gap: 12, paddingHorizontal: KENAR },
+  baslik: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: -6 },
   bos: { flex: 1, paddingHorizontal: KENAR },
   haplar: { flexGrow: 0, flexShrink: 0, marginTop: 12 },
   haplarIc: { gap: 8, paddingHorizontal: KENAR },

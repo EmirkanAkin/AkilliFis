@@ -1,7 +1,7 @@
 import * as Haptics from "expo-haptics";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { gunMetni, type Siradaki } from "../../lib/odeme";
+import { gunMetni, kalanTaksit, type Siradaki } from "../../lib/odeme";
 import { paraKisa } from "../../lib/para";
 import { RENK } from "../../lib/tema";
 import { odendi } from "../../lib/veri/islemler";
@@ -12,6 +12,7 @@ import { odemeTarihi } from "./OdemeOnayi";
 /** Düzenli ödeme satırı. `ode`: tutarı sormak gerekince çağrılır; verilmezse "Ödedim" düğmesi görünmez. */
 export function OdemeSatiri({ siradaki, bas, ode }: { siradaki: Siradaki; bas: () => void; ode?: () => void }) {
   const { id, odeme, gun, kalanGun } = siradaki;
+  const taksit = kalanTaksit(odeme);
   const odedim = () => {
     if (!odeme.tutar) return ode!();
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -23,7 +24,7 @@ export function OdemeSatiri({ siradaki, bas, ode }: { siradaki: Siradaki; bas: (
         <KategoriTasi kategori={odeme.kategori} />
         <View style={s.esnek}>
           <Yazi boy={16} kalin="kalin" numberOfLines={1}>{odeme.ad}</Yazi>
-          <Yazi boy={14} renk={kalanGun < 0 ? RENK.hata : RENK.soluk} numberOfLines={1}>{gunMetni(siradaki)}{odeme.siklik === "yil" ? ", yılda bir" : ""}</Yazi>
+          <Yazi boy={14} renk={kalanGun < 0 ? RENK.hata : RENK.soluk} numberOfLines={2}>{gunMetni(siradaki)}{odeme.siklik === "yil" ? ", yılda bir" : taksit === 1 ? ", son taksit" : taksit ? `, ${taksit} taksit kaldı` : ""}</Yazi>
         </View>
         <Yazi kalin="kalin" renk={odeme.tutar ? RENK.yazi : RENK.soluk}>{odeme.tutar ? `${paraKisa(odeme.tutar)} TL` : "Değişiyor"}</Yazi>
       </Pressable>

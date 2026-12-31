@@ -13,7 +13,7 @@ import { KENAR, RENK } from "../lib/tema";
 import { odemeSil, odemeYaz } from "../lib/veri/islemler";
 import { useStore } from "../lib/veri/useStore";
 
-/** Kira, fatura ve abonelikler: sıradaki günleri ve tutarları. */
+/** Kira, fatura, abonelik ve taksitler: sıradaki günleri ve tutarları. */
 export default function DuzenliOdemeler() {
   const router = useRouter();
   const { bottom } = useSafeAreaInsets();
@@ -30,7 +30,7 @@ export default function DuzenliOdemeler() {
     <View style={s.ekran}>
       <UstBar baslik="Düzenli ödemeler" geri={() => router.back()} />
       {liste.length === 0 ? (
-        <BosDurum baslik="Düzenli ödemen yok" metin="Kira, fatura ve aboneliklerini bir kez yaz. Günü gelince ana sayfada hatırlatırız, “Ödedim” deyince harcamalarına eklenir." />
+        <BosDurum baslik="Düzenli ödemen yok" metin="Kira, fatura, abonelik ve taksitlerini bir kez yaz. Günü gelince ana sayfada hatırlatırız, “Ödedim” deyince harcamalarına eklenir." />
       ) : (
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.icerik}>
           <Yazi boy={16} renk={RENK.soluk}>{kalan}</Yazi>

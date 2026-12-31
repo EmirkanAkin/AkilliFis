@@ -1,6 +1,7 @@
 // Bekleyen fişlerin yaşam döngüsü: çekilir, sırası gelince okunur, kontrol edilip kaydedilir ya da silinir.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
+import { hatirla } from "../hatirla";
 import { bekleyenDosyalar, bekleyenleriTemizle, fotografiAl, fotoSakla, fotoSil, fotoVar, pdfAl } from "./dosya";
 import { fisKaydet, type YeniFis } from "./fisler";
 import { fisiOku } from "./fisOku";
@@ -14,11 +15,13 @@ const s = useStore.getState;
 const depo = kuyrukDeposu(AsyncStorage, () => s().baglantiYaz("Telefona kaydedilemedi. Depolama alanı dolmuş olabilir."));
 const degistir = (id: string, yeni: (c: Cekim) => Cekim) => s().kuyruguYaz((k) => k.map((c) => (c.id === id ? yeni(c) : c)));
 
+const hatirlat = (fis: Taslak) => hatirla(fis, s().tumFisler, s().ayarlar.kararlar);
+
 const okur = okuyucu({
   kuyruk: () => s().kuyruk,
   izin: () => s().fotoBilgisi,
   oku: fisiOku,
-  bitti: (id, sonuc) => degistir(id, (c) => okumaBitti(c, sonuc)),
+  bitti: (id, sonuc) => degistir(id, (c) => okumaBitti(c, "fis" in sonuc ? { fis: hatirlat(sonuc.fis) } : sonuc)),
   durum: (okuma) => s().okumaYaz(okuma),
 });
 /** Bekleyen fiş varsa hemen okumayı dener. */
@@ -84,7 +87,7 @@ export function oncekineDon(id: string) {
   okur.birak(id);
   degistir(id, oncekineDonen);
 }
-export const taslagiYaz = (id: string, veri: Partial<Taslak>) => degistir(id, (c) => (c.fis ? { ...c, fis: { ...c.fis, ...veri } } : c));
+export const taslagiYaz = (id: string, veri: Partial<Taslak>) => degistir(id, (c) => (c.fis ? { ...c, elle: true, fis: { ...c.fis, ...veri } } : c));
 
 const cikar = (id: string) => s().kuyruguYaz((k) => k.filter((c) => c.id !== id));
 export function cekimSil(id: string) {
@@ -98,6 +101,8 @@ export function cekimiKaydet(id: string | undefined, fis: YeniFis, urunler: FisU
   const fisId = fisKaydet(fis, urunler);
   const foto = s().kuyruk.find((c) => c.id === id)?.foto;
   if (id) cikar(id);
+  // Art arda çekilenler bu fişten önce okunmuş olabilir; buradaki düzeltmeler onlara da geçer.
+  s().kuyruguYaz((k) => k.map((c) => (c.fis && !c.elle ? { ...c, fis: hatirlat(c.fis) } : c)));
   if (!foto) return;
   try {
     if (s().fotoSakla) return fotoSakla(foto, fisId);

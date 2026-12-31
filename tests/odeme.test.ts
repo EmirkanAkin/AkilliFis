@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ayinKalani, gunMetni, odemeleriSirala, siradakiGun, yaklasanlar, type Odeme } from "../lib/odeme.ts";
+import { ayinKalani, gunMetni, kalanTaksit, odemeleriSirala, siradakiGun, yaklasanlar, type Odeme } from "../lib/odeme.ts";
 import { tarihYaz } from "../lib/tarih.ts";
 
 const o = (ilk: string, ek: Partial<Odeme> = {}): Odeme => ({ ad: "Kira", tutar: 15000, kategori: "Kira/Ev", siklik: "ay", ilk, ...ek });
@@ -28,4 +28,18 @@ test("yaklaşan ve geciken ödemeler, günü en yakın olan başta", () => {
 
 test("ayın kalanı: gecikenler dahil, tutarı değişen ayrı sayılır", () => {
   assert.deepEqual(ayinKalani({ a: o("20.11.2026", { tutar: 100.5 }), b: o("30.12.2026", { tutar: 0 }), c: o("01.01.2027"), d: o("28.12.2026", { tutar: 50, son: "28.12.2026" }) }, BUGUN), { toplam: 201, belirsiz: 1 });
+});
+
+test("ayın kalanı: bütçeden düşülürken önceki aydan kalan sayılmaz", () => {
+  const hepsi = { a: o("20.11.2026", { tutar: 100 }), b: o("30.12.2026", { tutar: 0 }), c: o("15.10.2026", { tutar: 40, son: "15.12.2026" }) };
+  assert.deepEqual(ayinKalani(hepsi, BUGUN, false), { toplam: 100, belirsiz: 1 });
+});
+
+test("taksit son ödemeden sonra biter", () => {
+  let x = o("31.12.2026", { kez: 3 });
+  const gunler = [];
+  while (siradakiGun(x)) { gunler.push([gun(x), kalanTaksit(x)]); x = { ...x, son: gun(x) }; }
+  assert.deepEqual(gunler, [["31.12.2026", 3], ["31.01.2027", 2], ["28.02.2027", 1]]);
+  assert.deepEqual([kalanTaksit(x), kalanTaksit(o("31.12.2026")), odemeleriSirala({ x }, BUGUN)], [0, 0, []]);
+  assert.deepEqual(ayinKalani({ x: o("30.11.2026", { tutar: 10, kez: 1 }) }, BUGUN), { toplam: 10, belirsiz: 0 });
 });

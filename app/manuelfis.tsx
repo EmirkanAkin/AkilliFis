@@ -1,6 +1,6 @@
 import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -14,6 +14,7 @@ import { TakvimModal } from "../components/ortak/TakvimModal";
 import { UrunPenceresi } from "../components/fis/UrunPenceresi";
 import { UyariModal } from "../components/ortak/UyariModal";
 import { cekimiKaydet } from "../lib/veri/cekimler";
+import { magazaKategorisi, magazaOnerileri } from "../lib/hatirla";
 import { mukerrerBul } from "../lib/istatistik";
 import type { FisUrunu } from "../lib/veri/kayit";
 import { kurusla, paraGirdi, paraOku, paraYaz, tutarOlur } from "../lib/para";
@@ -29,12 +30,16 @@ export default function ManuelEkle() {
   const foto = useStore((d) => d.kuyruk.find((c) => c.id === cekim)?.foto);
   const geri = useGeri();
   const { bottom } = useSafeAreaInsets();
+  const tumFisler = useStore((d) => d.tumFisler);
   const [magaza, setMagaza] = useState("");
   const [miktar, setMiktar] = useState("");
   /** Tutarı kullanıcı yazdı; ürün eklenince değişmez. */
   const [elleTutar, setElleTutar] = useState(false);
   const [tarih, setTarih] = useState(() => tarihYaz(new Date()));
-  const [kategori, setKategori] = useState("");
+  /** Seçilmediyse mağazanın son kategorisi gelir. */
+  const [secilen, setSecilen] = useState("");
+  const kategori = secilen || magazaKategorisi(tumFisler, magaza) || "";
+  const oneriler = magazaOnerileri(tumFisler, magaza);
   const [urunler, setUrunler] = useState<FisUrunu[]>([]);
   const [secim, setSecim] = useState<"tarih" | "kategori" | null>(null);
   const [acikUrun, setAcikUrun] = useState<number | "yeni" | null>(null);
@@ -52,13 +57,13 @@ export default function ManuelEkle() {
   const urunToplami = kurusla(urunler.reduce((t, u) => t + u.fiyat, 0));
   // Yazılanlar sormadan silinmesin.
   const dolu = miktar !== "" || magaza.trim() !== "" || urunler.length > 0;
-  const cikisiSor = useCallback(() => setCikiyor(true), []);
+  const cikisiSor = () => setCikiyor(true);
   useGeriTusu(cikisiSor, dolu);
   const eksikler = [!tutarOlur(toplam) && "tutar", !magaza.trim() && "mağaza", !kategori && "kategori"].filter(Boolean);
 
   const kaydet = (mukerrereRagmen = false) => {
     if (eksikler.length) return;
-    if (!mukerrereRagmen && mukerrerBul(useStore.getState().tumFisler, { magaza, tarih, toplam })) return setMukerrer(true);
+    if (!mukerrereRagmen && mukerrerBul(tumFisler, { magaza, tarih, toplam })) return setMukerrer(true);
     setMukerrer(false);
     cekimiKaydet(cekim, { magaza, tarih, kategori, toplam }, urunler);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -71,7 +76,10 @@ export default function ManuelEkle() {
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.icerik}>
         {cekim && foto && <FisFotosu foto={foto} nerede={{ cekim }} />}
         <Girdi etiket="Tutar" value={miktar} onChangeText={tutarYaz} keyboardType="decimal-pad" placeholder="0,00" maxLength={14} birim="TL" style={s.buyuk} />
-        <Girdi etiket="Mağaza" value={magaza} onChangeText={setMagaza} autoCapitalize="words" maxLength={80} placeholder="Örn. Migros" />
+        <View style={s.magaza}>
+          <Girdi etiket="Mağaza" value={magaza} onChangeText={setMagaza} autoCapitalize="words" maxLength={80} placeholder="Örn. Migros" />
+          {oneriler.length > 0 && <View style={s.oneriler}>{oneriler.map((ad) => <Dugme key={ad} metin={ad} boy="kucuk" bas={() => { Keyboard.dismiss(); setMagaza(ad); }} />)}</View>}
+        </View>
         <SecimKutusu etiket="Tarih" bas={() => ac("tarih")}>
           <Yazi boy={16} kalin="orta">{gunAyYil(tarih)}</Yazi>
         </SecimKutusu>
@@ -96,7 +104,7 @@ export default function ManuelEkle() {
       </View>
 
       <TakvimModal acik={secim === "tarih"} tarih={tarih} sec={setTarih} kapat={() => setSecim(null)} />
-      <KategoriSecici acik={secim === "kategori"} baslik="Harcamanın kategorisi" secili={kategori} sec={setKategori} kapat={() => setSecim(null)} />
+      <KategoriSecici acik={secim === "kategori"} baslik="Harcamanın kategorisi" secili={kategori} sec={setSecilen} kapat={() => setSecim(null)} />
       {acikUrun === "yeni" && <UrunPenceresi kategori={kategori} kaydet={(u) => urunleriYaz([...urunler, u])} kapat={() => setAcikUrun(null)} />}
       {typeof acikUrun === "number" && (
         <UrunPenceresi
@@ -122,6 +130,8 @@ const s = StyleSheet.create({
   ekran: { flex: 1, backgroundColor: RENK.zemin },
   icerik: { gap: 18, paddingHorizontal: KENAR, paddingTop: 6, paddingBottom: 24 },
   buyuk: { minHeight: 66, fontSize: 30 },
+  magaza: { gap: 10 },
+  oneriler: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   urunler: { gap: 10 },
   kagit: { paddingTop: 10, paddingBottom: 6 },
   fark: { flexDirection: "row", alignItems: "center", gap: 12 },

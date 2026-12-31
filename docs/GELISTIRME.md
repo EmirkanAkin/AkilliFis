@@ -33,7 +33,7 @@ EXPO_PUBLIC_EMULATOR=127.0.0.1 EXPO_PUBLIC_FIREBASE_API_KEY=demo EXPO_PUBLIC_FIR
 | --- | --- |
 | [`app`](../app) | Ekranlar (Expo Router, React Native 0.88) |
 | [`components`](../components) | Parçalar: `ortak` (menü, düğme, pencere), `fis` (fiş kâğıdı ve satırları), `fiyat` (ürün fiyatları), `odeme` (düzenli ödemeler), `giris` (ilk açılış) |
-| [`lib`](../lib) | Renkler ([`tema.ts`](../lib/tema.ts)); para, tarih ve istatistik hesapları; fiyat geçmişi ([`fiyat.ts`](../lib/fiyat.ts)), düzenli ödemeler ([`odeme.ts`](../lib/odeme.ts)) |
+| [`lib`](../lib) | Renkler ([`tema.ts`](../lib/tema.ts)); para, tarih ve istatistik hesapları; fiyat geçmişi ([`fiyat.ts`](../lib/fiyat.ts)), düzenli ödemeler ([`odeme.ts`](../lib/odeme.ts)), kategori ve mağaza hatırlama ([`hatirla.ts`](../lib/hatirla.ts)) |
 | [`lib/veri`](../lib/veri) | Durum (Zustand), telefondaki kayıt ([`kayit.ts`](../lib/veri/kayit.ts)), Firebase ve eşitleme ([`esitle.ts`](../lib/veri/esitle.ts), [`ayarlar.ts`](../lib/veri/ayarlar.ts)) |
 | [`lib/veri/cekimler.ts`](../lib/veri/cekimler.ts) | Bekleyen fişler: kuyruk ([`kuyruk.ts`](../lib/veri/kuyruk.ts)), sırayla okuma ([`okuyucu.ts`](../lib/veri/okuyucu.ts)) ve dosyalar ([`dosya.ts`](../lib/veri/dosya.ts)) |
 | [`eklentiler`](../eklentiler) | APK derlenirken çalışan Expo eklentisi: fotoğrafları telefonun Google yedeğinden çıkarır |
