@@ -1,6 +1,6 @@
 {
-  "runtime": "2",
-  "ayar": "f0d5455591e7ce10",
+  "runtime": "3",
+  "ayar": "43c6b1078879fd41",
   "parcalar": [
     "@expo/dom-webview@58.0.2",
     "@expo/log-box@58.0.16",

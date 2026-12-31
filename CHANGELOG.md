@@ -1,3 +1,11 @@
+## 3.2.0
+
+Yeni APK gerekir; eskisinin üzerine kur, kayıtların durur.
+
+- Yeni simge: fişin yırtık kenarı onay işaretine dönüşür. Açılış ekranı da yenilendi.
+- Android 13 ve sonrasında simge, istersen duvar kâğıdının rengine boyanır.
+- Simgenin altında "AkıllıFiş" yazar.
+
 ## 3.1.1
 
 Uygulama içinden gelir, yeni APK gerekmez.

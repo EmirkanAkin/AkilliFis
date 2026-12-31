@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "AkilliFis",
+    "name": "AkıllıFiş",
     "slug": "AkilliFis",
-    "version": "3.1.1",
+    "version": "3.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "akillifis",
@@ -16,8 +16,9 @@
     "android": {
       "backgroundColor": "#101110",
       "adaptiveIcon": {
-        "backgroundColor": "#1C1C1C",
-        "foregroundImage": "./assets/images/icon-on.png"
+        "backgroundColor": "#101110",
+        "foregroundImage": "./assets/images/icon-on.png",
+        "monochromeImage": "./assets/images/icon-tek.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.emirkanakin.AkilliFis",
@@ -73,7 +74,7 @@
         "projectId": "6080756d-8474-490b-9306-f3834119dc0b"
       }
     },
-    "runtimeVersion": "2",
+    "runtimeVersion": "3",
     "updates": {
       "url": "https://u.expo.dev/6080756d-8474-490b-9306-f3834119dc0b",
       "checkAutomatically": "ON_LOAD",

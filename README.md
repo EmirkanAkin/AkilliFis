@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/images/splash.png" width="96" alt="AkıllıFiş simgesi">
+<img src="docs/media/simge.webp" width="96" alt="AkıllıFiş simgesi">
 
 # AkıllıFiş
 

@@ -40,6 +40,7 @@ EXPO_PUBLIC_EMULATOR=127.0.0.1 EXPO_PUBLIC_FIREBASE_API_KEY=demo EXPO_PUBLIC_FIR
 | [`eklentiler`](../eklentiler) | Derleme sırasında çalışanlar: `yedek.js` fotoğrafları telefonun Google yedeğinden çıkarır, `decode-uri.js` paketteki bir kütüphanenin yerine geçer |
 | [`scripts`](../scripts) | Telefon güncellemesi gönderme ve yeni APK gerekip gerekmediğinin denetimi |
 | [`tests`](../tests) | `birim` hesap ve kayıt, `emulator` Firestore emülatörü isteyenler, `yardimci` ikisinin ortak parçaları |
+| [`assets`](../assets) | Yazı tipi ve simgeler. `logo` içindeki SVG'ler asıl çizimdir (`simge-kucuk.svg` en küçük boylar için); `images` içindeki PNG'ler onlardan üretilir |
 | [`sunucu`](../sunucu) | Vercel'de çalışan fiş okuma işlevi ve kendi testleri |
 | [`firebase`](../firebase) | Kimin neyi okuyup yazabileceği |
 
