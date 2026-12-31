@@ -21,11 +21,30 @@ export const ZamSatiri = memo(function ZamSatiri({ zam, ac }: { zam: Zam; ac: (i
       <KategoriTasi kategori={urun.kategori} />
       <View style={s.esnek}>
         <Yazi boy={16} kalin="kalin" numberOfLines={1}>{urun.ad}</Yazi>
-        <Yazi boy={14} renk={RENK.soluk} numberOfLines={2}>{onceki.magaza} {birimFiyatYaz(onceki)} → {simdi.magaza} {birimFiyatYaz(simdi)}</Yazi>
+        <Yazi boy={14} renk={RENK.soluk} numberOfLines={2}>{simdi.magaza}, {birimFiyatYaz(onceki)} → {birimFiyatYaz(simdi)}</Yazi>
       </View>
       <View style={s.sag}>
         <Yazi boy={16} kalin="kalin" renk={RENK.hata} style={s.rakam}>{yuzdeYaz(yuzde)}</Yazi>
         <Yazi boy={13} renk={RENK.soluk} style={s.rakam}>+{paraYaz(fark)} TL</Yazi>
+      </View>
+    </Pressable>
+  );
+});
+
+/** Başka mağazada daha ucuza bulunan ürün. */
+export const FarkSatiri = memo(function FarkSatiri({ zam, ac }: { zam: Zam; ac: (id: string) => void }) {
+  const { urun, onceki, fark } = zam;
+  const [simdi] = urun.alislar;
+  return (
+    <Pressable accessibilityRole="button" onPress={() => { titret(); ac(urun.id); }} style={({ pressed }) => [s.satir, pressed && s.basili]}>
+      <KategoriTasi kategori={urun.kategori} />
+      <View style={s.esnek}>
+        <Yazi boy={16} kalin="kalin" numberOfLines={1}>{urun.ad}</Yazi>
+        <Yazi boy={14} renk={RENK.soluk} numberOfLines={2}>{simdi.magaza} {birimFiyatYaz(simdi)}, {onceki.magaza} {birimFiyatYaz(onceki)}</Yazi>
+      </View>
+      <View style={s.sag}>
+        <Tutar deger={fark} />
+        <Yazi boy={13} renk={RENK.soluk}>fark</Yazi>
       </View>
     </Pressable>
   );

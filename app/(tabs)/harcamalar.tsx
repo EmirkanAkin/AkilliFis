@@ -10,7 +10,7 @@ import { FisSatiri } from "../../components/fis/Satirlar";
 import { kategoriAdi } from "../../lib/kategoriler";
 import { aramaMetni, fisteAra } from "../../lib/istatistik";
 import { paraOku } from "../../lib/para";
-import { ayBasligi } from "../../lib/tarih";
+import { ayBasligi, gunBasligi } from "../../lib/tarih";
 import { KENAR, MENU_YERI, RENK } from "../../lib/tema";
 import { useStore, type Fis } from "../../lib/veri/useStore";
 
@@ -34,21 +34,24 @@ export default function Harcamalar() {
   // Seçili kategorinin son fişi silinirse "Tümü"ne döner.
   const filtre = kategoriler.includes(secilen) ? secilen : TUMU;
 
-  const aylar = useMemo(() => {
+  const gunler = useMemo(() => {
     const aranan = aramaMetni(gecikmeli.trim());
-    const harita = new Map<string, { ay: string; toplam: number; data: { fis: Fis; bulunan?: string }[] }>();
+    const aylar = new Map<string, number>();
+    const harita = new Map<string, { gun: string; ay: string; ayBasi: boolean; toplam: number; data: { fis: Fis; bulunan?: string }[] }>();
     for (const f of tumFisler) {
       const kategori = kategoriAdi(f.kategori);
       if (filtre !== TUMU && kategori !== filtre) continue;
       const uyan = fisteAra(f, kategori, aranan);
       if (!uyan) continue;
       const ay = ayBasligi(f.tarih);
-      const grup = harita.get(ay) ?? { ay, toplam: 0, data: [] };
+      const grup = harita.get(f.tarih) ?? { gun: gunBasligi(f.tarih), ay, ayBasi: !aylar.has(ay), toplam: 0, data: [] };
+      const t = paraOku(f.toplam_tutar) ?? 0;
       grup.data.push({ fis: f, bulunan: uyan.urun });
-      grup.toplam += paraOku(f.toplam_tutar) ?? 0;
-      harita.set(ay, grup);
+      grup.toplam += t;
+      aylar.set(ay, (aylar.get(ay) ?? 0) + t);
+      harita.set(f.tarih, grup);
     }
-    return [...harita.values()];
+    return [...harita.values()].map((g) => ({ ...g, ayToplami: aylar.get(g.ay)! }));
   }, [tumFisler, filtre, gecikmeli]);
   const fisAc = useCallback((id: string) => router.push({ pathname: "/urundetay", params: { id } }), [router]);
 
@@ -79,14 +82,22 @@ export default function Harcamalar() {
             })}
           </ScrollView>
           <SectionList
-            sections={aylar}
+            sections={gunler}
             keyExtractor={({ fis }) => fis.id}
-            renderItem={({ item }) => <FisSatiri {...item} ac={fisAc} sil={setSilinecekFisId} cizgili />}
+            renderItem={({ item }) => <FisSatiri {...item} ac={fisAc} sil={setSilinecekFisId} tarihsiz />}
             renderSectionHeader={({ section }) => (
-              <View style={s.ay}>
-                <Yazi boy={18} kalin="kalin" accessibilityRole="header">{section.ay}</Yazi>
-                <Tutar deger={section.toplam} renk={RENK.vurgu} />
-              </View>
+              <>
+                {section.ayBasi && (
+                  <View style={s.ay}>
+                    <Yazi boy={18} kalin="kalin" accessibilityRole="header">{section.ay}</Yazi>
+                    <Tutar deger={section.ayToplami} />
+                  </View>
+                )}
+                <View style={[s.gun, !section.ayBasi && s.gunCizgi]}>
+                  <Yazi boy={14} kalin="kalin" renk={RENK.soluk} accessibilityRole="header">{section.gun}</Yazi>
+                  {section.data.length > 1 && <Tutar deger={section.toplam} boy={14} renk={RENK.soluk} />}
+                </View>
+              </>
             )}
             ListHeaderComponent={<View style={s.not}><BaglantiNotu /></View>}
             ListEmptyComponent={<Yazi boy={16} renk={RENK.soluk} style={s.sonucYok}>Buna uyan harcama yok.</Yazi>}
@@ -114,6 +125,8 @@ const s = StyleSheet.create({
   hap: { height: 44, justifyContent: "center", paddingHorizontal: 16, borderRadius: 22, backgroundColor: RENK.panel },
   hapAktif: { backgroundColor: RENK.yazi },
   ay: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 12, paddingTop: 8, paddingBottom: 6, backgroundColor: RENK.zemin },
+  gun: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 12, paddingTop: 10 },
+  gunCizgi: { marginTop: 6, borderTopWidth: 1, borderTopColor: RENK.cizgi },
   not: { paddingTop: 12 },
   sonucYok: { paddingTop: 32, textAlign: "center" },
 });

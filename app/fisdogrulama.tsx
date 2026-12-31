@@ -79,6 +79,7 @@ function Kontrol({ id, fis, foto }: { id: string; fis: Taslak; foto: Foto | null
         {foto && <FisFotosu foto={foto} nerede={{ cekim: id }} />}
         <Kagit>
           <FisBasligi bilgi={{ magaza: magazaAdi, tarih, kategori }} duzelt={() => setBilgiAcik(true)} />
+          {urunler.length > 0 && <Yazi boy={13} renk={RENK.murekkepSoluk} style={s.ipucu}>Yanlış okunan ürüne dokun, düzelt.</Yazi>}
           {urunler.map((u, i) => {
             const satir = <UrunSatiri key={i} {...u} bas={() => setAcikUrun(i)} />;
             if (oneri?.sira !== i) return satir;
@@ -168,6 +169,7 @@ const s = StyleSheet.create({
   uyariMetni: { paddingTop: 6 },
   secenek: { flex: 1, minHeight: 54, justifyContent: "center", paddingHorizontal: 14, borderRadius: 13, borderWidth: 1, borderColor: RENK.uyariCizgi },
   secili: { backgroundColor: RENK.murekkep, borderColor: RENK.murekkep },
+  ipucu: { paddingTop: 4, paddingBottom: 2 },
   urunYok: { paddingVertical: 14 },
   yenidenOku: { marginTop: 10 },
   tutuyor: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 10 },

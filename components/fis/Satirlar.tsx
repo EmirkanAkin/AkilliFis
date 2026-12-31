@@ -21,11 +21,11 @@ export function KategoriTasi({ kategori, boy = 44, kagitta }: { kategori?: strin
 }
 
 /** `bulunan`: aramada eşleşen ürün; kategorinin yerinde yazar. */
-interface FisOzellik { fis: Fis; bulunan?: string; ac: (id: string) => void; sil: (id: string) => void; cizgili?: boolean }
+interface FisOzellik { fis: Fis; bulunan?: string; ac: (id: string) => void; sil: (id: string) => void; cizgili?: boolean; /** Gün başlığının altında tarih yinelenmez. */ tarihsiz?: boolean }
 /** Basılı tutmanın ekran okuyucudaki karşılığı: eylemler menüsünde "Sil". */
 const SIL_EYLEMI = [{ name: "sil", label: "Sil" }];
 /** Listelerdeki harcama satırı. Basılı tutunca silmeyi sorar. */
-export const FisSatiri = memo(function FisSatiri({ fis, bulunan, ac, sil, cizgili }: FisOzellik) {
+export const FisSatiri = memo(function FisSatiri({ fis, bulunan, ac, sil, cizgili, tarihsiz }: FisOzellik) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -38,7 +38,7 @@ export const FisSatiri = memo(function FisSatiri({ fis, bulunan, ac, sil, cizgil
       <KategoriTasi kategori={fis.kategori} />
       <View style={s.esnek}>
         <Yazi boy={16} kalin="kalin" numberOfLines={1}>{fis.magaza_adi || "Mağaza adı yok"}</Yazi>
-        <Yazi boy={14} renk={RENK.soluk} numberOfLines={1}>{bulunan ?? kategoriAdi(fis.kategori)}, {gunAy(fis.tarih)}</Yazi>
+        <Yazi boy={14} renk={RENK.soluk} numberOfLines={1}>{bulunan ?? kategoriAdi(fis.kategori)}{tarihsiz ? "" : `, ${gunAy(fis.tarih)}`}</Yazi>
       </View>
       <Tutar deger={fis.toplam_tutar} />
     </Pressable>

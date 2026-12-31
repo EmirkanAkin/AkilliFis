@@ -28,7 +28,7 @@ export function FisFotosu({ foto, nerede }: { foto: Foto; nerede: { cekim: strin
 
 const s = StyleSheet.create({
   kutu: { borderRadius: 18, overflow: "hidden", backgroundColor: RENK.panel },
-  foto: { height: 132 },
+  foto: { height: 110 },
   /** Fişin üstü görünür: mağaza ve tarih orada yazar. */
   gorsel: { position: "absolute", top: 0, left: 0, right: 0 },
   pdf: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingLeft: 16, paddingRight: 10 },

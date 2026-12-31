@@ -76,17 +76,49 @@ export function degisim(urun: Urun, sira = 0): Degisim | null {
   return { onceki, fark, yuzde: (fark / onceki.birimFiyat) * 100 };
 }
 /** "+%15", "-%4" ya da küçük farkta "+%0,4". */
-export const yuzdeYaz = (y: number) => `${y < 0 ? "-" : "+"}%${paraYaz(Math.abs(y), Math.abs(y) < 1 ? 1 : 0)}`;
+export const yuzdeYaz = (y: number) => `${y < 0 ? "-" : "+"}%${paraYaz(Math.abs(y), Math.round(Math.abs(y) * 10) < 10 ? 1 : 0)}`;
 
 const ZAM_AYI = 3;
+/** Bundan küçük artış zam sayılmaz. */
+export const ZAM_ORANI = 5;
+const MAGAZA_AYI = 2;
+const magazaAnahtari = (a: Alis) => a.magaza.trim().toLocaleLowerCase("tr-TR");
 export interface Zam extends Degisim { urun: Urun }
-/** Son üç ayda alınıp bir önceki alışından pahalıya gelenler; en çok artan başta. */
+/** Son üç ayda alınıp AYNI MAĞAZADAKİ bir önceki alışından belirgin pahalıya gelenler; en çok artan başta. */
 export function zamGelenler(urunler: Iterable<Urun>, bugun = new Date()): Zam[] {
   const sinir = new Date(bugun.getFullYear(), bugun.getMonth() - ZAM_AYI, bugun.getDate());
   return [...urunler].flatMap((urun) => {
-    const d = degisim(urun);
-    return d && d.fark > 0 && tarihOku(urun.alislar[0].tarih)! >= sinir ? [{ urun, ...d }] : [];
+    const [son] = urun.alislar;
+    const tarih = tarihOku(son.tarih);
+    if (!tarih || tarih < sinir) return [];
+    const magaza = magazaAnahtari(son);
+    const onceki = urun.alislar.find((a, i) => i > 0 && a.birim === son.birim && magazaAnahtari(a) === magaza);
+    const d = onceki && degisim({ ...urun, alislar: [son, onceki] });
+    return d && d.yuzde >= ZAM_ORANI ? [{ urun, ...d }] : [];
   }).sort((a, b) => b.yuzde - a.yuzde);
+}
+
+/** Son alışından belirgin ucuza satan başka mağaza: son iki ayda oradan alınan son fiyat. `onceki` ucuz olandır. */
+export function magazaFarklari(urunler: Iterable<Urun>, bugun = new Date()): Zam[] {
+  const sinir = new Date(bugun.getFullYear(), bugun.getMonth() - MAGAZA_AYI, bugun.getDate());
+  return [...urunler].flatMap((urun) => {
+    const [son] = urun.alislar;
+    const yeni = (a: Alis) => (tarihOku(a.tarih)?.getTime() ?? 0) >= sinir.getTime();
+    if (!yeni(son)) return [];
+    // Alışlar yeniden eskiye sıralı: her mağazanın ilk görüleni son fiyatıdır, sınırdan eskisine bakılmaz.
+    const gorulen = new Set([magazaAnahtari(son)]);
+    let ucuz: Alis | undefined;
+    for (const a of urun.alislar) {
+      if (a.birim !== son.birim || gorulen.has(magazaAnahtari(a))) continue;
+      if (!yeni(a)) break;
+      gorulen.add(magazaAnahtari(a));
+      if (a.birimFiyat > 0 && (!ucuz || a.birimFiyat < ucuz.birimFiyat)) ucuz = a;
+    }
+    if (!ucuz) return [];
+    const fark = kurusla(son.birimFiyat - ucuz.birimFiyat);
+    const yuzde = (fark / ucuz.birimFiyat) * 100;
+    return yuzde >= ZAM_ORANI ? [{ urun, onceki: ucuz, fark, yuzde }] : [];
+  }).sort((a, b) => b.fark - a.fark);
 }
 
 /** Son alışla aynı birimdeki en ucuz alış; eşitse en yenisi. */
@@ -152,13 +184,13 @@ export function ayir(kararlar: Kararlar, urunId: string, anahtar: string): Degis
 }
 
 /** Ekranların ortak hesabı; fişler ve cevaplar değişmedikçe yeniden yapılmaz. */
-export interface FiyatDefteri { urunler: Map<string, Urun>; zamlar: Zam[]; sorular: [Urun, Urun][] }
+export interface FiyatDefteri { urunler: Map<string, Urun>; zamlar: Zam[]; farklar: Zam[]; sorular: [Urun, Urun][] }
 let son: { fisler: Fis[]; kararlar: Kararlar; gun: string; defter: FiyatDefteri } | undefined;
 export function fiyatDefteri(fisler: Fis[], kararlar: Kararlar, bugun = new Date()): FiyatDefteri {
   const gun = bugun.toDateString();
   if (son?.fisler !== fisler || son.kararlar !== kararlar || son.gun !== gun) {
     const urunler = urunleriTopla(fisler, kararlar);
-    son = { fisler, kararlar, gun, defter: { urunler, zamlar: zamGelenler(urunler.values(), bugun), sorular: sorular(urunler, kararlar) } };
+    son = { fisler, kararlar, gun, defter: { urunler, zamlar: zamGelenler(urunler.values(), bugun), farklar: magazaFarklari(urunler.values(), bugun), sorular: sorular(urunler, kararlar) } };
   }
   return son.defter;
 }

@@ -152,6 +152,23 @@ export function kategoriDagilimi(fisler: FisOzeti[]) {
 
 /** Bu kategoriler fişindir: içindeki ürünler kendi kategorilerine dağılır, bütçesinde fişin tamamı sayılır. */
 export const FIS_BUTCESI = ["Market", "Alışveriş"];
+/** Her ay aşağı yukarı aynı gelenler; günlük harcamayı görünmez yapmasınlar diye Analiz'de ayrı durur. */
+export const SABIT_GIDERLER = ["Kira/Ev", "Fatura", "Abonelik"];
+export const sabitMi = (f: FisOzeti) => SABIT_GIDERLER.includes(f.kategori ?? "");
+/**
+ * İki katlı dağılım: Market ve Alışveriş fişinin tamamı üst satırda, içindeki ürün türleri `alt`ta.
+ * Üst satırların toplamı fişlerin toplamına eşittir; hiçbir para iki kez sayılmaz.
+ */
+export function gruplaDagilim(fisler: FisOzeti[]) {
+  const ustler = FIS_BUTCESI.flatMap((ad) => {
+    const icinde = fisler.filter((f) => f.kategori === ad);
+    return icinde.length ? [{ ad, tutar: topla(icinde), alt: kategoriDagilimi(icinde).filter((k) => k.ad !== ad).map((k) => ({ ad: k.ad, tutar: k.tutar })) }] : [];
+  });
+  const digerleri = kategoriDagilimi(fisler.filter((f) => !FIS_BUTCESI.includes(f.kategori ?? ""))).map((k) => ({ ad: k.ad, tutar: k.tutar, alt: [] as { ad: string; tutar: number }[] }));
+  return [...ustler, ...digerleri].sort((a, b) => b.tutar - a.tutar);
+}
+/** Bütçenin onda dokuzu harcandıysa uyarılır. */
+export const butceAzaldi = (harcanan: number, butce: number) => butce > 0 && harcanan <= butce && harcanan >= butce * 0.9;
 /** Yalnız ürünlerde bulunanlar; Market fişinin içindedir. */
 const URUN_BUTCESI = ["Sebze/Meyve", "Temel Gıda", "Atıştırmalık/İçecek"];
 /** Kategori bütçelerinin toplamı. Market bütçesi varsa içindeki gıda bütçeleri ikinci kez sayılmaz. */

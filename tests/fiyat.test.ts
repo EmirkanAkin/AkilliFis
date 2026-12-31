@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ayir, birlestir, degisim, enUcuz, farkliDe, fiyatDefteri, kok, olcuFiyati, sorular, urunleriTopla, yuzdeYaz, zamGelenler, type Degisen, type Kararlar } from "../lib/fiyat.ts";
+import { ayir, birlestir, degisim, enUcuz, farkliDe, fiyatDefteri, kok, magazaFarklari, olcuFiyati, sorular, urunleriTopla, yuzdeYaz, zamGelenler, type Degisen, type Kararlar } from "../lib/fiyat.ts";
 import { benzer, urunAdi } from "../lib/urunAdi.ts";
 import type { Fis, FisUrunu } from "../lib/veri/kayit.ts";
 
@@ -39,8 +39,13 @@ test("aynı süt üç fişte: tek ürün, üç fiyat, doğru birim fiyat", () =>
   assert.deepEqual([d.fark, yuzdeYaz(d.yuzde), d.onceki.fis], [6.6, "+%14", "b"]);
   assert.equal(degisim(sut, 2), null);
   assert.equal(enUcuz(sut).fis, "a");
-  assert.deepEqual(zamGelenler(urunler.values(), BUGUN).map((z) => z.urun.ad), ["Süt 1 L"]); // ekmeğin fiyatı aynı
-  assert.equal(zamGelenler(urunler.values(), new Date(2027, 5, 1)).length, 0); // çoktan alınmış
+  assert.equal(zamGelenler(urunler.values(), BUGUN).length, 0); // Migros'tan ilk alış; Bim'e göre fark zam değil
+  assert.deepEqual(magazaFarklari(urunler.values(), BUGUN).map((z) => [z.urun.ad, z.onceki.magaza, z.fark]), [["Süt 1 L", "Bim", 6.6]]);
+  const bim = [f("d", "BİM", "22.12.2026", u("Süt 1 L", 52.5), u("Ekmek", 15.5)), ...UC_SUT.slice(1).map((x) => ({ ...x, magaza_adi: "BİM" }))];
+  const bimUrunleri = urunleriTopla(bim, {});
+  assert.deepEqual(zamGelenler(bimUrunleri.values(), BUGUN).map((z) => [z.urun.ad, z.fark]), [["Süt 1 L", 6.6]]); // ekmekteki %3 sayılmaz
+  assert.equal(zamGelenler(bimUrunleri.values(), new Date(2027, 5, 1)).length, 0); // çoktan alınmış
+  assert.deepEqual([yuzdeYaz(0.97), yuzdeYaz(1.01), yuzdeYaz(0.4)], ["+%1", "+%1", "+%0,4"]);
 });
 
 test("birim fiyat: kilo ile adet karşılaştırılmaz, aynı fişteki satırlar birleşir, fatura sayılmaz", () => {

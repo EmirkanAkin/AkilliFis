@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { aramaMetni, ayOzeti, birikim, butceDurumu, butceNotu, butceToplami, donemFisleri, donemGunu, enCokGeri, fisSirala, fisteAra, fiyatOnerisi, duzenlenmisToplam, kategoriDagilimi, mukerrerBul, sonYediGun, urundeAra } from "../lib/istatistik.ts";
+import { aramaMetni, ayOzeti, birikim, butceDurumu, butceNotu, butceToplami, donemFisleri, donemGunu, enCokGeri, fisSirala, fisteAra, fiyatOnerisi, duzenlenmisToplam, gruplaDagilim, butceAzaldi, kategoriDagilimi, mukerrerBul, sonYediGun, urundeAra } from "../lib/istatistik.ts";
 import { miktarAl, miktarMetni, miktarOku, paraGirdi, paraOku, paraYaz, sigacakBoy, TUTAR_EN_COK, tutarOlur } from "../lib/para.ts";
 import { ayBasligi, fisTarihiOlur, gunAy, haftaBasi, tarihOku, tarihYaz } from "../lib/tarih.ts";
 
@@ -173,4 +173,16 @@ test("tutar kutusuna Firestore'un almayacağı sayı yazılamaz", () => {
   assert.equal(paraGirdi("250000000", "12"), "12"); // yapıştırma
   const kural = readFileSync("firebase/firestore.rules", "utf8");
   assert.match(kural, new RegExp(`v <= ${TUTAR_EN_COK}\\)`));
+});
+
+test("iki katlı dağılım: üst satırlar fişlerin toplamını tutar, Market'in içi altında durur", () => {
+  const d = gruplaDagilim([
+    { id: "a", tarih: "01.12.2026", kategori: "Market", toplam_tutar: 100, urunler: [{ fiyat: 70, kategori: "Temel Gıda" }, { fiyat: 30, kategori: "Temizlik" }] },
+    { id: "b", tarih: "02.12.2026", kategori: "Temizlik", toplam_tutar: 40, urunler: [{ fiyat: 40, kategori: "Temizlik" }] },
+  ]);
+  assert.deepEqual(d, [
+    { ad: "Market", tutar: 100, alt: [{ ad: "Temel Gıda", tutar: 70 }, { ad: "Temizlik", tutar: 30 }] },
+    { ad: "Temizlik", tutar: 40, alt: [] },
+  ]);
+  assert.deepEqual([butceAzaldi(89, 100), butceAzaldi(90, 100), butceAzaldi(100, 100), butceAzaldi(101, 100), butceAzaldi(5, 0)], [false, true, true, false, false]);
 });

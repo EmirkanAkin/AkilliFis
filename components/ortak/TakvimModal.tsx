@@ -4,6 +4,7 @@ import { Calendar, LocaleConfig } from "react-native-calendars";
 import { AYLAR, AYLAR_KISA, GUNLER_KISA, isodanTarih, isoYaz, tarihOku } from "../../lib/tarih";
 import { PERDE, RENK, YAZI } from "../../lib/tema";
 import { IkonDugme, Yazi, titret } from "./arayuz";
+import { Ikon } from "./Ikon";
 
 LocaleConfig.locales.tr = {
   monthNames: AYLAR,
@@ -40,6 +41,7 @@ export function TakvimModal({ acik, tarih, sec, kapat, ileri }: { acik: boolean;
             maxDate={ileri ? undefined : isoYaz(new Date())}
             markedDates={secili ? { [secili]: { selected: true } } : {}}
             onDayPress={(gun) => { titret(); sec(isodanTarih(gun.dateString)); kapat(); }}
+            renderArrow={(yon: string) => <Ikon ad={yon === "left" ? "sol" : "sag"} boy={20} renk={RENK.yazi} />}
             theme={TEMA}
           />
         </View>

@@ -14,13 +14,13 @@ import { FisSatiri } from "../../components/fis/Satirlar";
 import { YarimKalan } from "../../components/fis/YarimKalan";
 import { UyariModal } from "../../components/ortak/UyariModal";
 import { GOOGLE_VAR, googleIleGir } from "../../lib/veri/google";
-import { ayOzeti, sonYediGun } from "../../lib/istatistik";
+import { ayOzeti, butceAzaldi, sonYediGun } from "../../lib/istatistik";
 import { kurusla, paraKisa, paraOku, paraYaz, sigacakBoy } from "../../lib/para";
 import { AYLAR, GUNLER_KISA } from "../../lib/tarih";
 import { KENAR, MENU_YERI, RENK } from "../../lib/tema";
 import { useStore, type Fis } from "../../lib/veri/useStore";
 
-const SON_FIS = 5;
+const SON_FIS = 3;
 const AYDA = ["Ocakta", "Şubatta", "Martta", "Nisanda", "Mayısta", "Haziranda", "Temmuzda", "Ağustosta", "Eylülde", "Ekimde", "Kasımda", "Aralıkta"];
 
 export default function AnaSayfa() {
@@ -73,7 +73,6 @@ export default function AnaSayfa() {
           </View>
         ) : (
           <>
-            <YediGun fisler={tumFisler} />
             <View>
               <View style={s.baslikSatiri}>
                 <Yazi boy={18} kalin="kalin" accessibilityRole="header">Son harcamalar</Yazi>
@@ -81,6 +80,7 @@ export default function AnaSayfa() {
               </View>
               {tumFisler.slice(0, SON_FIS).map((fis) => <FisSatiri key={fis.id} fis={fis} ac={fisAc} sil={setSilinecekFisId} />)}
             </View>
+            <YediGun fisler={tumFisler} />
           </>
         )}
       </ScrollView>
@@ -106,21 +106,22 @@ function AyFisi({ fisler, butce }: { fisler: Fis[]; butce: number }) {
   const boy = sigacakBoy(paraYaz(ozet.buAy), 46, (width - 2 * (KENAR + KAGIT_BOSLUK)) / Math.min(fontScale, EN_COK_YAZI));
   const kalan = kurusla(butce - ozet.buAy);
   const asildi = butce > 0 && kalan < 0;
+  const azaldi = butceAzaldi(ozet.buAy, butce);
   const dolu = butce > 0 ? Math.min(100, (ozet.buAy / butce) * 100) : 0;
   // Karşılaştırma geçen ayın aynı gününe kadardır.
   const fark = {
     yok: "Geçen ayın bu günlerinde kayıt yok",
-    fazla: `Geçen ay bugüne göre ${paraYaz(ozet.fark)} TL fazla`,
-    az: `Geçen ay bugüne göre ${paraYaz(-ozet.fark)} TL az`,
-    esit: "Geçen ay bugünle aynı",
+    fazla: `Geçen ayın aynı gününe göre ${paraYaz(ozet.fark, 0)} TL fazla`,
+    az: `Geçen ayın aynı gününe göre ${paraYaz(-ozet.fark, 0)} TL az`,
+    esit: "Geçen ayın aynı günüyle eşit",
   }[ozet.durum];
   return (
     <Kagit>
       <Yazi kalin="orta" renk={RENK.murekkepSoluk}>{AYDA[new Date().getMonth()]} harcadığın</Yazi>
       <Tutar deger={ozet.buAy} boy={boy} kalin="baslik" renk={RENK.murekkep} style={s.buyukTutar} />
-      <View style={s.butceCubugu}><View style={[s.butceDolu, { width: `${dolu}%` }, asildi && s.asildi]} /></View>
+      <View style={s.butceCubugu}><View style={[s.butceDolu, { width: `${dolu}%` }, azaldi && s.azaldi, asildi && s.asildi]} /></View>
       <View style={s.butceSatiri}>
-        <Yazi boy={14} kalin="kalin" renk={asildi ? RENK.kagitHata : RENK.murekkep}>{asildi ? `Bütçeyi ${paraYaz(-kalan)} TL aştın` : `${paraYaz(kalan)} TL kaldı`}</Yazi>
+        <Yazi boy={14} kalin="kalin" renk={asildi ? RENK.kagitHata : azaldi ? RENK.uyariCizgi : RENK.murekkep}>{asildi ? `Bütçeyi ${paraYaz(-kalan)} TL aştın` : `${paraYaz(kalan)} TL kaldı`}</Yazi>
         <Yazi boy={14} renk={RENK.murekkepSoluk}>Bütçe {paraKisa(butce)} TL</Yazi>
       </View>
       <Kesik style={s.kesik} />
@@ -169,6 +170,7 @@ const s = StyleSheet.create({
   buyukTutar: { letterSpacing: -0.9, marginTop: 2 },
   butceCubugu: { height: 12, marginTop: 14, borderRadius: 6, overflow: "hidden", backgroundColor: RENK.kagitDugme },
   butceDolu: { height: 12, borderRadius: 6, backgroundColor: RENK.kagitDolu },
+  azaldi: { backgroundColor: RENK.uyariCizgi },
   asildi: { backgroundColor: RENK.kagitHata },
   butceSatiri: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: 12, marginTop: 9 },
   kesik: { marginTop: 15, marginBottom: 13 },

@@ -1,5 +1,6 @@
 // Tarihler veritabanında "GG.AA.YYYY" metni olarak durur.
 export const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+export const GUNLER = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
 export const GUNLER_KISA = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
 export const AYLAR_KISA = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
 
@@ -35,6 +36,13 @@ export const gunAyYil = (metin: unknown) => {
 export const saatliGun = (an: number) => {
   const d = new Date(an);
   return `${d.getDate()} ${AYLAR[d.getMonth()]} ${iki(d.getHours())}.${iki(d.getMinutes())}`;
+};
+/** Listelerdeki gün başlığı: "Bugün", "Dün", "29 Aralık Salı". */
+export const gunBasligi = (metin: unknown, bugun = new Date()) => {
+  const d = tarihOku(metin);
+  if (!d) return "Tarih yok";
+  const geri = Math.round((Date.UTC(bugun.getFullYear(), bugun.getMonth(), bugun.getDate()) - Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86_400_000);
+  return geri === 0 ? "Bugün" : geri === 1 ? "Dün" : `${d.getDate()} ${AYLAR[d.getMonth()]} ${GUNLER[d.getDay()]}`;
 };
 export const ayBasligi = (metin: unknown) => {
   const d = tarihOku(metin);
