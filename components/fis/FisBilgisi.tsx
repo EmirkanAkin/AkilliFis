@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Keyboard, ScrollView, StyleSheet } from "react-native";
 
-import { gunAyYil } from "../../lib/tarih";
-import { RENK } from "../../lib/tema";
-import { AltPencere } from "../ortak/AltPencere";
-import { Dugme, Girdi, SecimKutusu, Yazi } from "../ortak/arayuz";
+import { gunAyYil } from "@/lib/hesap/tarih";
+import { RENK } from "@/lib/arayuz/tema";
+import { AltPencere } from "@/components/ortak/AltPencere";
+import { Dugme, Girdi, SecimKutusu, Yazi } from "@/components/ortak/arayuz";
 import { KategoriSecici } from "./KategoriSecici";
 import { KategoriTasi } from "./Satirlar";
-import { TakvimModal } from "../ortak/TakvimModal";
+import { TakvimModal } from "@/components/ortak/TakvimModal";
 
 export interface Bilgi { magaza: string; tarih: string; kategori: string }
 

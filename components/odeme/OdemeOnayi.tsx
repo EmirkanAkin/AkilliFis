@@ -2,14 +2,14 @@ import * as Haptics from "expo-haptics";
 import { useState } from "react";
 import { Keyboard, ScrollView, StyleSheet, View } from "react-native";
 
-import type { Siradaki } from "../../lib/odeme";
-import { paraGirdi, paraOku, paraYaz } from "../../lib/para";
-import { gunAyYil, tarihYaz } from "../../lib/tarih";
-import { RENK } from "../../lib/tema";
-import { odemeyiGec, odendi } from "../../lib/veri/islemler";
-import { AltPencere } from "../ortak/AltPencere";
-import { Dugme, Girdi, SecimKutusu, Yazi } from "../ortak/arayuz";
-import { TakvimModal } from "../ortak/TakvimModal";
+import type { Siradaki } from "@/lib/hesap/odeme";
+import { paraGirdi, paraOku, paraYaz } from "@/lib/hesap/para";
+import { gunAyYil, tarihYaz } from "@/lib/hesap/tarih";
+import { RENK } from "@/lib/arayuz/tema";
+import { odemeyiGec, odendi } from "@/lib/veri/islemler";
+import { AltPencere } from "@/components/ortak/AltPencere";
+import { Dugme, Girdi, SecimKutusu, Yazi } from "@/components/ortak/arayuz";
+import { TakvimModal } from "@/components/ortak/TakvimModal";
 
 /** Erken ödenen bugünün, geç işaretlenen kendi gününün harcamasıdır. */
 export const odemeTarihi = ({ gun, kalanGun }: Siradaki) => tarihYaz(kalanGun > 0 ? new Date() : gun);

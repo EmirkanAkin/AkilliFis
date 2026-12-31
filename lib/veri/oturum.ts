@@ -2,7 +2,7 @@ import { deleteUser, onAuthStateChanged, signInAnonymously, signOut, type User }
 import { collection, doc, getDocFromServer, onSnapshot, serverTimestamp, setDoc, waitForPendingWrites, type FirestoreError } from "firebase/firestore";
 
 import { ayarGonder, ayarGonderildi, hepsiniGonder, uzaktanAyar, ayarYaz as satirYaz, type Alan, type Ayarlar } from "./ayarlar";
-import { bekleyenleriTemizle, saklananlariTasi, saklananlariTemizle } from "./dosya";
+import { bekleyenleriTemizle, saklananlariTasi, saklananlariTemizle } from "../fis/dosya";
 import { auth, db, eskiBaglanti } from "./firebase";
 import { useStore } from "./useStore";
 import { esitle } from "./esitle";

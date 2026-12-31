@@ -4,14 +4,14 @@ import { ScrollView, StyleSheet, View, type ScrollViewInstance } from "react-nat
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 
-import { BosDurum, Dugme, IkonDugme, Secenekler, Tutar, Yazi, Yukleniyor } from "../../components/ortak/arayuz";
-import { KategoriTasi } from "../../components/fis/Satirlar";
-import { birikim, butceAzaldi, butceDurumu, butceNotu, donemFisleri, donemGunu, enCokGeri, gruplaDagilim, sabitMi, type Donem } from "../../lib/istatistik";
-import { kategoriStili } from "../../lib/kategoriler";
-import { kurusla, paraYaz } from "../../lib/para";
-import { AYLAR, haftaAraligi } from "../../lib/tarih";
-import { KENAR, MENU_YERI, RENK } from "../../lib/tema";
-import { useStore } from "../../lib/veri/useStore";
+import { BosDurum, Dugme, IkonDugme, Secenekler, Tutar, Yazi, Yukleniyor } from "@/components/ortak/arayuz";
+import { KategoriTasi } from "@/components/fis/Satirlar";
+import { birikim, butceAzaldi, butceDurumu, butceNotu, donemFisleri, donemGunu, enCokGeri, gruplaDagilim, sabitMi, type Donem } from "@/lib/hesap/istatistik";
+import { kategoriStili } from "@/lib/hesap/kategoriler";
+import { kurusla, paraYaz } from "@/lib/hesap/para";
+import { AYLAR, haftaAraligi } from "@/lib/hesap/tarih";
+import { KENAR, MENU_YERI, RENK } from "@/lib/arayuz/tema";
+import { useStore } from "@/lib/veri/useStore";
 
 const DONEMLER: { id: Donem; ad: string; bu: string; gecen: string; onceki: string }[] = [
   { id: "BU HAFTA", ad: "Hafta", bu: "Bu hafta", gecen: "Geçen haftanın", onceki: "Önceki haftaya" },

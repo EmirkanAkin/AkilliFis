@@ -1,8 +1,8 @@
 import { StyleSheet, View } from "react-native";
 
-import { gunAyYil } from "../../lib/tarih";
-import { RENK } from "../../lib/tema";
-import { IkonDugme, Yazi } from "../ortak/arayuz";
+import { gunAyYil } from "@/lib/hesap/tarih";
+import { RENK } from "@/lib/arayuz/tema";
+import { IkonDugme, Yazi } from "@/components/ortak/arayuz";
 import type { Bilgi } from "./FisBilgisi";
 import { Kesik } from "./Kagit";
 

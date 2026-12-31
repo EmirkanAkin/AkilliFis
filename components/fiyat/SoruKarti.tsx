@@ -1,10 +1,10 @@
 import { StyleSheet, View } from "react-native";
 
-import type { Urun } from "../../lib/fiyat";
-import { gunAy } from "../../lib/tarih";
-import { RENK } from "../../lib/tema";
-import { ayniUrun, farkliUrun } from "../../lib/veri/islemler";
-import { Dugme, Yazi } from "../ortak/arayuz";
+import type { Urun } from "@/lib/hesap/fiyat";
+import { gunAy } from "@/lib/hesap/tarih";
+import { RENK } from "@/lib/arayuz/tema";
+import { ayniUrun, farkliUrun } from "@/lib/veri/islemler";
+import { Dugme, Yazi } from "@/components/ortak/arayuz";
 import { birimFiyatYaz } from "./Satirlar";
 
 /** Adları benzeyen iki ürünü sorar. Cevap gelene kadar ikisi ayrı ürün sayılır. */

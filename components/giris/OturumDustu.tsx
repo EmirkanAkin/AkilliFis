@@ -1,11 +1,11 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
 
-import { googleIleGir } from "../../lib/veri/google";
-import { telefondakiniSil } from "../../lib/veri/oturum";
-import { useStore } from "../../lib/veri/useStore";
-import { Dugme } from "../ortak/arayuz";
-import { UyariModal } from "../ortak/UyariModal";
+import { googleIleGir } from "@/lib/veri/google";
+import { telefondakiniSil } from "@/lib/veri/oturum";
+import { useStore } from "@/lib/veri/useStore";
+import { Dugme } from "@/components/ortak/arayuz";
+import { UyariModal } from "@/components/ortak/UyariModal";
 
 /** Google hesabının oturumu kapandıysa ana sayfada sorar: yeniden girilsin mi, buradaki kayıtlar da silinsin mi? */
 export function OturumDustu() {
@@ -40,7 +40,7 @@ export function OturumDustu() {
         baslik="Bu telefondakiler silinsin mi?"
         mesaj="Bu telefondaki bütün fişler, bütçeler ve fotoğraflar silinir. Geri getirilemez."
         kapat={() => setAdim("sor")}
-        butonlar={[{ metin: "Vazgeç", bas: () => setAdim("sor") }, { metin: "Hepsini sil", bas: () => { telefondakiniSil(); router.replace("/ilkgiris"); }, ana: true, sil: true }]}
+        butonlar={[{ metin: "Vazgeç", bas: () => setAdim("sor") }, { metin: "Hepsini sil", bas: () => { telefondakiniSil(); router.replace("/ilk-giris"); }, ana: true, sil: true }]}
       />
       <UyariModal acik={adim === "hata"} baslik="Google'a bağlanılamadı" mesaj="İnternet bağlantını kontrol edip yeniden dene. Fişlerin telefonda duruyor." kapat={() => setAdim("sonra")} butonlar={[{ metin: "Tamam", bas: () => setAdim("sonra") }]} />
     </>

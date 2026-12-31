@@ -1,4 +1,4 @@
-// Sayaç yazımının kimin yetkisiyle yapıldığı. Sayıların kendisi emülatörde denenir (tests/hak.test.mjs).
+// Sayaç yazımının kimin yetkisiyle yapıldığı. Sayıların kendisi emülatörde denenir (tests/emulator/hak.test.mjs).
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import { test } from "node:test";

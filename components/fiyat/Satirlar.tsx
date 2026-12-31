@@ -1,12 +1,12 @@
 import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { yuzdeYaz, type Alis, type Urun, type Zam } from "../../lib/fiyat";
-import { paraYaz, type Birim } from "../../lib/para";
-import { gunAy } from "../../lib/tarih";
-import { RENK } from "../../lib/tema";
-import { KategoriTasi } from "../fis/Satirlar";
-import { Tutar, Yazi, titret } from "../ortak/arayuz";
+import { yuzdeYaz, type Alis, type Urun, type Zam } from "@/lib/hesap/fiyat";
+import { paraYaz, type Birim } from "@/lib/hesap/para";
+import { gunAy } from "@/lib/hesap/tarih";
+import { RENK } from "@/lib/arayuz/tema";
+import { KategoriTasi } from "@/components/fis/Satirlar";
+import { Tutar, Yazi, titret } from "@/components/ortak/arayuz";
 
 const BIRIM_EKI: Record<Birim, string> = { adet: "", kg: "/kg", lt: "/litre" };
 /** "45,90" ya da "45,90/kg" */

@@ -2,11 +2,11 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { paraYaz } from "../../lib/para";
-import { RENK } from "../../lib/tema";
-import { taslakToplami, type Cekim } from "../../lib/veri/kuyruk";
-import { useStore } from "../../lib/veri/useStore";
-import { Dugme, Yazi } from "../ortak/arayuz";
+import { paraYaz } from "@/lib/hesap/para";
+import { RENK } from "@/lib/arayuz/tema";
+import { taslakToplami, type Cekim } from "@/lib/fis/kuyruk";
+import { useStore } from "@/lib/veri/useStore";
+import { Dugme, Yazi } from "@/components/ortak/arayuz";
 import { CekimSilModal } from "./CekimSilModal";
 
 /** Çekilip daha kaydedilmemiş fişleri ana sayfada hatırlatır. */
@@ -34,7 +34,7 @@ export function YarimKalan() {
       </View>
       <View style={s.yanYana}>
         {tek && <Dugme metin="Sil" tur="cizgili" boy="kucuk" etiket="Bekleyen fişi sil" bas={() => setSilinecek(tek.id)} />}
-        <Dugme metin={!tek ? "Listeyi aç" : tek.fis ? "Kontrol et" : "Aç"} tur="vurgu" boy="kucuk" bas={() => { if (tek) router.push({ pathname: tek.fis ? "/fisdogrulama" : "/cekim", params: { id: tek.id } }); else router.push("/bekleyenler"); }} style={s.esnek} />
+        <Dugme metin={!tek ? "Listeyi aç" : tek.fis ? "Kontrol et" : "Aç"} tur="vurgu" boy="kucuk" bas={() => { if (tek) router.push({ pathname: tek.fis ? "/kontrol" : "/cekim", params: { id: tek.id } }); else router.push("/bekleyenler"); }} style={s.esnek} />
       </View>
       <CekimSilModal id={silinecek} kapat={() => setSilinecek(null)} />
     </View>

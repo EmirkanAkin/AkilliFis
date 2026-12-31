@@ -1,4 +1,4 @@
-import { UyariModal } from "../ortak/UyariModal";
+import { UyariModal } from "@/components/ortak/UyariModal";
 
 /** Aynı mağaza, gün ve tutarda fiş varsa kaydetmeden önce sorar. */
 export const MukerrerUyari = ({ acik, kapat, ekle }: { acik: boolean; kapat: () => void; ekle: () => void }) => (

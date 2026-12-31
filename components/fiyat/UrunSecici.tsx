@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import { FlatList, StyleSheet } from "react-native";
 
-import { fiyatDefteri, type Urun } from "../../lib/fiyat";
-import { aramaMetni, urundeAra } from "../../lib/istatistik";
-import { RENK } from "../../lib/tema";
-import { useStore } from "../../lib/veri/useStore";
-import { AltPencere } from "../ortak/AltPencere";
-import { Girdi, Yazi } from "../ortak/arayuz";
+import { fiyatDefteri, type Urun } from "@/lib/hesap/fiyat";
+import { aramaMetni, urundeAra } from "@/lib/hesap/istatistik";
+import { RENK } from "@/lib/arayuz/tema";
+import { useStore } from "@/lib/veri/useStore";
+import { AltPencere } from "@/components/ortak/AltPencere";
+import { Girdi, Yazi } from "@/components/ortak/arayuz";
 import { FiyatSatiri } from "./Satirlar";
 
 /** Aynı ürünün fişlerde başka adla geçen kaydını seçtirir. */

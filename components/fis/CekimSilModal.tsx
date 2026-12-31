@@ -1,5 +1,5 @@
-import { cekimSil } from "../../lib/veri/cekimler";
-import { UyariModal } from "../ortak/UyariModal";
+import { cekimSil } from "@/lib/fis/cekimler";
+import { UyariModal } from "@/components/ortak/UyariModal";
 
 /** Kaydedilmemiş fişi silmeden önce sorar. id null iken kapalıdır. */
 export const CekimSilModal = ({ id, kapat }: { id: string | null; kapat: () => void }) => (

@@ -1,10 +1,10 @@
 import { StyleSheet, View } from "react-native";
 
-import type { IkonAdi } from "../../lib/ikonlar";
-import { RENK } from "../../lib/tema";
-import { Yazi } from "../ortak/arayuz";
-import { Ikon } from "../ortak/Ikon";
-import { UyariModal } from "../ortak/UyariModal";
+import type { IkonAdi } from "@/lib/arayuz/ikonlar";
+import { RENK } from "@/lib/arayuz/tema";
+import { Yazi } from "@/components/ortak/arayuz";
+import { Ikon } from "@/components/ortak/Ikon";
+import { UyariModal } from "@/components/ortak/UyariModal";
 
 const EKSIKLER: { ikon: IkonAdi; metin: string }[] = [
   { ikon: "telefon", metin: "Telefonun değişir ya da bozulursa fişlerin yeni telefona gelmez." },

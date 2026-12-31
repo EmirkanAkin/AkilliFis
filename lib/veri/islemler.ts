@@ -1,8 +1,8 @@
 // Kategori bütçesi, düzenli ödeme ve ürün cevaplarının ekranlardan çağrılan işlemleri.
-import { ayir, birlestir, farkliDe, type Urun } from "../fiyat";
-import { siradakiGun, type Odeme } from "../odeme";
-import { kurusla } from "../para";
-import { tarihYaz } from "../tarih";
+import { ayir, birlestir, farkliDe, type Urun } from "../hesap/fiyat";
+import { siradakiGun, type Odeme } from "../hesap/odeme";
+import { kurusla } from "../hesap/para";
+import { tarihYaz } from "../hesap/tarih";
 import { fisKaydet } from "./fisler";
 import { ayarYaz } from "./oturum";
 import { useStore } from "./useStore";

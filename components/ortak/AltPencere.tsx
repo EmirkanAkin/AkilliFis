@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { KENAR, PERDE, RENK } from "../../lib/tema";
+import { KENAR, PERDE, RENK } from "@/lib/arayuz/tema";
 import { IkonDugme, Yazi } from "./arayuz";
 
 /** Pencerenin içi; ayrı sayfa olarak açılan düzenleme ekranları da bunu kullanır. */

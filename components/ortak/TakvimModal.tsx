@@ -1,8 +1,8 @@
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { Calendar, LocaleConfig } from "react-native-calendars";
 
-import { AYLAR, AYLAR_KISA, GUNLER_KISA, isodanTarih, isoYaz, tarihOku } from "../../lib/tarih";
-import { PERDE, RENK, YAZI } from "../../lib/tema";
+import { AYLAR, AYLAR_KISA, GUNLER_KISA, isodanTarih, isoYaz, tarihOku } from "@/lib/hesap/tarih";
+import { PERDE, RENK, YAZI } from "@/lib/arayuz/tema";
 import { IkonDugme, Yazi, titret } from "./arayuz";
 import { Ikon } from "./Ikon";
 

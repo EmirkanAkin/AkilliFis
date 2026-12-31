@@ -26,18 +26,21 @@ EXPO_PUBLIC_EMULATOR=127.0.0.1 EXPO_PUBLIC_FIREBASE_API_KEY=demo EXPO_PUBLIC_FIR
 3. Ürünleri, indirimleri ve toplamı model değil kod hesaplar. Toplam tutmazsa fiş yeniden okunur.
 4. Kullanıcı onaylayınca fiş telefona yazılır ve Firestore'a gönderilir. Açılışta yalnız değişen fişler indirilir.
 5. Ürünler ayrıca saklanmaz; fiyat geçmişi her açılışta fişlerden hesaplanır. Ürünü adı ve paket boyu tanımlar
-   ([`urunAdi.ts`](../lib/urunAdi.ts)). Adı yalnız benzeyenler kullanıcıya sorulur.
+   ([`urunAdi.ts`](../lib/hesap/urunAdi.ts)). Adı yalnız benzeyenler kullanıcıya sorulur.
 6. Kategori bütçeleri, düzenli ödemeler ve "aynı ürün mü?" cevapları profil belgesinde durur; satır satır eşitlenir.
 
 | Klasör | İçeriği |
 | --- | --- |
-| [`app`](../app) | Ekranlar (Expo Router, React Native 0.88) |
+| [`app`](../app) | Ekranlar (Expo Router). Parantezli klasörler yalnız gruplar, adrese girmez: `(tabs)` alt menüdekiler, `(kurulum)` ilk açılış, `(fis)` fiş çekme ve düzeltme, `(butce)` bütçe ve düzenli ödemeler, `(fiyat)` ürün fiyatları, `(ayarlar)` ad ve gizlilik |
 | [`components`](../components) | Parçalar: `ortak` (menü, düğme, pencere), `fis` (fiş kâğıdı ve satırları), `fiyat` (ürün fiyatları), `odeme` (düzenli ödemeler), `giris` (ilk açılış) |
-| [`lib`](../lib) | Renkler ([`tema.ts`](../lib/tema.ts)); para, tarih ve istatistik hesapları; fiyat geçmişi ([`fiyat.ts`](../lib/fiyat.ts)), düzenli ödemeler ([`odeme.ts`](../lib/odeme.ts)), kategori ve mağaza hatırlama ([`hatirla.ts`](../lib/hatirla.ts)) |
-| [`lib/veri`](../lib/veri) | Durum (Zustand), telefondaki kayıt ([`kayit.ts`](../lib/veri/kayit.ts)), Firebase ve eşitleme ([`esitle.ts`](../lib/veri/esitle.ts), [`ayarlar.ts`](../lib/veri/ayarlar.ts)) |
-| [`lib/veri/cekimler.ts`](../lib/veri/cekimler.ts) | Bekleyen fişler: kuyruk ([`kuyruk.ts`](../lib/veri/kuyruk.ts)), sırayla okuma ([`okuyucu.ts`](../lib/veri/okuyucu.ts)) ve dosyalar ([`dosya.ts`](../lib/veri/dosya.ts)) |
-| [`eklentiler`](../eklentiler) | APK derlenirken çalışan Expo eklentisi: fotoğrafları telefonun Google yedeğinden çıkarır |
-| [`sunucu`](../sunucu) | Vercel'de çalışan fiş okuma işlevi |
+| [`lib/hesap`](../lib/hesap) | Yalnız hesap: para, tarih, istatistik, fiyat geçmişi ([`fiyat.ts`](../lib/hesap/fiyat.ts)), düzenli ödemeler ([`odeme.ts`](../lib/hesap/odeme.ts)), kategori ve mağaza hatırlama ([`hatirla.ts`](../lib/hesap/hatirla.ts)) |
+| [`lib/fis`](../lib/fis) | Bekleyen fişler ([`cekimler.ts`](../lib/fis/cekimler.ts)): kuyruk ([`kuyruk.ts`](../lib/fis/kuyruk.ts)), sırayla okuma ([`okuyucu.ts`](../lib/fis/okuyucu.ts)) ve dosyalar ([`dosya.ts`](../lib/fis/dosya.ts)) |
+| [`lib/veri`](../lib/veri) | Durum (Zustand), telefondaki kayıt ([`kayit.ts`](../lib/veri/kayit.ts)), Firebase, oturum ve eşitleme ([`esitle.ts`](../lib/veri/esitle.ts), [`ayarlar.ts`](../lib/veri/ayarlar.ts)) |
+| [`lib/arayuz`](../lib/arayuz) | Renkler ve yazı tipleri ([`tema.ts`](../lib/arayuz/tema.ts)), ikonlar, ekranların ortak kancaları |
+| [`eklentiler`](../eklentiler) | Derleme sırasında çalışanlar: `yedek.js` fotoğrafları telefonun Google yedeğinden çıkarır, `decode-uri.js` paketteki bir kütüphanenin yerine geçer |
+| [`scripts`](../scripts) | Telefon güncellemesi gönderme ve yeni APK gerekip gerekmediğinin denetimi |
+| [`tests`](../tests) | `birim` hesap ve kayıt, `emulator` Firestore emülatörü isteyenler, `yardimci` ikisinin ortak parçaları |
+| [`sunucu`](../sunucu) | Vercel'de çalışan fiş okuma işlevi ve kendi testleri |
 | [`firebase`](../firebase) | Kimin neyi okuyup yazabileceği |
 
 ## Kendi sunucunu kurma

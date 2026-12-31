@@ -3,16 +3,16 @@ import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { Pressable, ScrollView, SectionList, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AramaKutusu, BosDurum, Dugme, Tutar, Yazi, Yukleniyor, titret } from "../../components/ortak/arayuz";
-import { BaglantiNotu } from "../../components/ortak/BaglantiNotu";
-import { FisSilModal } from "../../components/fis/FisSilModal";
-import { FisSatiri } from "../../components/fis/Satirlar";
-import { kategoriAdi } from "../../lib/kategoriler";
-import { aramaMetni, fisteAra } from "../../lib/istatistik";
-import { paraOku } from "../../lib/para";
-import { ayBasligi, gunBasligi } from "../../lib/tarih";
-import { KENAR, MENU_YERI, RENK } from "../../lib/tema";
-import { useStore, type Fis } from "../../lib/veri/useStore";
+import { AramaKutusu, BosDurum, Dugme, Tutar, Yazi, Yukleniyor, titret } from "@/components/ortak/arayuz";
+import { BaglantiNotu } from "@/components/ortak/BaglantiNotu";
+import { FisSilModal } from "@/components/fis/FisSilModal";
+import { FisSatiri } from "@/components/fis/Satirlar";
+import { kategoriAdi } from "@/lib/hesap/kategoriler";
+import { aramaMetni, fisteAra } from "@/lib/hesap/istatistik";
+import { paraOku } from "@/lib/hesap/para";
+import { ayBasligi, gunBasligi } from "@/lib/hesap/tarih";
+import { KENAR, MENU_YERI, RENK } from "@/lib/arayuz/tema";
+import { useStore, type Fis } from "@/lib/veri/useStore";
 
 const TUMU = "Tümü";
 
@@ -53,7 +53,7 @@ export default function Harcamalar() {
     }
     return [...harita.values()].map((g) => ({ ...g, ayToplami: aylar.get(g.ay)! }));
   }, [tumFisler, filtre, gecikmeli]);
-  const fisAc = useCallback((id: string) => router.push({ pathname: "/urundetay", params: { id } }), [router]);
+  const fisAc = useCallback((id: string) => router.push({ pathname: "/fis", params: { id } }), [router]);
 
   if (!isFislerLoaded && tumFisler.length === 0) return <Yukleniyor />;
   const bos = tumFisler.length === 0;

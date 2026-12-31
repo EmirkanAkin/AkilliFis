@@ -1,7 +1,7 @@
 // Telefondaki kayıt defteri: saf işlevler. Her değişiklik önce buraya yazılır, sonra buluta gönderilir.
-import { fisSirala } from "../istatistik.ts";
-import { kategoriCevir } from "../kategoriler.ts";
-import { paraOku, type Miktar } from "../para.ts";
+import { fisSirala } from "../hesap/istatistik.ts";
+import { kategoriCevir } from "../hesap/kategoriler.ts";
+import { paraOku, type Miktar } from "../hesap/para.ts";
 
 export interface FisUrunu extends Miktar { ad: string; fiyat: number; kategori: string }
 export interface Fis {

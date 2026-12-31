@@ -1,10 +1,10 @@
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
-import { KATEGORILER } from "../../lib/kategoriler";
-import { RENK } from "../../lib/tema";
-import { AltPencere } from "../ortak/AltPencere";
-import { Yazi, titret } from "../ortak/arayuz";
-import { Ikon } from "../ortak/Ikon";
+import { KATEGORILER } from "@/lib/hesap/kategoriler";
+import { RENK } from "@/lib/arayuz/tema";
+import { AltPencere } from "@/components/ortak/AltPencere";
+import { Yazi, titret } from "@/components/ortak/arayuz";
+import { Ikon } from "@/components/ortak/Ikon";
 import { KategoriTasi } from "./Satirlar";
 
 const ADLAR = Object.keys(KATEGORILER);

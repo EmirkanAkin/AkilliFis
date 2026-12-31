@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Line, Path } from "react-native-svg";
 
-import { RENK } from "../../lib/tema";
+import { RENK } from "@/lib/arayuz/tema";
 
 /** Kâğıdın iki yanındaki iç boşluk. */
 export const KAGIT_BOSLUK = 20;

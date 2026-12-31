@@ -1,7 +1,7 @@
 import * as Haptics from "expo-haptics";
 
-import { fisSil } from "../../lib/veri/fisler";
-import { UyariModal } from "../ortak/UyariModal";
+import { fisSil } from "@/lib/veri/fisler";
+import { UyariModal } from "@/components/ortak/UyariModal";
 
 /** Fişi ürünleriyle birlikte siler. fisId null iken kapalıdır. */
 export function FisSilModal({ fisId, kapat, silindi }: { fisId: string | null; kapat: () => void; silindi?: () => void }) {

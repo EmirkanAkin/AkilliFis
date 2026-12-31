@@ -5,8 +5,8 @@ import type { ComponentProps } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import type { IkonAdi } from "../../lib/ikonlar";
-import { MENU_YERI, RENK } from "../../lib/tema";
+import type { IkonAdi } from "@/lib/arayuz/ikonlar";
+import { MENU_YERI, RENK } from "@/lib/arayuz/tema";
 import { Yazi, titret } from "./arayuz";
 import { Ikon } from "./Ikon";
 

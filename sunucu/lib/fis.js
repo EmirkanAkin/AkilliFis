@@ -1,5 +1,5 @@
 // Fişi satır satır okutur; ürünleri, indirimleri ve toplamı kod hesaplar.
-// Adlar uygulamadaki lib/kategoriler.ts ile aynıdır.
+// Adlar uygulamadaki lib/hesap/kategoriler.ts ile aynıdır.
 const ORTAK = ["Kafe/Restoran", "Temizlik", "Kozmetik/Kişisel", "Kira/Ev", "Fatura", "Ulaşım/Yakıt", "Sağlık", "Eğitim", "Eğlence", "Abonelik", "Giyim", "Teknoloji", "Diğer"];
 export const FIS_KATEGORILERI = ["Market", "Alışveriş", ...ORTAK];
 export const URUN_KATEGORILERI = ["Sebze/Meyve", "Temel Gıda", "Atıştırmalık/İçecek", ...ORTAK];

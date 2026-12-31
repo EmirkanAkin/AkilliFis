@@ -2,8 +2,8 @@
 // Her satır ayrı gönderilir; iki telefonda değişen iki ayrı satır birbirini ezmez.
 import { deleteField, FieldPath, setDoc, type DocumentReference } from "firebase/firestore";
 
-import type { Kararlar } from "../fiyat.ts";
-import type { Odemeler } from "../odeme.ts";
+import type { Kararlar } from "../hesap/fiyat.ts";
+import type { Odemeler } from "../hesap/odeme.ts";
 
 export interface Ayarlar { kategori_butce: Record<string, number>; duzenli: Odemeler; kararlar: Kararlar }
 export type Alan = keyof Ayarlar;

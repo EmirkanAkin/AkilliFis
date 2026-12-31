@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Modal, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { PERDE, RENK } from "../../lib/tema";
+import { PERDE, RENK } from "@/lib/arayuz/tema";
 import { Dugme, Yazi } from "./arayuz";
 
 interface UyariButonu { metin: string; bas: () => void; ana?: boolean; sil?: boolean }

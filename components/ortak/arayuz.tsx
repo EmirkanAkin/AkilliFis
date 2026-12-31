@@ -4,9 +4,9 @@ import { useState, type ReactNode, type Ref } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputInstance, type TextInputProps, type TextProps, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import type { IkonAdi } from "../../lib/ikonlar";
-import { paraYaz } from "../../lib/para";
-import { KENAR, RENK, YAZI } from "../../lib/tema";
+import type { IkonAdi } from "@/lib/arayuz/ikonlar";
+import { paraYaz } from "@/lib/hesap/para";
+import { KENAR, RENK, YAZI } from "@/lib/arayuz/tema";
 import { Ikon } from "./Ikon";
 
 export const titret = () => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); };

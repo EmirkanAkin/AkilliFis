@@ -1,6 +1,6 @@
 import Svg, { Path } from "react-native-svg";
 
-import { IKONLAR, type IkonAdi } from "../../lib/ikonlar";
+import { IKONLAR, type IkonAdi } from "@/lib/arayuz/ikonlar";
 
 export function Ikon({ ad, boy = 20, renk, kalinlik = 1.9 }: { ad: IkonAdi; boy?: number; renk: string; kalinlik?: number }) {
   return (

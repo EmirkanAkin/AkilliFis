@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Keyboard, ScrollView, StyleSheet, View } from "react-native";
 
-import { kategoriAdi } from "../../lib/kategoriler";
-import { BIRIM_ADI, miktarAl, miktarOku, miktarYaz, paraGirdi, paraOku, paraYaz, type Birim, type Miktar } from "../../lib/para";
-import type { FisUrunu } from "../../lib/veri/kayit";
-import { AltPencere } from "../ortak/AltPencere";
-import { RENK } from "../../lib/tema";
-import { Dugme, Girdi, Secenekler, SecimKutusu, Yazi } from "../ortak/arayuz";
+import { kategoriAdi } from "@/lib/hesap/kategoriler";
+import { BIRIM_ADI, miktarAl, miktarOku, miktarYaz, paraGirdi, paraOku, paraYaz, type Birim, type Miktar } from "@/lib/hesap/para";
+import type { FisUrunu } from "@/lib/veri/kayit";
+import { AltPencere } from "@/components/ortak/AltPencere";
+import { RENK } from "@/lib/arayuz/tema";
+import { Dugme, Girdi, Secenekler, SecimKutusu, Yazi } from "@/components/ortak/arayuz";
 import { KategoriSecici } from "./KategoriSecici";
 import { KategoriTasi } from "./Satirlar";
 

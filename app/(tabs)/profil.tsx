@@ -5,21 +5,21 @@ import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AltPencere } from "../../components/ortak/AltPencere";
-import { useGuncelleme } from "../../components/ortak/Guncelleme";
-import { Dugme, Girdi, Yazi, titret } from "../../components/ortak/arayuz";
-import { Ikon } from "../../components/ortak/Ikon";
-import { UyariModal } from "../../components/ortak/UyariModal";
-import { GOOGLE_VAR, googleIleGir, googleIleOnayla, googleIzniniBirak } from "../../lib/veri/google";
-import type { IkonAdi } from "../../lib/ikonlar";
-import { ayOzeti } from "../../lib/istatistik";
-import { excelYap } from "../../lib/tablo";
-import { tarihYaz } from "../../lib/tarih";
-import { saklananAdet, saklananlariTemizle, tabloPaylas } from "../../lib/veri/dosya";
-import { geriBildirimGonder, herSeyiSil } from "../../lib/veri/oturum";
-import { paraKisa } from "../../lib/para";
-import { KENAR, MENU_YERI, RENK } from "../../lib/tema";
-import { useStore } from "../../lib/veri/useStore";
+import { AltPencere } from "@/components/ortak/AltPencere";
+import { useGuncelleme } from "@/components/ortak/Guncelleme";
+import { Dugme, Girdi, Yazi, titret } from "@/components/ortak/arayuz";
+import { Ikon } from "@/components/ortak/Ikon";
+import { UyariModal } from "@/components/ortak/UyariModal";
+import { GOOGLE_VAR, googleIleGir, googleIleOnayla, googleIzniniBirak } from "@/lib/veri/google";
+import type { IkonAdi } from "@/lib/arayuz/ikonlar";
+import { ayOzeti } from "@/lib/hesap/istatistik";
+import { excelYap } from "@/lib/hesap/tablo";
+import { tarihYaz } from "@/lib/hesap/tarih";
+import { saklananAdet, saklananlariTemizle, tabloPaylas } from "@/lib/fis/dosya";
+import { geriBildirimGonder, herSeyiSil } from "@/lib/veri/oturum";
+import { paraKisa } from "@/lib/hesap/para";
+import { KENAR, MENU_YERI, RENK } from "@/lib/arayuz/tema";
+import { useStore } from "@/lib/veri/useStore";
 
 const SURUM = Constants.expoConfig?.version;
 const SURUM_NOTU = {
@@ -70,7 +70,7 @@ export default function Profil() {
       if (googleBagli) await googleIzniniBirak();
       titresim(true);
       setSilmeAcik(false);
-      router.replace({ pathname: "/ilkgiris", params: tamam ? {} : { kaldi: "1" } });
+      router.replace({ pathname: "/ilk-giris", params: tamam ? {} : { kaldi: "1" } });
     } catch {
       titresim(false);
       setSilmeAcik(false);
@@ -120,8 +120,8 @@ export default function Profil() {
           <Yazi renk={RENK.soluk} style={s.ozet}>Bu ay {ayOzeti(tumFisler).fisSayisi} fiş, toplam {tumFisler.length} fiş</Yazi>
         </View>
         <View style={s.grup}>
-          <Ayar ikon="kisi" ad="Adın" deger={isim} bas={() => router.push("/isimmodal")} />
-          <Ayar ikon="kart" ad="Aylık bütçe" deger={`${paraKisa(butce)} TL`} bas={() => router.push("/butcemodal")} />
+          <Ayar ikon="kisi" ad="Adın" deger={isim} bas={() => router.push("/ad")} />
+          <Ayar ikon="kart" ad="Aylık bütçe" deger={`${paraKisa(butce)} TL`} bas={() => router.push("/aylik-butce")} />
           <Ayar ikon="cubuk" ad="Kategori bütçeleri" deger={butceSayisi ? String(butceSayisi) : undefined} bas={() => router.push("/butceler")} />
           <Ayar ikon="takvim" ad="Düzenli ödemeler" deger={odemeSayisi ? String(odemeSayisi) : undefined} bas={() => router.push("/duzenli")} son />
         </View>

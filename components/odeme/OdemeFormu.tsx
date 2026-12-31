@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { Keyboard, ScrollView, StyleSheet, View } from "react-native";
 
-import { kalanTaksit, siradakiGun, siradakiSira, type Odeme } from "../../lib/odeme";
-import { paraGirdi, paraKisa, paraOku } from "../../lib/para";
-import { gunAyYil, tarihYaz } from "../../lib/tarih";
-import { RENK } from "../../lib/tema";
-import { KategoriSecici } from "../fis/KategoriSecici";
-import { KategoriTasi } from "../fis/Satirlar";
-import { AltPencere } from "../ortak/AltPencere";
-import { Dugme, Girdi, Secenekler, SecimKutusu, Yazi } from "../ortak/arayuz";
-import { TakvimModal } from "../ortak/TakvimModal";
+import { kalanTaksit, siradakiGun, siradakiSira, type Odeme } from "@/lib/hesap/odeme";
+import { paraGirdi, paraKisa, paraOku } from "@/lib/hesap/para";
+import { gunAyYil, tarihYaz } from "@/lib/hesap/tarih";
+import { RENK } from "@/lib/arayuz/tema";
+import { KategoriSecici } from "@/components/fis/KategoriSecici";
+import { KategoriTasi } from "@/components/fis/Satirlar";
+import { AltPencere } from "@/components/ortak/AltPencere";
+import { Dugme, Girdi, Secenekler, SecimKutusu, Yazi } from "@/components/ortak/arayuz";
+import { TakvimModal } from "@/components/ortak/TakvimModal";
 
 const TURLER = [["ay", "Her ay"], ["yil", "Her yıl"], ["taksit", "Taksit"]] as const;
 interface Ozellikler { odeme?: Odeme; kaydet: (o: Odeme) => void; sil?: () => void; kapat: () => void }

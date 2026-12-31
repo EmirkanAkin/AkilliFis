@@ -2,13 +2,13 @@ import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import * as Haptics from "expo-haptics";
 
-import { kategoriAdi, kategoriStili } from "../../lib/kategoriler";
-import { miktarMetni, type Miktar } from "../../lib/para";
-import { gunAy } from "../../lib/tarih";
-import { karistir, RENK } from "../../lib/tema";
-import type { Fis } from "../../lib/veri/useStore";
-import { Tutar, Yazi, titret } from "../ortak/arayuz";
-import { Ikon } from "../ortak/Ikon";
+import { kategoriAdi, kategoriStili } from "@/lib/hesap/kategoriler";
+import { miktarMetni, type Miktar } from "@/lib/hesap/para";
+import { gunAy } from "@/lib/hesap/tarih";
+import { karistir, RENK } from "@/lib/arayuz/tema";
+import type { Fis } from "@/lib/veri/useStore";
+import { Tutar, Yazi, titret } from "@/components/ortak/arayuz";
+import { Ikon } from "@/components/ortak/Ikon";
 
 /** Kategorinin renkli karesi. Kâğıtta dolu, koyu zeminde kısık renkle çizilir. */
 export function KategoriTasi({ kategori, boy = 44, kagitta }: { kategori?: string; boy?: number; kagitta?: boolean }) {

@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { KENAR, RENK } from "../../lib/tema";
-import { Yazi } from "../ortak/arayuz";
+import { KENAR, RENK } from "@/lib/arayuz/tema";
+import { Yazi } from "@/components/ortak/arayuz";
 
 /** İlk açılıştaki iki adımın ortak düzeni; klavye açılınca düğmeler görünür kalır. */
 export function Kurulum({ adim, baslik, metin, children, alt }: { adim: 1 | 2; baslik: string; metin: string; children: ReactNode; alt: ReactNode }) {

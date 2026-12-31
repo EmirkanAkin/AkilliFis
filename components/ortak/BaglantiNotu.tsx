@@ -1,5 +1,5 @@
-import { useStore } from "../../lib/veri/useStore";
-import { RENK } from "../../lib/tema";
+import { useStore } from "@/lib/veri/useStore";
+import { RENK } from "@/lib/arayuz/tema";
 import { Yazi } from "./arayuz";
 
 /** Dinleyiciler hata verdiğinde görünen kısa uyarı. */

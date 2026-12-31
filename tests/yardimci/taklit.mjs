@@ -1,5 +1,5 @@
 // Telefon ve Firebase parçalarının yerine geçen taklitler; hesap ve fiş okuma akışları Node'da denenir.
-// Testler lib/veri içindeki gerçek kodu çalıştırır, yalnız aşağıdaki modüller değişir.
+// Testler lib içindeki gerçek kodu çalıştırır, yalnız aşağıdaki modüller değişir.
 import { existsSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -41,11 +41,11 @@ const MODULLER = {
     export const waitForPendingWrites = async () => {};
     export const deleteField = () => null;
     export class FieldPath {}`,
-  "./firebase": `const t = globalThis.taklit;
+  "lib/veri/firebase.ts": `const t = globalThis.taklit;
     export const auth = t.auth; export const db = {}; export const eskiBaglanti = () => ({ auth: t.auth, db });`,
-  "./esitle": `export const esitle = ({ uid }) => { globalThis.taklit.eslesen.push(uid); return { gonder() {}, durdur() {} }; };`,
-  "./silme": `export const bekle = (x) => x; export const bulutuSil = async () => {};`,
-  "./dosya": `const { bekleyen } = globalThis.taklit;
+  "lib/veri/esitle.ts": `export const esitle = ({ uid }) => { globalThis.taklit.eslesen.push(uid); return { gonder() {}, durdur() {} }; };`,
+  "lib/veri/silme.ts": `export const bekle = (x) => x; export const bulutuSil = async () => {};`,
+  "lib/fis/dosya.ts": `const { bekleyen } = globalThis.taklit;
     const id = (f) => /([^/]+)[.]/.exec(f.uri)[1];
     export const bekleyenDosyalar = () => [...bekleyen].map(([id, uzanti]) => ({ id, foto: { uri: "file:///" + id + uzanti } }));
     export const bekleyenleriTemizle = (idler) => { for (const k of [...bekleyen.keys()]) if (!idler.has(k)) bekleyen.delete(k); };
@@ -58,13 +58,16 @@ const MODULLER = {
     export const saklananlariTemizle = () => {}; export const saklananlariTasi = () => {};`,
 };
 
+const KOK = new URL("../../", import.meta.url).href;
 registerHooks({
   resolve(ad, baglam, sonraki) {
     if (MODULLER[ad]) return { url: `taklit:${ad}`, shortCircuit: true };
     // Uygulamada uzantı yazılmaz; Node ister.
     if (/^\.\.?\//.test(ad) && baglam.parentURL?.startsWith("file:")) {
-      const yol = new URL(`${ad}.ts`, baglam.parentURL);
-      if (existsSync(fileURLToPath(yol))) return sonraki(yol.href, baglam);
+      const yol = new URL(ad.endsWith(".ts") ? ad : `${ad}.ts`, baglam.parentURL).href;
+      const dosya = yol.startsWith(KOK) ? yol.slice(KOK.length) : "";
+      if (MODULLER[dosya]) return { url: `taklit:${dosya}`, shortCircuit: true };
+      if (existsSync(fileURLToPath(yol))) return sonraki(yol, baglam);
     }
     return sonraki(ad, baglam);
   },

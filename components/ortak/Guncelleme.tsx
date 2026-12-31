@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { AppState, Linking } from "react-native";
 import { useStore } from "zustand";
 
-import { guncellemeDeposu, ilkGelen } from "../../lib/guncelleme";
+import { guncellemeDeposu, ilkGelen } from "@/lib/veri/guncelleme";
 import { UyariModal } from "./UyariModal";
 
 const YAYIN = "https://github.com/EmirkanAkin/AkilliFis/releases/latest/download";

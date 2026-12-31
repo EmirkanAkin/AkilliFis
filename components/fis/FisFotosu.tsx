@@ -2,11 +2,11 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Image, Pressable, StyleSheet, View } from "react-native";
 
-import { RENK } from "../../lib/tema";
-import { fotoPaylas, pdfAc } from "../../lib/veri/dosya";
-import type { Foto } from "../../lib/veri/kuyruk";
-import { Yazi, titret } from "../ortak/arayuz";
-import { Ikon } from "../ortak/Ikon";
+import { RENK } from "@/lib/arayuz/tema";
+import { fotoPaylas, pdfAc } from "@/lib/fis/dosya";
+import type { Foto } from "@/lib/fis/kuyruk";
+import { Yazi, titret } from "@/components/ortak/arayuz";
+import { Ikon } from "@/components/ortak/Ikon";
 
 /** Fişin küçük fotoğrafı; dokununca büyür. PDF telefondaki okuyucuda açılır. */
 export function FisFotosu({ foto, nerede }: { foto: Foto; nerede: { cekim: string } | { fis: string } }) {

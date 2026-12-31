@@ -1,6 +1,6 @@
-import { simdiOku } from "../../lib/veri/cekimler";
-import { useStore } from "../../lib/veri/useStore";
-import { UyariModal } from "../ortak/UyariModal";
+import { simdiOku } from "@/lib/fis/cekimler";
+import { useStore } from "@/lib/veri/useStore";
+import { UyariModal } from "@/components/ortak/UyariModal";
 
 /** İlk fiş okunmadan önce fotoğrafın nereye gittiğini bir kez söyler. Onaylanmadan hiçbir fotoğraf yollanmaz. */
 export function FotoBilgisi({ kapat, elle }: { kapat: () => void; elle: () => void }) {

@@ -2,11 +2,11 @@ import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 
-import type { Alis } from "../../lib/fiyat";
-import { paraYaz } from "../../lib/para";
-import { gunAy, gunAyYil, tarihOku } from "../../lib/tarih";
-import { RENK } from "../../lib/tema";
-import { Yazi, titret } from "../ortak/arayuz";
+import type { Alis } from "@/lib/hesap/fiyat";
+import { paraYaz } from "@/lib/hesap/para";
+import { gunAy, gunAyYil, tarihOku } from "@/lib/hesap/tarih";
+import { RENK } from "@/lib/arayuz/tema";
+import { Yazi, titret } from "@/components/ortak/arayuz";
 
 const BOY = 132;
 /** Birim fiyatın zamanla değişimi. Dokunulan noktanın alışı üstte yazar; aynı bilgi alttaki listede de vardır. */

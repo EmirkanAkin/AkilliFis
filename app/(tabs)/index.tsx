@@ -3,22 +3,22 @@ import { useCallback, useRef, useState } from "react";
 import { ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Dugme, EN_COK_YAZI, Tutar, Yazi, Yukleniyor } from "../../components/ortak/arayuz";
-import { BaglantiNotu } from "../../components/ortak/BaglantiNotu";
-import { Hatirlatmalar } from "../../components/ortak/Hatirlatmalar";
-import { FisSilModal } from "../../components/fis/FisSilModal";
-import { GooglesizModal } from "../../components/giris/GooglesizModal";
-import { OturumDustu } from "../../components/giris/OturumDustu";
-import { Kagit, KAGIT_BOSLUK, Kesik } from "../../components/fis/Kagit";
-import { FisSatiri } from "../../components/fis/Satirlar";
-import { YarimKalan } from "../../components/fis/YarimKalan";
-import { UyariModal } from "../../components/ortak/UyariModal";
-import { GOOGLE_VAR, googleIleGir } from "../../lib/veri/google";
-import { ayOzeti, butceAzaldi } from "../../lib/istatistik";
-import { ayinKalani } from "../../lib/odeme";
-import { kurusla, paraKisa, paraOku, paraYaz, sigacakBoy } from "../../lib/para";
-import { karistir, KENAR, MENU_YERI, RENK } from "../../lib/tema";
-import { useStore, type Fis } from "../../lib/veri/useStore";
+import { Dugme, EN_COK_YAZI, Tutar, Yazi, Yukleniyor } from "@/components/ortak/arayuz";
+import { BaglantiNotu } from "@/components/ortak/BaglantiNotu";
+import { Hatirlatmalar } from "@/components/ortak/Hatirlatmalar";
+import { FisSilModal } from "@/components/fis/FisSilModal";
+import { GooglesizModal } from "@/components/giris/GooglesizModal";
+import { OturumDustu } from "@/components/giris/OturumDustu";
+import { Kagit, KAGIT_BOSLUK, Kesik } from "@/components/fis/Kagit";
+import { FisSatiri } from "@/components/fis/Satirlar";
+import { YarimKalan } from "@/components/fis/YarimKalan";
+import { UyariModal } from "@/components/ortak/UyariModal";
+import { GOOGLE_VAR, googleIleGir } from "@/lib/veri/google";
+import { ayOzeti, butceAzaldi } from "@/lib/hesap/istatistik";
+import { ayinKalani } from "@/lib/hesap/odeme";
+import { kurusla, paraKisa, paraOku, paraYaz, sigacakBoy } from "@/lib/hesap/para";
+import { karistir, KENAR, MENU_YERI, RENK } from "@/lib/arayuz/tema";
+import { useStore, type Fis } from "@/lib/veri/useStore";
 
 const SON_FIS = 5;
 const AYDA = ["Ocakta", "Şubatta", "Martta", "Nisanda", "Mayısta", "Haziranda", "Temmuzda", "Ağustosta", "Eylülde", "Ekimde", "Kasımda", "Aralıkta"];
@@ -51,7 +51,7 @@ export default function AnaSayfa() {
   };
 
   useFocusEffect(useCallback(() => kaydirma.current?.scrollTo({ y: 0, animated: false }), []));
-  const fisAc = useCallback((id: string) => router.push({ pathname: "/urundetay", params: { id } }), [router]);
+  const fisAc = useCallback((id: string) => router.push({ pathname: "/fis", params: { id } }), [router]);
 
   if (!isFislerLoaded && tumFisler.length === 0) return <Yukleniyor />;
   return (
@@ -69,14 +69,14 @@ export default function AnaSayfa() {
             <Yazi boy={22} kalin="baslik">İlk fişini tara</Yazi>
             <Yazi boy={16} renk={RENK.soluk}>Fişin fotoğrafını çek; mağazayı, ürünleri ve fiyatları AkıllıFiş yazsın.</Yazi>
             <Dugme metin="Fiş tara" ikon="kamera" tur="vurgu" boy="buyuk" bas={() => router.push("/kamera")} />
-            <Dugme metin="Elle ekle" ikon="arti" boy="buyuk" bas={() => router.push("/manuelfis")} />
+            <Dugme metin="Elle ekle" ikon="arti" boy="buyuk" bas={() => router.push("/elle-ekle")} />
           </View>
         ) : (
           <>
             <View>
               <View style={s.baslikSatiri}>
                 <Yazi boy={18} kalin="kalin" accessibilityRole="header">Son harcamalar</Yazi>
-                <Dugme metin="Elle ekle" ikon="arti" boy="kucuk" bas={() => router.push("/manuelfis")} />
+                <Dugme metin="Elle ekle" ikon="arti" boy="kucuk" bas={() => router.push("/elle-ekle")} />
               </View>
               {tumFisler.slice(0, SON_FIS).map((fis) => <FisSatiri key={fis.id} fis={fis} ac={fisAc} sil={setSilinecekFisId} />)}
             </View>

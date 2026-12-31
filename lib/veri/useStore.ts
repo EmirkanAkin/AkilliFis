@@ -5,8 +5,8 @@ import { persist } from "zustand/middleware";
 import { BOS_AYARLAR, type AyarDefteri } from "./ayarlar";
 import { defterDeposu } from "./depo";
 import { BOS_DEFTER, eskidenCevir, kategorileriCevir, type Defter, type Fis } from "./kayit";
-import type { Cekim, Taslak, TaslakUrun } from "./kuyruk";
-import type { Okuma } from "./okuyucu";
+import type { Cekim, Taslak, TaslakUrun } from "../fis/kuyruk";
+import type { Okuma } from "../fis/okuyucu";
 
 export type { Fis, Taslak, TaslakUrun };
 

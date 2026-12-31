@@ -1,12 +1,12 @@
 // Fişleri telefondaki deftere yazar; buluta gönderme işi esitle.ts'tedir. Bu yüzden internet yokken de anında biter.
 import { collection, doc } from "firebase/firestore";
 
-import { fotoSil, saklananFoto } from "./dosya";
+import { fotoSil, saklananFoto } from "../fis/dosya";
 import { db } from "./firebase";
 import { useStore } from "./useStore";
 import { fisKaldir, fisYaz, type Fis, type FisUrunu } from "./kayit";
 import { simdiGonder } from "./oturum";
-import { kurusla, miktarAl, TUTAR_EN_COK } from "../para";
+import { kurusla, miktarAl, TUTAR_EN_COK } from "../hesap/para";
 
 export interface YeniFis { magaza: string; tarih: string; kategori: string; toplam: number }
 

@@ -2,15 +2,15 @@ import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { fiyatDefteri } from "../../lib/fiyat";
-import type { IkonAdi } from "../../lib/ikonlar";
-import { butceDurumu } from "../../lib/istatistik";
-import { yaklasanlar } from "../../lib/odeme";
-import { paraYaz } from "../../lib/para";
-import { RENK } from "../../lib/tema";
-import { useStore } from "../../lib/veri/useStore";
-import { OdemeOnayi } from "../odeme/OdemeOnayi";
-import { OdemeSatiri } from "../odeme/OdemeSatiri";
+import { fiyatDefteri } from "@/lib/hesap/fiyat";
+import type { IkonAdi } from "@/lib/arayuz/ikonlar";
+import { butceDurumu } from "@/lib/hesap/istatistik";
+import { yaklasanlar } from "@/lib/hesap/odeme";
+import { paraYaz } from "@/lib/hesap/para";
+import { RENK } from "@/lib/arayuz/tema";
+import { useStore } from "@/lib/veri/useStore";
+import { OdemeOnayi } from "@/components/odeme/OdemeOnayi";
+import { OdemeSatiri } from "@/components/odeme/OdemeSatiri";
 import { Yazi, titret } from "./arayuz";
 import { Ikon } from "./Ikon";
 

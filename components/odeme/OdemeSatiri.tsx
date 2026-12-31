@@ -1,12 +1,12 @@
 import * as Haptics from "expo-haptics";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { gunMetni, kalanTaksit, type Siradaki } from "../../lib/odeme";
-import { paraKisa } from "../../lib/para";
-import { RENK } from "../../lib/tema";
-import { odendi } from "../../lib/veri/islemler";
-import { KategoriTasi } from "../fis/Satirlar";
-import { Dugme, Yazi, titret } from "../ortak/arayuz";
+import { gunMetni, kalanTaksit, type Siradaki } from "@/lib/hesap/odeme";
+import { paraKisa } from "@/lib/hesap/para";
+import { RENK } from "@/lib/arayuz/tema";
+import { odendi } from "@/lib/veri/islemler";
+import { KategoriTasi } from "@/components/fis/Satirlar";
+import { Dugme, Yazi, titret } from "@/components/ortak/arayuz";
 import { odemeTarihi } from "./OdemeOnayi";
 
 /** Düzenli ödeme satırı. `ode`: tutarı sormak gerekince çağrılır; verilmezse "Ödedim" düğmesi görünmez. */
