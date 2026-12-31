@@ -1,3 +1,23 @@
+## 3.1.0
+
+Uygulama içinden gelir, yeni APK gerekmez.
+
+**Daha az elle düzeltme**
+- Kategorisini düzelttiğin ürün ve mağaza hatırlanır; sonraki fişte seçtiğin kategoriyle gelir. Art arda çektiğin fişlere de geçer.
+- Elle eklerken gittiğin mağazalar önerilir, mağazanın kategorisi seçili gelir.
+
+**Bütçe ve ödemeler**
+- Ana sayfada kalan paradan bu ayın ödenmemiş ödemeleri düşülür. Bütçen yetmeyecekse önceden söylenir.
+- Düzenli ödemelere taksit eklendi: kaç taksit kaldığı görünür, sonuncusu ödenince listeden kalkar.
+- Bütçenin onda dokuzu bitince sarı uyarı çıkar.
+
+**Harcamalar, Analiz ve Fiyatlar**
+- Harcamalar gün başlıklarıyla ayrılır. Ürün fiyatları buradaki "Fiyatlar" düğmesinden açılır.
+- Market fişinin içindeki türler Market'in altında durur; aynı para iki kez görünmez.
+- Kira, fatura ve abonelik Analiz'de ayrı bölümde yazar, çizimi bozmaz.
+- Zam yalnız aynı mağazada en az %5 artıştır. Başka mağazadaki ucuz fiyat "Mağaza farkı"nda görünür.
+- Ana sayfadaki "Son yedi gün" ve Analiz'deki "Zam gelenler" kalktı; ana sayfada artık son beş harcama var.
+
 ## 3.0.1
 
 Uygulama içinden gelir, yeni APK gerekmez.
