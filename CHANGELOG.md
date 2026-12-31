@@ -1,3 +1,12 @@
+## 3.1.1
+
+Uygulama içinden gelir, yeni APK gerekmez.
+
+- Adı farklı yazılmış aynı mağaza ("MİGROS", "Migros") tek mağaza sayılır. Fiyat karşılaştırması ve "bu fiş zaten kayıtlı" uyarısı doğru çalışır.
+- Kaydedilen fiş buluttan geri gelince her şey ikinci kez hesaplanmaz.
+- Çok fişli bir hesap Google'a daha hızlı taşınır.
+- 10 sayfadan uzun PDF okunmaz, nedeni ekranda yazar.
+
 ## 3.1.0
 
 Uygulama içinden gelir, yeni APK gerekmez.
