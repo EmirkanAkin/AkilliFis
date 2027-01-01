@@ -1,6 +1,6 @@
 {
-  "version": "3.0.0",
-  "runtime": "2",
-  "apk": "https://expo.dev/artifacts/eas/WKAnYyrU-xkI5aVdn2FdqyYEdsM5rBdVGO_M977b40E.apk",
-  "sha256": "99fd1c94048193f71c756c2bc75b846ccb6121ead8303863d122b269ade1c729"
+  "version": "3.2.0",
+  "runtime": "3",
+  "apk": "https://expo.dev/artifacts/eas/Sh6Bk_nerfMTSMGn6YKRehFc6mE3-ZafdL9Un2a1GhE.apk",
+  "sha256": "daefc14de3bd7278fbecd5c56920c41faf395f90084543bbd7e6856ae1c2b70b"
 }
